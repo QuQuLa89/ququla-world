@@ -1,0 +1,265 @@
+package com.ququla89.ququlaworld.core
+
+import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
+import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
+import com.ququla89.ququlaworld.core.config.WorldCoreConfig
+import com.ququla89.ququlaworld.core.listener.DeliveryChestListener
+import com.ququla89.ququlaworld.core.service.WorldCoreService
+import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
+import org.bukkit.Material
+import org.bukkit.block.BlockFace
+import org.bukkit.block.data.type.Chest
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.inventory.ItemStack
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.UUID
+import java.util.logging.Logger
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class WorldCoreServiceTest {
+    @TempDir
+    lateinit var tempDir: Path
+
+    private fun testConfig(
+        minDelaySeconds: Long = 86_400L,
+        maxDelaySeconds: Long = 345_600L,
+        reviveFeeRate: Double = 0.10,
+    ): WorldCoreConfig =
+        WorldCoreConfig(
+            minDelaySeconds = minDelaySeconds,
+            maxDelaySeconds = maxDelaySeconds,
+            checkIntervalSeconds = 10L,
+            reviveFeeRate = reviveFeeRate,
+            vanillaItemPoints =
+                mapOf(
+                    Material.COBBLESTONE to 1L,
+                    Material.WHEAT to 2L,
+                    Material.DIAMOND to 50L,
+                ),
+        )
+
+    @Test
+    fun `calculateReviveFee rounds down and never goes negative`() {
+        assertEquals(0L, WorldCoreService.calculateReviveFee(0L, 0.10))
+        assertEquals(0L, WorldCoreService.calculateReviveFee(9L, 0.10))
+        assertEquals(1L, WorldCoreService.calculateReviveFee(19L, 0.10))
+        assertEquals(10L, WorldCoreService.calculateReviveFee(105L, 0.10))
+        assertEquals(0L, WorldCoreService.calculateReviveFee(-50L, 0.10))
+    }
+
+    @Test
+    fun `applyReviveFee deducts percentage from database balance`() {
+        val playerId = UUID.randomUUID()
+        WorldCoreDatabase(tempDir.resolve("svc-revive.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig(reviveFeeRate = 0.10))
+            service.addPoints(playerId, 105L, "test")
+
+            val result = service.applyReviveFee(playerId)
+            assertEquals(10L, result.feeDeducted)
+            assertEquals(95L, result.newBalance)
+            assertEquals(95L, service.getPoints(playerId))
+        }
+    }
+
+    @Test
+    fun `pickDelaySeconds stays within configured inclusive range`() {
+        WorldCoreDatabase(tempDir.resolve("svc-delay.db").toFile()).use { db ->
+            val service =
+                WorldCoreService(
+                    database = db,
+                    config = testConfig(minDelaySeconds = 100L, maxDelaySeconds = 200L),
+                    random = Random(42),
+                )
+            repeat(100) {
+                val delay = service.pickDelaySeconds()
+                assertTrue(delay in 100L..200L, "delay $delay out of range")
+            }
+        }
+    }
+
+    @Test
+    fun `planCompassConsumption splits across slots and handles edge cases`() {
+        // Fewer chests than compasses
+        val plan1 = WorldCoreService.planCompassConsumption(5, listOf(2, 10, 3))
+        assertEquals(5, plan1.convertCount)
+        assertEquals(mapOf(0 to 2, 1 to 3), plan1.deductionsBySlot)
+
+        // More chests than compasses
+        val plan2 = WorldCoreService.planCompassConsumption(64, listOf(0, 3, 2))
+        assertEquals(5, plan2.convertCount)
+        assertEquals(mapOf(1 to 3, 2 to 2), plan2.deductionsBySlot)
+
+        // Zero compasses
+        val plan3 = WorldCoreService.planCompassConsumption(10, listOf(0, 0))
+        assertEquals(0, plan3.convertCount)
+        assertTrue(plan3.deductionsBySlot.isEmpty())
+    }
+
+    @Test
+    fun `custom appraiser takes priority and non-positive result blocks vanilla fallback`() {
+        WorldCoreDatabase(tempDir.resolve("svc-appraise.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+
+            // Vanilla fallback works by default
+            val vanilla = service.appraiseWith(Material.COBBLESTONE, 10) { null }
+            assertNotNull(vanilla)
+            assertEquals(10L, vanilla.points)
+
+            // Custom appraiser returning positive overrides vanilla
+            val overrideAppraiser =
+                object : DeliveryAppraiser {
+                    override val id: String = "override"
+
+                    override fun appraise(
+                        playerId: UUID,
+                        item: ItemStack,
+                    ): DeliveryAppraisal? = null
+                }
+            service.registerAppraiser(overrideAppraiser)
+            val custom =
+                service.appraiseWith(Material.COBBLESTONE, 10) { appraiser ->
+                    if (appraiser.id == "override") {
+                        DeliveryAppraisal(points = 99L, itemCount = 10, categoryKey = "CUSTOM")
+                    } else {
+                        null
+                    }
+                }
+            assertNotNull(custom)
+            assertEquals(99L, custom.points)
+            assertEquals("CUSTOM", custom.categoryKey)
+
+            // Custom appraiser returning 0 points suppresses vanilla fallback
+            val blocked =
+                service.appraiseWith(Material.COBBLESTONE, 10) { appraiser ->
+                    if (appraiser.id == "override") {
+                        DeliveryAppraisal(points = 0L, itemCount = 0, categoryKey = "BLOCKED")
+                    } else {
+                        null
+                    }
+                }
+            assertNull(blocked)
+
+            // Unregister restores vanilla fallback
+            service.unregisterAppraiser("override")
+            val restored =
+                service.appraiseWith(Material.COBBLESTONE, 10) {
+                    DeliveryAppraisal(points = 99L, itemCount = 10, categoryKey = "CUSTOM")
+                }
+            assertNotNull(restored)
+            assertEquals(10L, restored.points)
+            assertEquals("COBBLESTONE", restored.categoryKey)
+        }
+    }
+
+    @Test
+    fun `submitDelivery unlocks default achievements and triggers callback`() {
+        val playerId = UUID.randomUUID()
+        val fixedClock = Clock.fixed(Instant.ofEpochSecond(1_000_000L), ZoneOffset.UTC)
+        val unlockedLog = mutableListOf<String>()
+
+        WorldCoreDatabase(tempDir.resolve("svc-ach.db").toFile()).use { db ->
+            val service =
+                WorldCoreService(
+                    database = db,
+                    config = testConfig(minDelaySeconds = 60L, maxDelaySeconds = 60L),
+                    clock = fixedClock,
+                    onAchievementUnlocked = { _, def -> unlockedLog.add(def.id) },
+                )
+
+            // First batch: 64 cobblestone -> unlocks first_delivery and cobblestone_64
+            val first =
+                service.submitDelivery(
+                    playerId,
+                    listOfNotNull(service.appraiseVanilla(Material.COBBLESTONE, 64)),
+                )
+            assertNotNull(first)
+            assertEquals(1_000_060L, first.deliverAtEpochSec)
+            assertEquals(
+                listOf(
+                    WorldCoreService.ACHIEVEMENT_FIRST_DELIVERY,
+                    WorldCoreService.ACHIEVEMENT_COBBLESTONE_64,
+                ),
+                unlockedLog,
+            )
+
+            // Second batch: 36 wheat -> total becomes 100 -> unlocks delivery_100
+            val second =
+                service.submitDelivery(
+                    playerId,
+                    listOfNotNull(service.appraiseVanilla(Material.WHEAT, 36)),
+                )
+            assertNotNull(second)
+            assertEquals(
+                listOf(
+                    WorldCoreService.ACHIEVEMENT_FIRST_DELIVERY,
+                    WorldCoreService.ACHIEVEMENT_COBBLESTONE_64,
+                    WorldCoreService.ACHIEVEMENT_DELIVERY_100,
+                ),
+                unlockedLog,
+            )
+
+            val profile = service.getProfile(playerId)
+            assertEquals(100L, profile.totalDeliveredItems)
+            assertEquals(2, profile.pendingDeliveriesCount)
+            assertEquals(136L, profile.pendingPointsTotal)
+            assertEquals(0L, profile.points)
+        }
+    }
+
+    @Test
+    fun `formatRemainingDuration formats days hours minutes seconds`() {
+        assertEquals("まもなく", WorldCoreService.formatRemainingDuration(0L))
+        assertEquals("45秒", WorldCoreService.formatRemainingDuration(45L))
+        assertEquals("2分5秒", WorldCoreService.formatRemainingDuration(125L))
+        assertEquals("3時間4分", WorldCoreService.formatRemainingDuration(3L * 3_600L + 4L * 60L + 9L))
+        assertEquals("2日1時間30分", WorldCoreService.formatRemainingDuration(2L * 86_400L + 3_600L + 1_800L))
+    }
+
+    @Test
+    fun `connectedPartnerFace computes unique partner direction for double chests`() {
+        assertNull(DeliveryChestListener.connectedPartnerFace(BlockFace.NORTH, Chest.Type.SINGLE))
+
+        assertEquals(BlockFace.EAST, DeliveryChestListener.connectedPartnerFace(BlockFace.NORTH, Chest.Type.LEFT))
+        assertEquals(BlockFace.WEST, DeliveryChestListener.connectedPartnerFace(BlockFace.NORTH, Chest.Type.RIGHT))
+
+        assertEquals(BlockFace.SOUTH, DeliveryChestListener.connectedPartnerFace(BlockFace.EAST, Chest.Type.LEFT))
+        assertEquals(BlockFace.NORTH, DeliveryChestListener.connectedPartnerFace(BlockFace.EAST, Chest.Type.RIGHT))
+
+        assertEquals(BlockFace.WEST, DeliveryChestListener.connectedPartnerFace(BlockFace.SOUTH, Chest.Type.LEFT))
+        assertEquals(BlockFace.EAST, DeliveryChestListener.connectedPartnerFace(BlockFace.SOUTH, Chest.Type.RIGHT))
+
+        assertEquals(BlockFace.NORTH, DeliveryChestListener.connectedPartnerFace(BlockFace.WEST, Chest.Type.LEFT))
+        assertEquals(BlockFace.SOUTH, DeliveryChestListener.connectedPartnerFace(BlockFace.WEST, Chest.Type.RIGHT))
+    }
+
+    @Test
+    fun `config parser swaps inverted delays clamps fee rate and skips invalid items`() {
+        val yaml = YamlConfiguration()
+        yaml.set("delivery.min-delay-seconds", 300L)
+        yaml.set("delivery.max-delay-seconds", 60L)
+        yaml.set("delivery.check-interval-seconds", 0L)
+        yaml.set("revive.fee-rate", 1.5)
+        yaml.set("delivery.items.COBBLESTONE", 2L)
+        yaml.set("delivery.items.INVALID_ITEM_NAME", 10L)
+        yaml.set("delivery.items.DIAMOND", -5L)
+
+        val parsed =
+            WorldCoreConfig.from(yaml, Logger.getLogger("WorldCoreTest")) { material ->
+                !WorldCoreService.isAirMaterial(material)
+            }
+        assertEquals(60L, parsed.minDelaySeconds)
+        assertEquals(300L, parsed.maxDelaySeconds)
+        assertEquals(1L, parsed.checkIntervalSeconds)
+        assertEquals(1.0, parsed.reviveFeeRate)
+        assertEquals(mapOf(Material.COBBLESTONE to 2L), parsed.vanillaItemPoints)
+    }
+}

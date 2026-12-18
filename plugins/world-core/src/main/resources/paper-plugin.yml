@@ -1,6 +1,10 @@
 name: WorldCore
 version: '${version}'
 main: com.ququla89.ququlaworld.core.WorldCorePlugin
-description: ququla-world の基盤プラグインです。
+description: ququla-world の基盤・王国納品・経済・実績プラグインです。
 api-version: '26.3'
 author: QuQuLa89
+permissions:
+  worldcore.admin:
+    description: 王国納品チェストの保護バイパスなど管理者向け権限を付与します。
+    default: op
