@@ -12,6 +12,7 @@ import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import java.time.Clock
+import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -45,7 +46,7 @@ class WorldCoreService(
 ) : WorldCoreApi {
     private val chestIndex = ConcurrentHashMap<ChestPos, UUID>()
     private val appraisers = CopyOnWriteArrayList<DeliveryAppraiser>()
-    private val achievements = ConcurrentHashMap<String, AchievementDefinition>()
+    private val achievements = Collections.synchronizedMap(LinkedHashMap<String, AchievementDefinition>())
 
     init {
         chestIndex.putAll(database.loadAllDeliveryChests())
@@ -109,7 +110,10 @@ class WorldCoreService(
         achievements[definition.id] = definition
     }
 
-    override fun getAchievementDefinitions(): Map<String, AchievementDefinition> = achievements.toMap()
+    override fun getAchievementDefinitions(): Map<String, AchievementDefinition> =
+        synchronized(achievements) {
+            LinkedHashMap(achievements)
+        }
 
     override fun unlockAchievement(
         playerId: UUID,
@@ -143,6 +147,8 @@ class WorldCoreService(
             unlockedAchievements = unlocked,
         )
     }
+
+    fun getConfig(): WorldCoreConfig = config
 
     fun claimStarterChestGrant(playerId: UUID): Boolean = database.claimStarterChestGrant(playerId)
 

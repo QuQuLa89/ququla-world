@@ -5,6 +5,7 @@ import com.ququla89.ququlaworld.core.chest.DeliveryChestItem
 import com.ququla89.ququlaworld.core.command.DeliveryChestCommand
 import com.ququla89.ququlaworld.core.command.ProfileCommand
 import com.ququla89.ququlaworld.core.config.WorldCoreConfig
+import com.ququla89.ququlaworld.core.gui.ProfileGui
 import com.ququla89.ququlaworld.core.listener.DeliveryChestListener
 import com.ququla89.ququlaworld.core.listener.PlayerLifecycleListener
 import com.ququla89.ququlaworld.core.service.WorldCoreService
@@ -41,6 +42,7 @@ class WorldCorePlugin : JavaPlugin() {
                 },
             )
         val deliveryChestItem = DeliveryChestItem(this)
+        val profileGui = ProfileGui(this, coreService)
 
         server.servicesManager.register(
             WorldCoreApi::class.java,
@@ -61,12 +63,13 @@ class WorldCorePlugin : JavaPlugin() {
                 "profile",
                 "王国プロフィールと納品状況・実績を表示します。",
                 listOf("pf"),
-                ProfileCommand(coreService),
+                ProfileCommand(coreService, profileGui),
             )
         }
 
         server.pluginManager.registerEvents(DeliveryChestListener(coreService, deliveryChestItem), this)
         server.pluginManager.registerEvents(PlayerLifecycleListener(coreService, deliveryChestItem), this)
+        server.pluginManager.registerEvents(profileGui, this)
 
         val intervalTicks = parsedConfig.checkIntervalSeconds * TICKS_PER_SECOND
         settlementTask =
