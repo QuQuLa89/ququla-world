@@ -1,0 +1,68 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins/**"
+      - "server/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - ".github/workflows/cd.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Build and test all plugins
+        run: ./gradlew check shadowJar --no-daemon
+
+      - name: Collect plugin JARs
+        run: |
+          mkdir -p dist-plugins
+          find plugins -path "*/build/libs/*.jar" ! -name "*-plain.jar" -exec cp {} dist-plugins/ \;
+          jar_count="$(find dist-plugins -maxdepth 1 -name '*.jar' | wc -l)"
+          if [ "$jar_count" -eq 0 ]; then
+            echo "No plugin JARs were produced." >&2
+            exit 1
+          fi
+          echo "Collected $jar_count plugin JAR(s)."
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-plugins
+          path: dist-plugins/*.jar
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.repository == 'QuQuLa89/ququla-world'
+    runs-on: [self-hosted, linux, x64, ququla-world]
+    concurrency:
+      group: ququla-world-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-plugins
+          path: ./staged-plugins
+
+      - name: Deploy JARs and restart Purpur server
+        run: bash ./server/scripts/deploy-and-restart.sh ./staged-plugins

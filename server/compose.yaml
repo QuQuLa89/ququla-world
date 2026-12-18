@@ -1,0 +1,19 @@
+services:
+  ququla-world:
+    image: itzg/minecraft-server:java25
+    container_name: ququla-world
+    tty: true
+    stdin_open: true
+    ports:
+      - "25565:25565"
+    environment:
+      EULA: "TRUE"
+      TYPE: PURPUR
+      VERSION: "${MC_VERSION:-26.3}"
+      MEMORY: "${MC_MEMORY:-4G}"
+      ENABLE_RCON: "true"
+      RCON_PASSWORD: "${RCON_PASSWORD:?RCON_PASSWORD is required}"
+      TZ: "${TZ:-Asia/Tokyo}"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

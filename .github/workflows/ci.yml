@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Run ktlint, tests, and shadowJar
+        run: ./gradlew check shadowJar --no-daemon
+
+      - name: Validate deployment script syntax
+        run: bash -n server/scripts/deploy-and-restart.sh
+
+      - name: Validate Docker Compose configuration
+        env:
+          RCON_PASSWORD: ci-dummy-value
+        run: docker compose -f server/compose.yaml config --quiet

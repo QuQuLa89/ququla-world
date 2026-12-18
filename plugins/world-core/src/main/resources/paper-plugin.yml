@@ -1,0 +1,6 @@
+name: WorldCore
+version: '${version}'
+main: com.ququla89.ququlaworld.core.WorldCorePlugin
+description: ququla-world の基盤プラグインです。
+api-version: '26.3'
+author: QuQuLa89
