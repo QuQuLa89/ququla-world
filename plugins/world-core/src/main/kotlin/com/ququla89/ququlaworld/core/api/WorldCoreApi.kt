@@ -1,0 +1,69 @@
+package com.ququla89.ququlaworld.core.api
+
+import org.bukkit.inventory.ItemStack
+import java.util.UUID
+
+data class DeliveryAppraisal(
+    val points: Long,
+    val itemCount: Int,
+    val categoryKey: String,
+    val achievementsToUnlock: Set<String> = emptySet(),
+)
+
+interface DeliveryAppraiser {
+    val id: String
+
+    fun appraise(
+        playerId: UUID,
+        item: ItemStack,
+    ): DeliveryAppraisal?
+}
+
+data class AchievementDefinition(
+    val id: String,
+    val name: String,
+    val description: String,
+)
+
+data class PlayerProfile(
+    val playerId: UUID,
+    val points: Long,
+    val totalDeliveredItems: Long,
+    val pendingDeliveriesCount: Int,
+    val pendingPointsTotal: Long,
+    val nextDeliveryAtEpochSec: Long?,
+    val unlockedAchievements: Set<String>,
+)
+
+interface WorldCoreApi {
+    fun getPoints(playerId: UUID): Long
+
+    fun addPoints(
+        playerId: UUID,
+        amount: Long,
+        reason: String,
+    ): Long
+
+    fun deductPoints(
+        playerId: UUID,
+        amount: Long,
+        reason: String,
+    ): Long
+
+    fun registerAppraiser(appraiser: DeliveryAppraiser)
+
+    fun unregisterAppraiser(id: String)
+
+    fun registerAchievement(definition: AchievementDefinition)
+
+    fun getAchievementDefinitions(): Map<String, AchievementDefinition>
+
+    fun unlockAchievement(
+        playerId: UUID,
+        achievementId: String,
+    ): Boolean
+
+    fun getUnlockedAchievements(playerId: UUID): Set<String>
+
+    fun getProfile(playerId: UUID): PlayerProfile
+}

@@ -1,0 +1,20 @@
+delivery:
+  min-delay-seconds: 86400
+  max-delay-seconds: 345600
+  check-interval-seconds: 10
+  items:
+    WHEAT: 2
+    BREAD: 6
+    CARROT: 2
+    POTATO: 2
+    OAK_LOG: 3
+    SPRUCE_LOG: 3
+    BIRCH_LOG: 3
+    COBBLESTONE: 1
+    STONE: 2
+    COAL: 4
+    IRON_INGOT: 10
+    GOLD_INGOT: 15
+    DIAMOND: 50
+revive:
+  fee-rate: 0.10

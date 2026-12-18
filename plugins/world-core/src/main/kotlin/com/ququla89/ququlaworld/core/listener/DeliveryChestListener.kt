@@ -1,0 +1,262 @@
+package com.ququla89.ququlaworld.core.listener
+
+import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
+import com.ququla89.ququlaworld.core.chest.DeliveryChestItem
+import com.ququla89.ququlaworld.core.service.WorldCoreService
+import com.ququla89.ququlaworld.core.storage.ChestPos
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import org.bukkit.GameMode
+import org.bukkit.Material
+import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
+import org.bukkit.block.Chest
+import org.bukkit.block.DoubleChest
+import org.bukkit.entity.Player
+import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
+import org.bukkit.event.block.Action
+import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.block.BlockExplodeEvent
+import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.entity.EntityExplodeEvent
+import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.inventory.InventoryMoveItemEvent
+import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.Inventory
+import org.bukkit.block.data.type.Chest as ChestBlockData
+
+class DeliveryChestListener(
+    private val service: WorldCoreService,
+    private val deliveryChestItem: DeliveryChestItem,
+) : Listener {
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBlockPlace(event: BlockPlaceEvent) {
+        val placed = event.blockPlaced
+        if (placed.type != Material.CHEST) return
+
+        val placedIsDelivery = deliveryChestItem.isDeliveryChest(event.itemInHand)
+        val chestData = placed.blockData as? ChestBlockData
+        val partnerBlock =
+            if (chestData != null && chestData.type != ChestBlockData.Type.SINGLE) {
+                findConnectedChestPartner(placed, chestData)
+            } else {
+                null
+            }
+
+        if (partnerBlock != null) {
+            val partnerOwner = service.getChestOwner(partnerBlock.toChestPos())
+            if (placedIsDelivery) {
+                if (partnerOwner == null) {
+                    event.isCancelled = true
+                    event.player.sendMessage(
+                        Component.text("王国納品用チェストは通常のチェストと連結できません。", NamedTextColor.RED),
+                    )
+                    return
+                }
+                if (partnerOwner != event.player.uniqueId) {
+                    event.isCancelled = true
+                    event.player.sendMessage(
+                        Component.text("他のプレイヤーの王国納品用チェストとは連結できません。", NamedTextColor.RED),
+                    )
+                    return
+                }
+            } else if (partnerOwner != null) {
+                event.isCancelled = true
+                event.player.sendMessage(
+                    Component.text("通常のチェストを王国納品用チェストの横に連結することはできません。", NamedTextColor.RED),
+                )
+                return
+            }
+        }
+
+        if (placedIsDelivery) {
+            service.registerChest(placed.toChestPos(), event.player.uniqueId)
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onPlayerInteract(event: PlayerInteractEvent) {
+        if (event.action != Action.RIGHT_CLICK_BLOCK) return
+        val block = event.clickedBlock ?: return
+        if (block.type != Material.CHEST) return
+
+        val ownerId = service.getChestOwner(block.toChestPos()) ?: return
+        val player = event.player
+        if (ownerId != player.uniqueId && !player.hasPermission(ADMIN_PERMISSION)) {
+            event.isCancelled = true
+            player.sendMessage(
+                Component.text("この王国納品用チェストは他のプレイヤーの所有物です。", NamedTextColor.RED),
+            )
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBlockBreak(event: BlockBreakEvent) {
+        val block = event.block
+        if (block.type != Material.CHEST) return
+
+        val pos = block.toChestPos()
+        val ownerId = service.getChestOwner(pos) ?: return
+        val player = event.player
+        if (ownerId != player.uniqueId && !player.hasPermission(ADMIN_PERMISSION)) {
+            event.isCancelled = true
+            player.sendMessage(
+                Component.text("この王国納品用チェストを破壊する権限がありません。", NamedTextColor.RED),
+            )
+            return
+        }
+
+        event.isDropItems = false
+        val chestState = block.state as? Chest
+        if (chestState != null) {
+            val singleInventory = chestState.blockInventory
+            for (item in singleInventory.contents) {
+                if (item != null && !item.type.isAir) {
+                    block.world.dropItemNaturally(block.location.add(0.5, 0.5, 0.5), item.clone())
+                }
+            }
+            singleInventory.clear()
+        }
+
+        if (player.gameMode != GameMode.CREATIVE) {
+            block.world.dropItemNaturally(
+                block.location.add(0.5, 0.5, 0.5),
+                deliveryChestItem.create(1),
+            )
+        }
+
+        service.unregisterChest(pos)
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onEntityExplode(event: EntityExplodeEvent) {
+        event.blockList().removeIf { block ->
+            block.type == Material.CHEST && service.isDeliveryChest(block.toChestPos())
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBlockExplode(event: BlockExplodeEvent) {
+        event.blockList().removeIf { block ->
+            block.type == Material.CHEST && service.isDeliveryChest(block.toChestPos())
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
+        if (isDeliveryChestInventory(event.source) || isDeliveryChestInventory(event.destination)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.NORMAL)
+    fun onInventoryClose(event: InventoryCloseEvent) {
+        val player = event.player as? Player ?: return
+        val inventory = event.inventory
+        if (!isDeliveryChestInventory(inventory)) return
+
+        val appraisals = mutableListOf<DeliveryAppraisal>()
+        val slotsToClear = mutableListOf<Int>()
+        val size = inventory.size
+        for (slot in 0 until size) {
+            val item = inventory.getItem(slot) ?: continue
+            if (WorldCoreService.isAirMaterial(item.type) || item.amount <= 0) continue
+
+            val appraisal = service.appraiseItem(player.uniqueId, item) ?: continue
+            appraisals.add(appraisal)
+            slotsToClear.add(slot)
+        }
+
+        if (appraisals.isEmpty()) return
+
+        val submission = service.submitDelivery(player.uniqueId, appraisals) ?: return
+        for (slot in slotsToClear) {
+            inventory.setItem(slot, null)
+        }
+        val durationText = WorldCoreService.formatRemainingDuration(submission.delaySeconds)
+        player.sendMessage(
+            Component.text(
+                "王国へ ${submission.totalItems} 個のアイテムを納品しました！" +
+                    "（予定報酬: +${submission.totalPoints} pt / 反映まで: 約 $durationText）",
+                NamedTextColor.GREEN,
+            ),
+        )
+    }
+
+    private fun isDeliveryChestInventory(inventory: Inventory): Boolean =
+        when (val holder = inventory.holder) {
+            is Chest -> service.isDeliveryChest(holder.block.toChestPos())
+            is DoubleChest -> {
+                val left = (holder.leftSide as? Chest)?.block?.toChestPos()
+                val right = (holder.rightSide as? Chest)?.block?.toChestPos()
+                (left != null && service.isDeliveryChest(left)) ||
+                    (right != null && service.isDeliveryChest(right))
+            }
+            else -> false
+        }
+
+    private fun findConnectedChestPartner(
+        placed: Block,
+        placedData: ChestBlockData,
+    ): Block? {
+        val holder = (placed.state as? Chest)?.inventory?.holder
+        if (holder is DoubleChest) {
+            val leftBlock = (holder.leftSide as? Chest)?.block
+            val rightBlock = (holder.rightSide as? Chest)?.block
+            if (leftBlock != null && leftBlock.toChestPos() != placed.toChestPos()) {
+                return leftBlock
+            }
+            if (rightBlock != null && rightBlock.toChestPos() != placed.toChestPos()) {
+                return rightBlock
+            }
+        }
+
+        val partnerFace = connectedPartnerFace(placedData.facing, placedData.type) ?: return null
+        val neighbor = placed.getRelative(partnerFace)
+        if (neighbor.type != Material.CHEST) return null
+        val neighborData = neighbor.blockData as? ChestBlockData ?: return null
+        val expectedPartnerType =
+            when (placedData.type) {
+                ChestBlockData.Type.LEFT -> ChestBlockData.Type.RIGHT
+                ChestBlockData.Type.RIGHT -> ChestBlockData.Type.LEFT
+                ChestBlockData.Type.SINGLE -> return null
+            }
+        return if (neighborData.facing == placedData.facing && neighborData.type == expectedPartnerType) {
+            neighbor
+        } else {
+            null
+        }
+    }
+
+    private fun Block.toChestPos(): ChestPos = ChestPos(world.name, x, y, z)
+
+    companion object {
+        const val ADMIN_PERMISSION = "worldcore.admin"
+
+        fun connectedPartnerFace(
+            facing: BlockFace,
+            type: ChestBlockData.Type,
+        ): BlockFace? =
+            when (type) {
+                ChestBlockData.Type.SINGLE -> null
+                ChestBlockData.Type.LEFT ->
+                    when (facing) {
+                        BlockFace.NORTH -> BlockFace.EAST
+                        BlockFace.EAST -> BlockFace.SOUTH
+                        BlockFace.SOUTH -> BlockFace.WEST
+                        BlockFace.WEST -> BlockFace.NORTH
+                        else -> null
+                    }
+                ChestBlockData.Type.RIGHT ->
+                    when (facing) {
+                        BlockFace.NORTH -> BlockFace.WEST
+                        BlockFace.WEST -> BlockFace.SOUTH
+                        BlockFace.SOUTH -> BlockFace.EAST
+                        BlockFace.EAST -> BlockFace.NORTH
+                        else -> null
+                    }
+            }
+    }
+}
