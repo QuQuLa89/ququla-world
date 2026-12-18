@@ -101,7 +101,10 @@ class ProfileGui(
 
         val profile = service.getProfile(player.uniqueId)
         val definitions = service.getAchievementDefinitions()
-        val deliverablesCount = service.getConfig().vanillaItemPoints.size
+        val config = service.getConfig()
+        val deliverablesCount = config.vanillaItemPoints.size
+        val minDuration = WorldCoreService.formatRemainingDuration(config.minDelaySeconds)
+        val maxDuration = WorldCoreService.formatRemainingDuration(config.maxDelaySeconds)
         val now = service.currentEpochSeconds()
 
         val pendingLine =
@@ -160,7 +163,7 @@ class ProfileGui(
                 lore =
                     listOf(
                         Component.text("王国納品用チェストを閉じると自動回収され、", NamedTextColor.GRAY),
-                        Component.text("1〜4日後に報酬ポイントが反映されます。", NamedTextColor.GRAY),
+                        Component.text("約 $minDuration 〜 $maxDuration 後に報酬が反映されます。", NamedTextColor.GRAY),
                         Component.empty(),
                         Component.text("▶ 左クリック: 対象一覧を開く", NamedTextColor.YELLOW),
                     ),

@@ -1,6 +1,6 @@
 delivery:
-  min-delay-seconds: 86400
-  max-delay-seconds: 345600
+  min-delay-seconds: 1200
+  max-delay-seconds: 4800
   check-interval-seconds: 10
   items:
     WHEAT: 2
