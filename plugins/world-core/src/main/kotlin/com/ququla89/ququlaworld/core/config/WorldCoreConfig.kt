@@ -12,8 +12,8 @@ data class WorldCoreConfig(
     val vanillaItemPoints: Map<Material, Long>,
 ) {
     companion object {
-        private const val DEFAULT_MIN_DELAY_SECONDS = 86_400L
-        private const val DEFAULT_MAX_DELAY_SECONDS = 345_600L
+        private const val DEFAULT_MIN_DELAY_SECONDS = 1_200L
+        private const val DEFAULT_MAX_DELAY_SECONDS = 4_800L
         private const val DEFAULT_CHECK_INTERVAL_SECONDS = 10L
         private const val DEFAULT_REVIVE_FEE_RATE = 0.10
 

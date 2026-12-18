@@ -30,8 +30,8 @@ class WorldCoreServiceTest {
     lateinit var tempDir: Path
 
     private fun testConfig(
-        minDelaySeconds: Long = 86_400L,
-        maxDelaySeconds: Long = 345_600L,
+        minDelaySeconds: Long = 1_200L,
+        maxDelaySeconds: Long = 4_800L,
         reviveFeeRate: Double = 0.10,
     ): WorldCoreConfig =
         WorldCoreConfig(
@@ -276,5 +276,12 @@ class WorldCoreServiceTest {
                 service.getAchievementDefinitions().keys.toList(),
             )
         }
+    }
+
+    @Test
+    fun `config parser uses in-game 1 to 4 days equivalent as default delays`() {
+        val parsed = WorldCoreConfig.from(YamlConfiguration(), Logger.getLogger("WorldCoreTest"))
+        assertEquals(1_200L, parsed.minDelaySeconds)
+        assertEquals(4_800L, parsed.maxDelaySeconds)
     }
 }
