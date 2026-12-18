@@ -1,5 +1,7 @@
 package com.ququla89.ququlaworld.core.command
 
+import com.ququla89.ququlaworld.core.gui.ProfileGui
+import com.ququla89.ququlaworld.core.gui.ProfileScreen
 import com.ququla89.ququlaworld.core.service.WorldCoreService
 import io.papermc.paper.command.brigadier.BasicCommand
 import io.papermc.paper.command.brigadier.CommandSourceStack
@@ -9,6 +11,7 @@ import org.bukkit.entity.Player
 
 class ProfileCommand(
     private val service: WorldCoreService,
+    private val profileGui: ProfileGui,
 ) : BasicCommand {
     override fun execute(
         commandSourceStack: CommandSourceStack,
@@ -22,16 +25,45 @@ class ProfileCommand(
             return
         }
 
-        val settled = service.settleDueDeliveries(player.uniqueId)
-        if (settled != null) {
-            player.sendMessage(
-                Component.text(
-                    "王国からの納品報酬が反映されました！（+${settled.totalPoints} pt / 現在: ${settled.newBalance} pt）",
-                    NamedTextColor.GOLD,
-                ),
-            )
+        if (args.isEmpty()) {
+            settleAndNotify(player)
+            profileGui.open(player, ProfileScreen.Main)
+            return
         }
 
+        if (args.size == 1 && args[0].equals("text", ignoreCase = true)) {
+            settleAndNotify(player)
+            sendTextProfile(player)
+            return
+        }
+
+        player.sendMessage(
+            Component.text("使い方: /profile [text] （短縮: /pf [text]）", NamedTextColor.YELLOW),
+        )
+    }
+
+    override fun suggest(
+        commandSourceStack: CommandSourceStack,
+        args: Array<String>,
+    ): Collection<String> {
+        if (args.size <= 1) {
+            val prefix = args.firstOrNull().orEmpty()
+            return listOf("text").filter { it.startsWith(prefix, ignoreCase = true) }
+        }
+        return emptyList()
+    }
+
+    private fun settleAndNotify(player: Player) {
+        val settled = service.settleDueDeliveries(player.uniqueId) ?: return
+        player.sendMessage(
+            Component.text(
+                "王国からの納品報酬が反映されました！（+${settled.totalPoints} pt / 現在: ${settled.newBalance} pt）",
+                NamedTextColor.GOLD,
+            ),
+        )
+    }
+
+    private fun sendTextProfile(player: Player) {
         val profile = service.getProfile(player.uniqueId)
         val definitions = service.getAchievementDefinitions()
         val now = service.currentEpochSeconds()

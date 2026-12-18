@@ -262,4 +262,19 @@ class WorldCoreServiceTest {
         assertEquals(1.0, parsed.reviveFeeRate)
         assertEquals(mapOf(Material.COBBLESTONE to 2L), parsed.vanillaItemPoints)
     }
+
+    @Test
+    fun `getAchievementDefinitions preserves registration order`() {
+        WorldCoreDatabase(tempDir.resolve("svc-ach-order.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+            assertEquals(
+                listOf(
+                    WorldCoreService.ACHIEVEMENT_FIRST_DELIVERY,
+                    WorldCoreService.ACHIEVEMENT_COBBLESTONE_64,
+                    WorldCoreService.ACHIEVEMENT_DELIVERY_100,
+                ),
+                service.getAchievementDefinitions().keys.toList(),
+            )
+        }
+    }
 }
