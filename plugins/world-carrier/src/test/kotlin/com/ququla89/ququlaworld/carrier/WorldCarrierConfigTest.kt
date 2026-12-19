@@ -1,11 +1,13 @@
 package com.ququla89.ququlaworld.carrier
 
 import com.ququla89.ququlaworld.carrier.config.WorldCarrierConfig
+import com.ququla89.ququlaworld.carrier.item.MobHeadItem
 import org.bukkit.Material
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.EntityType
 import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
+import java.util.Base64
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
@@ -47,6 +49,43 @@ class WorldCarrierConfigTest {
         assertEquals("村人", parsed.resolveDisplayName(EntityType.VILLAGER))
         assertEquals(Material.EMERALD, parsed.resolveIcon(EntityType.VILLAGER))
         assertEquals(15L, parsed.defaultPoints)
+
+        for ((entityType, entry) in parsed.mobCatalog) {
+            val encoded = requireNotNull(entry.textureBase64) { "Missing textureBase64 for $entityType" }
+            val decoded = String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)
+            assertTrue(
+                decoded.contains("textures.minecraft.net/texture/"),
+                "Unexpected decoded texture JSON for $entityType: $decoded",
+            )
+        }
+    }
+
+    @Test
+    fun `texture falls back to built-in default supports none and encodes minecraft texture urls`() {
+        val sampleUrl = "http://textures.minecraft.net/texture/a562a37b871f964bfc3e1311ea672aaa03984a5dc472154a34dc25af157e382b"
+        val yaml = YamlConfiguration()
+        yaml.set("mobs.PIG.name", "ブタ")
+        yaml.set("mobs.PIG.points", 18L)
+        yaml.set("mobs.PIG.icon", "PORKCHOP")
+        // texture omitted -> falls back to built-in default
+        yaml.set("mobs.COW.name", "ウシ")
+        yaml.set("mobs.COW.points", 20L)
+        yaml.set("mobs.COW.icon", "BEEF")
+        yaml.set("mobs.COW.texture", "none")
+        yaml.set("mobs.VILLAGER.name", "村人")
+        yaml.set("mobs.VILLAGER.points", 150L)
+        yaml.set("mobs.VILLAGER.icon", "EMERALD")
+        yaml.set("mobs.VILLAGER.texture", sampleUrl)
+
+        val parsed = WorldCarrierConfig.from(yaml)
+        assertEquals(WorldCarrierConfig.defaultTextureBase64(EntityType.PIG), parsed.resolveTexture(EntityType.PIG))
+        assertEquals(null, parsed.resolveTexture(EntityType.COW))
+
+        val encodedVillager = requireNotNull(parsed.resolveTexture(EntityType.VILLAGER))
+        val decodedVillager = String(Base64.getDecoder().decode(encodedVillager), StandardCharsets.UTF_8)
+        assertEquals("""{"textures":{"SKIN":{"url":"$sampleUrl"}}}""", decodedVillager)
+        assertEquals(null, MobHeadItem.normalizeTextureValue("  "))
+        assertEquals(null, MobHeadItem.normalizeTextureValue("NONE"))
     }
 
     @Test
