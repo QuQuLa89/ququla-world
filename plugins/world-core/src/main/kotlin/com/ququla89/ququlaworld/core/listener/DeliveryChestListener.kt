@@ -1,6 +1,7 @@
 package com.ququla89.ququlaworld.core.listener
 
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
+import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
 import com.ququla89.ququlaworld.core.chest.DeliveryChestItem
 import com.ququla89.ququlaworld.core.service.WorldCoreService
 import com.ququla89.ququlaworld.core.storage.ChestPos
@@ -25,11 +26,15 @@ import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.ItemStack
+import java.util.logging.Level
+import java.util.logging.Logger
 import org.bukkit.block.data.type.Chest as ChestBlockData
 
 class DeliveryChestListener(
     private val service: WorldCoreService,
     private val deliveryChestItem: DeliveryChestItem,
+    private val logger: Logger? = null,
 ) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockPlace(event: BlockPlaceEvent) {
@@ -157,24 +162,26 @@ class DeliveryChestListener(
         val inventory = event.inventory
         if (!isDeliveryChestInventory(inventory)) return
 
-        val appraisals = mutableListOf<DeliveryAppraisal>()
-        val slotsToClear = mutableListOf<Int>()
-        val size = inventory.size
-        for (slot in 0 until size) {
+        val itemsBySlot = linkedMapOf<Int, ItemStack>()
+        for (slot in 0 until inventory.size) {
             val item = inventory.getItem(slot) ?: continue
             if (WorldCoreService.isAirMaterial(item.type) || item.amount <= 0) continue
-
-            val appraisal = service.appraiseItem(player.uniqueId, item) ?: continue
-            appraisals.add(appraisal)
-            slotsToClear.add(slot)
+            itemsBySlot[slot] = item
         }
+        val batch =
+            collectDeliveryBatch(
+                itemsBySlot = itemsBySlot,
+                appraise = { item -> service.appraiseItemWithSource(player.uniqueId, item) },
+                dedupeKeyOf = { appraiser, item -> appraiser.dedupeKey(item) },
+                snapshotOf = { item -> item.clone() },
+            )
+        if (batch.appraisals.isEmpty()) return
 
-        if (appraisals.isEmpty()) return
-
-        val submission = service.submitDelivery(player.uniqueId, appraisals) ?: return
-        for (slot in slotsToClear) {
+        val submission = service.submitDelivery(player.uniqueId, batch.appraisals) ?: return
+        for (slot in batch.slotsToClear) {
             inventory.setItem(slot, null)
         }
+        runDeliveredCallbacks(batch.callbacks, player.uniqueId, logger)
         val durationText = WorldCoreService.formatRemainingDuration(submission.delaySeconds)
         player.sendMessage(
             Component.text(
@@ -234,6 +241,71 @@ class DeliveryChestListener(
 
     companion object {
         const val ADMIN_PERMISSION = "worldcore.admin"
+
+        internal data class PendingCallback<T>(
+            val appraiser: DeliveryAppraiser,
+            val itemSnapshot: T,
+            val appraisal: DeliveryAppraisal,
+        )
+
+        internal data class CollectedDeliveryBatch<T>(
+            val appraisals: List<DeliveryAppraisal>,
+            val slotsToClear: List<Int>,
+            val callbacks: List<PendingCallback<T>>,
+        )
+
+        internal fun <T> collectDeliveryBatch(
+            itemsBySlot: Map<Int, T>,
+            appraise: (T) -> com.ququla89.ququlaworld.core.service.MatchedAppraisal?,
+            dedupeKeyOf: (DeliveryAppraiser, T) -> String?,
+            snapshotOf: (T) -> T,
+        ): CollectedDeliveryBatch<T> {
+            val appraisals = mutableListOf<DeliveryAppraisal>()
+            val slotsToClear = mutableListOf<Int>()
+            val callbacks = mutableListOf<PendingCallback<T>>()
+            val seenDedupeKeys = hashSetOf<String>()
+
+            for ((slot, item) in itemsBySlot) {
+                val matched = appraise(item) ?: continue
+                val appraiser = matched.appraiser
+                if (appraiser != null) {
+                    val key = dedupeKeyOf(appraiser, item)
+                    if (key != null && !seenDedupeKeys.add("${appraiser.id}:$key")) {
+                        continue
+                    }
+                }
+                appraisals.add(matched.appraisal)
+                slotsToClear.add(slot)
+                if (appraiser != null) {
+                    callbacks.add(
+                        PendingCallback(
+                            appraiser = appraiser,
+                            itemSnapshot = snapshotOf(item),
+                            appraisal = matched.appraisal,
+                        ),
+                    )
+                }
+            }
+            return CollectedDeliveryBatch(appraisals, slotsToClear, callbacks)
+        }
+
+        internal fun runDeliveredCallbacks(
+            callbacks: List<PendingCallback<ItemStack>>,
+            playerId: java.util.UUID,
+            logger: Logger?,
+        ) {
+            for (callback in callbacks) {
+                try {
+                    callback.appraiser.onDelivered(playerId, callback.itemSnapshot, callback.appraisal)
+                } catch (e: Exception) {
+                    logger?.log(
+                        Level.WARNING,
+                        "Failed to run onDelivered callback for appraiser '${callback.appraiser.id}'",
+                        e,
+                    )
+                }
+            }
+        }
 
         fun connectedPartnerFace(
             facing: BlockFace,

@@ -68,7 +68,7 @@ class WorldCorePlugin : JavaPlugin() {
             )
         }
 
-        server.pluginManager.registerEvents(DeliveryChestListener(coreService, deliveryChestItem), this)
+        server.pluginManager.registerEvents(DeliveryChestListener(coreService, deliveryChestItem, logger), this)
         server.pluginManager.registerEvents(PlayerLifecycleListener(coreService, deliveryChestItem), this)
         server.pluginManager.registerEvents(profileGui, this)
 

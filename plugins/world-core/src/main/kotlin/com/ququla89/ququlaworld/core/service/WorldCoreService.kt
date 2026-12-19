@@ -21,6 +21,11 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.floor
 import kotlin.random.Random
 
+data class MatchedAppraisal(
+    val appraisal: DeliveryAppraisal,
+    val appraiser: DeliveryAppraiser?,
+)
+
 data class DeliverySubmissionResult(
     val deliveryId: Long,
     val totalPoints: Long,
@@ -214,8 +219,13 @@ class WorldCoreService(
     fun appraiseItem(
         playerId: UUID,
         item: ItemStack,
-    ): DeliveryAppraisal? =
-        appraiseWith(item.type, item.amount) { appraiser ->
+    ): DeliveryAppraisal? = appraiseItemWithSource(playerId, item)?.appraisal
+
+    fun appraiseItemWithSource(
+        playerId: UUID,
+        item: ItemStack,
+    ): MatchedAppraisal? =
+        appraiseWithSource(item.type, item.amount) { appraiser ->
             appraiser.appraise(playerId, item)
         }
 
@@ -223,15 +233,26 @@ class WorldCoreService(
         material: Material,
         amount: Int,
         customEvaluator: (DeliveryAppraiser) -> DeliveryAppraisal?,
-    ): DeliveryAppraisal? {
+    ): DeliveryAppraisal? = appraiseWithSource(material, amount, customEvaluator)?.appraisal
+
+    internal fun appraiseWithSource(
+        material: Material,
+        amount: Int,
+        customEvaluator: (DeliveryAppraiser) -> DeliveryAppraisal?,
+    ): MatchedAppraisal? {
         if (isAirMaterial(material) || amount <= 0) return null
         for (appraiser in appraisers) {
             val result = customEvaluator(appraiser)
             if (result != null) {
-                return if (result.points > 0L && result.itemCount > 0) result else null
+                return if (result.points > 0L && result.itemCount > 0) {
+                    MatchedAppraisal(appraisal = result, appraiser = appraiser)
+                } else {
+                    null
+                }
             }
         }
-        return appraiseVanilla(material, amount)
+        val vanilla = appraiseVanilla(material, amount) ?: return null
+        return MatchedAppraisal(appraisal = vanilla, appraiser = null)
     }
 
     fun submitDelivery(
