@@ -14,125 +14,156 @@ delivery:
   default-points: 15
 
 # コレクション表示および種別別納品ポイント設定（30種）
-# texture に Base64 テクスチャ文字列を指定すると、ヘッドと納品済みアイコンにカスタムテクスチャを適用できます。
+# texture には Base64 文字列または textures.minecraft.net の URL を指定できます。
+# 省略時は組み込みデフォルトテクスチャが適用され、"none" を指定すると標準のプレイヤーヘッドになります。
 mobs:
   VILLAGER:
     name: "村人"
     points: 150
     icon: EMERALD
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjRiZDgzMjgxM2FjMzhlNjg2NDg5MzhkN2EzMmY2YmEyOTgwMWFhZjMxNzQwNDM2N2YyMTRiNzhiNGQ0NzU0YyJ9fX0="
   COW:
     name: "ウシ"
     points: 20
     icon: BEEF
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDBlNGU2ZmJmNWYzZGNmOTQ0MjJhMWYzMTk0NDhmMTUyMzY5ZDE3OWRiZmJjZGYwMGU1YmZlODQ5NWZhOTc3In19fQ=="
   PIG:
     name: "ブタ"
     points: 18
     icon: PORKCHOP
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYTU2MmEzN2I4NzFmOTY0YmZjM2UxMzExZWE2NzJhYWEwMzk4NGE1ZGM0NzIxNTRhMzRkYzI1YWYxNTdlMzgyYiJ9fX0="
   SHEEP:
     name: "ヒツジ"
     points: 18
     icon: WHITE_WOOL
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvN2NhMzhjY2Y0MTdlOTljYTlkNDdlZWIxNWE4YTMwZWRiMTUwN2FhNTJiNjc4YzIyMGM3MTdjNDc0YWE2ZmUzZSJ9fX0="
   CHICKEN:
     name: "ニワトリ"
     points: 15
     icon: FEATHER
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTE2YjhlOTgzODljNTQxYmIzNjQ1Mzg1MGJjYmQxZjdiYzVhNTdkYTYyZGNjNTA1MDYwNDA5NzM3ZWM1YjcyYSJ9fX0="
   RABBIT:
     name: "ウサギ"
     points: 20
     icon: RABBIT_FOOT
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNWE2NjAwNjgwZjRmNWIxMzIxNTRlMzQxM2UyOWM5M2NmOTZmZjJmMjIyNGFiODdiZWU1MDk1OWUwYjBlZTkyOSJ9fX0="
   HORSE:
     name: "ウマ"
     points: 40
     icon: SADDLE
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYTk5NjM5OWZmZjljYmNmYjdiYTY3N2RkMGMyZDEwNDIyOWQxY2MyMzA3YTZmMDc1YTg4MmRhNDY5NGVmODBhZSJ9fX0="
   DONKEY:
     name: "ロバ"
     points: 40
     icon: CHEST
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjU3Y2VlYTRlMmE3YmM5OTZmMDcwOGYxYWY5NDlmNzhkY2Q5Y2YzZWE2YjZmMTIzMzQ3ZGRmYzNhMjI1OWJiNSJ9fX0="
   MULE:
     name: "ラバ"
     points: 45
     icon: CHEST
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYTA0ODZhNzQyZTdkZGEwYmFlNjFjZTJmNTVmYTEzNTI3ZjFjM2IzMzRjNTdjMDM0YmI0Y2YxMzJmYjVmNWYifX19"
   LLAMA:
     name: "ラマ"
     points: 35
     icon: LEAD
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmFlMjVkZGMyZDI1MzljNTY1ZGZmMmFhNTAwNjAzM2YxNGNjMDYzNzlmZTI4YjA3MzFjN2JkYzY1YmEwZTAxNiJ9fX0="
   WOLF:
     name: "オオカミ"
     points: 35
     icon: BONE
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOWZjMTIzMmJhM2M5ZTk1ZmM4Mjk1ZTk5NzhkMTY1Y2Y1MjhjZWE0YTJiMTg0NmZhMzI0MDNjYWFlYTUzODIwYyJ9fX0="
   CAT:
     name: "ネコ"
     points: 35
     icon: STRING
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWMyNTdiM2ZhYWE2NTc0NjZiMmY1MDhmNGU5ZDE2OTk5NzlhZWNlMDY0OWMwN2M2ZGMxOTM3Mjc4ZDI3MDhkNiJ9fX0="
   FOX:
     name: "キツネ"
     points: 35
     icon: SWEET_BERRIES
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWJkYTU3NmViZjg1NTdiN2E1ZDFkMzEyMjg0YTA1OGRhYTNhNmQwMTU3M2RiNzQyODEwMThkNWIxZmI4NTAzMiJ9fX0="
   BEE:
     name: "ミツバチ"
     points: 30
     icon: HONEYCOMB
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzIyY2M1ZWQwM2U2YmRjZTgxNjc1ZmE0NGY3NDBiYjlhZmYwYzFhNjYyZjE4NWMzMWIwNTM3MWM5NGZiNzAyOSJ9fX0="
   GOAT:
     name: "ヤギ"
     points: 35
     icon: GOAT_HORN
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzBlZDZhYzU5MjQzYjQ1N2YwMWViODBmOGM3MTEwMTdiZWM2Y2NjNmZkZTMwMGNkOTIxM2I1MmFiN2M3ZjBjNiJ9fX0="
   FROG:
     name: "カエル"
     points: 30
     icon: SLIME_BALL
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDBlZGNiODk4MzU2ZmQ0MDBjMjA1YzYxMzRlMDk4NjEwYmFmYmJjNTA0MTc3MjlhMTU1Y2U3N2Q3YmNhOThkNCJ9fX0="
   TURTLE:
     name: "カメ"
     points: 35
     icon: TURTLE_SCUTE
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZTU1YzkxN2Q5NjhkZDc3YWQyYmY3MWMzMWQxZjA3MDBhNGUzMDExMGEwZmRmMTI4ODZiOGM3ZDAzYTQzZWRlMCJ9fX0="
   PARROT:
     name: "オウム"
     points: 45
     icon: COOKIE
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzE3MDlmOTVjNWIyY2QzYjgxNDEwM2U2MjM0YjZhZDExM2ZjOTBhODAwNDM0ODE1NmU1YWFmYWY4OGRkYzM2ZCJ9fX0="
   CAMEL:
     name: "ラクダ"
     points: 45
     icon: CACTUS
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzRiOGEzMzNkZmE5MmU3ZTVhOTVhZDRhZTJkODRiMWJhZmEzM2RjMjhjMDU0OTI1Mjc3ZjYwZTc5ZGFmYzhjNCJ9fX0="
   ARMADILLO:
     name: "アルマジロ"
     points: 35
     icon: ARMADILLO_SCUTE
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYzFlYjZkZjQ3MzZhZTI0ZGQxMmEzZDAwZjkxZTZlM2FhN2FkZTZiYmVmYjA5NzhhZmVmMmYwZjkyNDYxMDE4ZiJ9fX0="
   STRIDER:
     name: "ストライダー"
     points: 45
     icon: WARPED_FUNGUS_ON_A_STICK
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDA2YjNhZTY0ZmY4N2FmYzlhYzllMzk2NzAzMWZhZGJiY2Q2NjE0MjYwNjBhZTFmZmMyYTUyYTU0MTdjOTViOSJ9fX0="
   DOLPHIN:
     name: "イルカ"
     points: 45
     icon: COD
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZmE1OThhZjhjNDg1NzNhZDc5NGZkN2UyNTgxOGEzNTVhOTc5M2MyYTRjNzkxY2IzYTI5YTE1MjA2YThjYmRjMyJ9fX0="
   AXOLOTL:
     name: "ウーパールーパー"
     points: 60
     icon: WATER_BUCKET
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjgwNjgwOTg2YTJkNTgyNmYzMjZmYjFjZGM5Y2VmOTJiMmYzN2QwMWVkMDhmMDQxNDFhOGU2NTM4NWVlOTdiNiJ9fX0="
   PANDA:
     name: "パンダ"
     points: 65
     icon: BAMBOO
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDE4OGM5ODBhYWNmYTk0Y2YzMzA4ODUxMmIxYjk1MTdiYTgyNmIxNTRkNGNhZmMyNjJhZmY2OTc3YmU4YSJ9fX0="
   POLAR_BEAR:
     name: "シロクマ"
     points: 60
     icon: SNOWBALL
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDkyMjRjZTAzMDllZjY3YzdjZGM5NTUwZWJiMTc0ZjdhODBhNjRjMDUwNTg2MTE5YTFlMzYzM2YyMGQzOWQ1ZSJ9fX0="
   MOOSHROOM:
     name: "ムーシュルーム"
     points: 80
     icon: RED_MUSHROOM
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMTIzY2ZjNTU4MjQ1NGZjZjk5MDZmODQxZmRhMmNjNmFlODk2Y2Y0NTU4MjFjNGFkYTE5OThkZTcwODc3Y2M4NiJ9fX0="
   IRON_GOLEM:
     name: "アイアンゴーレム"
     points: 75
     icon: IRON_BLOCK
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMWM2Y2Q3MjAyYzM0ZTc4ZjMwNzMwOTAzNDlmN2Q5NzNiMjg4YWY1ZTViNzMzNGRkMjQ5MDEwYjNmMjcwNzhmOSJ9fX0="
   SNOW_GOLEM:
     name: "スノーゴーレム"
     points: 30
     icon: CARVED_PUMPKIN
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNmNkMjY1YzRiOWExMzI2MjUzZTY2YjNmOWNmMWUwYjhkZThkMDc3ZWI1Y2JkYTg3NjU0YzZkYmFjODc1YzhkYiJ9fX0="
   ALLAY:
     name: "アレイ"
     points: 85
     icon: AMETHYST_SHARD
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYmVlYTg0NWNjMGI1OGZmNzYzZGVjZmZlMTFjZDFjODQ1YzVkMDljM2IwNGZlODBiMDY2M2RhNWM3YzY5OWViMyJ9fX0="
   SNIFFER:
     name: "スニッファー"
     points: 90
     icon: SNIFFER_EGG
+    texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvM2Q2YzlmNDM1MTBjYjkwZDI0NDkzZTA3YjdjZjhjYTlmNTQxMzJkMDlhMjU3ZjIwYjcwNDgwMjJlM2IxYjcwNyJ9fX0="

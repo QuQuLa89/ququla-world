@@ -13,6 +13,8 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
+import java.nio.charset.StandardCharsets
+import java.util.Base64
 import java.util.Locale
 import java.util.UUID
 
@@ -105,15 +107,28 @@ class MobHeadItem(
         const val KEY_CARRIER_UID = "carrier_uid"
         const val KEY_ENTITY_TYPE = "entity_type"
 
+        fun normalizeTextureValue(raw: String?): String? {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty() || trimmed.equals("none", ignoreCase = true)) return null
+            if (
+                trimmed.startsWith("http://textures.minecraft.net/texture/") ||
+                trimmed.startsWith("https://textures.minecraft.net/texture/")
+            ) {
+                val json = """{"textures":{"SKIN":{"url":"$trimmed"}}}"""
+                return Base64.getEncoder().encodeToString(json.toByteArray(StandardCharsets.UTF_8))
+            }
+            return trimmed
+        }
+
         fun applyTexture(
             meta: SkullMeta,
             entityType: EntityType,
             textureBase64: String?,
         ) {
-            if (textureBase64.isNullOrBlank()) return
+            val normalized = normalizeTextureValue(textureBase64) ?: return
             val profileUuid = UUID.nameUUIDFromBytes("worldcarrier:${entityType.name}".toByteArray())
             val profile = Bukkit.createProfile(profileUuid)
-            profile.setProperty(ProfileProperty("textures", textureBase64))
+            profile.setProperty(ProfileProperty("textures", normalized))
             meta.playerProfile = profile
         }
 
