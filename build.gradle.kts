@@ -31,7 +31,12 @@ subprojects {
 
     dependencies {
         add("compileOnly", rootProject.libs.paper.api)
-        add("implementation", rootProject.libs.kotlin.stdlib)
+        if (project.name == "world-core") {
+            add("implementation", rootProject.libs.kotlin.stdlib)
+        } else {
+            add("compileOnly", rootProject.libs.kotlin.stdlib)
+            add("testImplementation", rootProject.libs.kotlin.stdlib)
+        }
         add("testImplementation", rootProject.libs.kotlin.test.junit5)
         add("testImplementation", rootProject.libs.paper.api)
         add("testRuntimeOnly", rootProject.libs.junit.platform.launcher)
