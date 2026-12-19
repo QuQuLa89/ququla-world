@@ -1,10 +1,10 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 paper-api = "26.3.build.277-stable"
 shadow = "9.6.1"
-ktlint = "14.2.0"
+ktlint = "15.0.1"
 mockito = "5.25.0"
-sqlite-jdbc = "3.54.1.0"
+sqlite-jdbc = "3.55.0.0"
 
 [libraries]
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper-api" }
