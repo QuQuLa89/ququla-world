@@ -5,6 +5,7 @@ import org.bukkit.inventory.InventoryHolder
 
 class ProfileGuiHolder(
     val screen: ProfileScreen,
+    val shortcutIds: List<String> = emptyList(),
 ) : InventoryHolder {
     private lateinit var backingInventory: Inventory
 

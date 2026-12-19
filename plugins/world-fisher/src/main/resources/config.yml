@@ -1,0 +1,106 @@
+fishing:
+  catch-chance: 0.35
+  size-factor-min: 0.25
+  size-factor-max: 2.80
+  weight-factor-min: 0.15
+  weight-factor-max: 3.50
+  extreme-roll-chance: 0.20
+
+anomaly:
+  odd-threshold: 1.1
+  odd-multiplier: 2.5
+  legendary-threshold: 1.8
+  legendary-multiplier: 5.0
+
+fishes:
+  iwashi:
+    name: "マイワシ"
+    material: COD
+    biomes: []
+    base-size-cm: 20.0
+    base-weight-kg: 0.08
+    base-points: 8
+    weight: 30
+  maguro:
+    name: "クロマグロ"
+    material: SALMON
+    biomes:
+      - ocean
+      - deep_ocean
+      - lukewarm_ocean
+      - deep_lukewarm_ocean
+    base-size-cm: 200.0
+    base-weight-kg: 150.0
+    base-points: 45
+    weight: 15
+  kumanomi:
+    name: "カクレクマノミ"
+    material: TROPICAL_FISH
+    biomes:
+      - warm_ocean
+      - lukewarm_ocean
+      - deep_lukewarm_ocean
+    base-size-cm: 10.0
+    base-weight-kg: 0.02
+    base-points: 25
+    weight: 20
+  tara:
+    name: "マダラ"
+    material: COD
+    biomes:
+      - cold_ocean
+      - deep_cold_ocean
+      - frozen_ocean
+      - deep_frozen_ocean
+      - frozen_river
+    base-size-cm: 80.0
+    base-weight-kg: 6.0
+    base-points: 30
+    weight: 25
+  ayu:
+    name: "アユ"
+    material: COD
+    biomes:
+      - river
+      - meadow
+      - cherry_grove
+      - forest
+      - birch_forest
+    base-size-cm: 22.0
+    base-weight-kg: 0.12
+    base-points: 18
+    weight: 28
+  namazu:
+    name: "マナマズ"
+    material: SALMON
+    biomes:
+      - swamp
+      - mangrove_swamp
+    base-size-cm: 50.0
+    base-weight-kg: 1.5
+    base-points: 28
+    weight: 26
+  pirarucu:
+    name: "ピラルクー"
+    material: SALMON
+    biomes:
+      - jungle
+      - bamboo_jungle
+      - sparse_jungle
+    base-size-cm: 220.0
+    base-weight-kg: 100.0
+    base-points: 55
+    weight: 18
+  torafugu:
+    name: "トラフグ"
+    material: PUFFERFISH
+    biomes:
+      - ocean
+      - deep_ocean
+      - beach
+      - stony_shore
+      - warm_ocean
+    base-size-cm: 45.0
+    base-weight-kg: 2.0
+    base-points: 35
+    weight: 20

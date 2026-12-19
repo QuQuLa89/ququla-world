@@ -4,12 +4,14 @@ import com.ququla89.ququlaworld.core.api.AchievementDefinition
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
 import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
 import com.ququla89.ququlaworld.core.api.PlayerProfile
+import com.ququla89.ququlaworld.core.api.ProfileShortcut
 import com.ququla89.ququlaworld.core.api.WorldCoreApi
 import com.ququla89.ququlaworld.core.config.WorldCoreConfig
 import com.ququla89.ququlaworld.core.storage.ChestPos
 import com.ququla89.ququlaworld.core.storage.SettledBatch
 import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
 import org.bukkit.Material
+import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import java.time.Clock
 import java.util.Collections
@@ -47,6 +49,10 @@ class WorldCoreService(
     private val chestIndex = ConcurrentHashMap<ChestPos, UUID>()
     private val appraisers = CopyOnWriteArrayList<DeliveryAppraiser>()
     private val achievements = Collections.synchronizedMap(LinkedHashMap<String, AchievementDefinition>())
+    private val profileShortcuts = Collections.synchronizedMap(LinkedHashMap<String, ProfileShortcut>())
+
+    @Volatile
+    private var profileGuiOpener: (Player) -> Unit = {}
 
     init {
         chestIndex.putAll(database.loadAllDeliveryChests())
@@ -146,6 +152,27 @@ class WorldCoreService(
             nextDeliveryAtEpochSec = pending.nextDeliveryAtEpochSec,
             unlockedAchievements = unlocked,
         )
+    }
+
+    override fun registerProfileShortcut(shortcut: ProfileShortcut) {
+        profileShortcuts[shortcut.id] = shortcut
+    }
+
+    override fun unregisterProfileShortcut(id: String) {
+        profileShortcuts.remove(id)
+    }
+
+    override fun getProfileShortcuts(): List<ProfileShortcut> =
+        synchronized(profileShortcuts) {
+            profileShortcuts.values.toList()
+        }
+
+    override fun openProfileGui(player: Player) {
+        profileGuiOpener(player)
+    }
+
+    fun setProfileGuiOpener(opener: (Player) -> Unit) {
+        profileGuiOpener = opener
     }
 
     fun getConfig(): WorldCoreConfig = config
