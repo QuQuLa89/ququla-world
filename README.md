@@ -21,13 +21,26 @@ flowchart LR
 | 構成要素 | 採用技術 | 役割 |
 | :--- | :--- | :--- |
 | **ビルド基盤** | Gradle `9.9.4` + Version Catalog | `plugins/` 配下の全サブプロジェクトを統一設定で一括ビルドします |
-| **言語・API** | Kotlin `2.4.21` / Paper API `26.3` | Purpur 上位互換の `paper-api` を使い、サーバー互換性を保ちます |
+| **言語・API** | Kotlin `2.5.0` / Paper API `26.3` | Purpur 上位互換の `paper-api` を使い、サーバー互換性を保ちます |
 | **サーバー本体** | Docker (`itzg/minecraft-server:java25` / `PURPUR`) | コンテナ起動時に `plugins/*.jar` のみを更新し、ワールドと設定を残します |
 | **デプロイ基盤** | GitHub Actions (`ci.yml` / `cd.yml`) | クラウドビルドと Self-hosted Runner への自動反映を担います |
 
 ---
 
-## 2. ディレクトリ構成
+## 2. 収録プラグイン一覧
+
+各プラグインの仕様・コマンド・設定詳細は、それぞれの `README.md` を参照してください。
+
+| プラグイン | 役割 | 主なコマンド | 依存 | 詳細 |
+| :--- | :--- | :--- | :--- | :--- |
+| **WorldCore** | 王国納品・経済・実績・プロフィール管理の基盤 | `/deliv`, `/pf` | なし | [world-core/README.md](plugins/world-core/README.md) |
+| **WorldFisher** | バイオーム別カスタム釣り・珍品判定・釣果図鑑 | `/fish` (`/wf`) | `WorldCore` | [world-fisher/README.md](plugins/world-fisher/README.md) |
+| **WorldCarrier** | 中立・友好 MOB のヘッド捕獲運搬と生体納品 | `/carrier` (`/wc`) | `WorldCore` | [world-carrier/README.md](plugins/world-carrier/README.md) |
+| **WorldMeat** | 樽×焚き火による燻製肉・香り×旨味ランク・図鑑 | `/meat` (`/wm`) | `WorldCore` | [world-meat/README.md](plugins/world-meat/README.md) |
+
+---
+
+## 3. ディレクトリ構成
 
 `plugins/` 配下を `settings.gradle.kts` が自動走査するため、ルート設定を書き換えずにプラグインを増やせます。
 
@@ -39,7 +52,10 @@ ququla-world/
 ├── gradle/
 │   └── libs.versions.toml     # Kotlin / Paper API / Shadow / ktlint のバージョン管理
 ├── plugins/
-│   └── world-core/            # 基盤プラグイン (サンプル兼コア機能)
+│   ├── world-core/            # 基盤・王国納品・経済・実績プラグイン
+│   ├── world-fisher/          # カスタム釣り・珍品判定プラグイン
+│   ├── world-carrier/         # MOBヘッド捕獲運搬・生体納品プラグイン
+│   └── world-meat/            # 樽×焚き火の燻製肉プラグイン
 ├── server/
 │   ├── compose.yaml           # Purpur 26.3 サーバー定義 (port 25565)
 │   └── scripts/
@@ -50,15 +66,16 @@ ququla-world/
 
 ---
 
-## 3. 新規プラグインの追加手順
+## 4. 新規プラグインの追加手順
 
-1. `plugins/<kebab-case-name>/` ディレクトリを作成し、空の `build.gradle.kts`（または固有依存のみ）を配置します。
+1. `plugins/<kebab-case-name>/` ディレクトリを作成し、`build.gradle.kts`（固有依存のみ）を配置します。
 2. `src/main/resources/paper-plugin.yml` と `src/main/kotlin/...` にプラグイン本体を実装します。
-3. `./gradlew check shadowJar` でフォーマット・テスト・`.jar` 生成を確認し、`main` へマージします。
+3. `plugins/<kebab-case-name>/README.md` を作成し、本 README の「2. 収録プラグイン一覧」と「3. ディレクトリ構成」へ追記します。
+4. `./gradlew check shadowJar` でフォーマット・テスト・`.jar` 生成を確認し、`main` へマージします。
 
 ---
 
-## 4. Public 運用におけるセキュリティ設計
+## 5. Public 運用におけるセキュリティ設計
 
 Self-hosted Runner を自宅サーバーに接続したままリポジトリを Public 公開するため、外部 PR による任意コード実行を防ぐ境界を設けています。
 

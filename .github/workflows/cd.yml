@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "plugins/**"
+      - "!plugins/**/*.md"
       - "server/**"
       - "gradle/**"
       - "build.gradle.kts"
