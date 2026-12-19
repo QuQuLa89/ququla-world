@@ -1,0 +1,89 @@
+smoking:
+  duration-seconds: 120
+
+meats:
+  beef:
+    name: "燻製牛肉"
+    raw-material: BEEF
+    smoked-material: COOKED_BEEF
+    base-points: 16
+  pork:
+    name: "燻製豚肉"
+    raw-material: PORKCHOP
+    smoked-material: COOKED_PORKCHOP
+    base-points: 16
+  chicken:
+    name: "燻製鶏肉"
+    raw-material: CHICKEN
+    smoked-material: COOKED_CHICKEN
+    base-points: 12
+  mutton:
+    name: "燻製羊肉"
+    raw-material: MUTTON
+    smoked-material: COOKED_MUTTON
+    base-points: 14
+  rabbit:
+    name: "燻製ウサギ肉"
+    raw-material: RABBIT
+    smoked-material: COOKED_RABBIT
+    base-points: 22
+  cod:
+    name: "燻製タラ"
+    raw-material: COD
+    smoked-material: COOKED_COD
+    base-points: 12
+  salmon:
+    name: "燻製サケ"
+    raw-material: SALMON
+    smoked-material: COOKED_SALMON
+    base-points: 14
+
+woods:
+  OAK_LOG:
+    name: "オーク"
+    aroma: 65.0
+    umami: 65.0
+  SPRUCE_LOG:
+    name: "トウヒ"
+    aroma: 60.0
+    umami: 75.0
+  BIRCH_LOG:
+    name: "シラカバ"
+    aroma: 72.0
+    umami: 55.0
+  JUNGLE_LOG:
+    name: "ジャングル"
+    aroma: 74.0
+    umami: 62.0
+  ACACIA_LOG:
+    name: "アカシア"
+    aroma: 68.0
+    umami: 70.0
+  DARK_OAK_LOG:
+    name: "ダークオーク"
+    aroma: 58.0
+    umami: 82.0
+  MANGROVE_LOG:
+    name: "マングローブ"
+    aroma: 64.0
+    umami: 78.0
+  CHERRY_LOG:
+    name: "サクラ"
+    aroma: 85.0
+    umami: 65.0
+  PALE_OAK_LOG:
+    name: "ペールオーク"
+    aroma: 78.0
+    umami: 74.0
+  CRIMSON_STEM:
+    name: "真紅の幹"
+    aroma: 76.0
+    umami: 84.0
+  WARPED_STEM:
+    name: "歪んだ幹"
+    aroma: 84.0
+    umami: 76.0
+  BAMBOO_BLOCK:
+    name: "竹ブロック"
+    aroma: 66.0
+    umami: 58.0
