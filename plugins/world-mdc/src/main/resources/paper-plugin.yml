@@ -1,0 +1,12 @@
+name: WorldMDC
+version: '${version}'
+main: com.ququla89.ququlaworld.mdc.WorldMdcPlugin
+description: ququla-world の一括破壊（MineAll/DigAll/CutAll/カボチャ・スイカ）＆広範囲作物自動収穫プラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
