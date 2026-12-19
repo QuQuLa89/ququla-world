@@ -1,0 +1,16 @@
+name: WorldCarrier
+version: '${version}'
+main: com.ququla89.ququlaworld.carrier.WorldCarrierPlugin
+description: ququla-world の中立・友好MOBヘッド運搬＆王国生体納品コレクションプラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
+permissions:
+  worldcarrier.admin:
+    description: 他プレイヤーの懐きMOBも運搬可能にする管理者権限
+    default: op

@@ -1,0 +1,138 @@
+capture:
+  # 通常は Enemy / Boss / プレイヤー / 非Mob 以外が捕獲可能です。
+  # 特定の Enemy 枠（例: ENDERMAN, SPIDER, PIGLIN など）を追加許可したい場合に列挙します。
+  allow-types: []
+  # 最優先で捕獲を拒否する種別（allow-types より優先されます）。
+  deny-types:
+    - ENDER_DRAGON
+    - WITHER
+    - WARDEN
+    - ELDER_GUARDIAN
+
+delivery:
+  # mobs セクション未登録の捕獲可能MOBを納品したときの基本ポイント
+  default-points: 15
+
+# コレクション表示および種別別納品ポイント設定（30種）
+# texture に Base64 テクスチャ文字列を指定すると、ヘッドと納品済みアイコンにカスタムテクスチャを適用できます。
+mobs:
+  VILLAGER:
+    name: "村人"
+    points: 150
+    icon: EMERALD
+  COW:
+    name: "ウシ"
+    points: 20
+    icon: BEEF
+  PIG:
+    name: "ブタ"
+    points: 18
+    icon: PORKCHOP
+  SHEEP:
+    name: "ヒツジ"
+    points: 18
+    icon: WHITE_WOOL
+  CHICKEN:
+    name: "ニワトリ"
+    points: 15
+    icon: FEATHER
+  RABBIT:
+    name: "ウサギ"
+    points: 20
+    icon: RABBIT_FOOT
+  HORSE:
+    name: "ウマ"
+    points: 40
+    icon: SADDLE
+  DONKEY:
+    name: "ロバ"
+    points: 40
+    icon: CHEST
+  MULE:
+    name: "ラバ"
+    points: 45
+    icon: CHEST
+  LLAMA:
+    name: "ラマ"
+    points: 35
+    icon: LEAD
+  WOLF:
+    name: "オオカミ"
+    points: 35
+    icon: BONE
+  CAT:
+    name: "ネコ"
+    points: 35
+    icon: STRING
+  FOX:
+    name: "キツネ"
+    points: 35
+    icon: SWEET_BERRIES
+  BEE:
+    name: "ミツバチ"
+    points: 30
+    icon: HONEYCOMB
+  GOAT:
+    name: "ヤギ"
+    points: 35
+    icon: GOAT_HORN
+  FROG:
+    name: "カエル"
+    points: 30
+    icon: SLIME_BALL
+  TURTLE:
+    name: "カメ"
+    points: 35
+    icon: TURTLE_SCUTE
+  PARROT:
+    name: "オウム"
+    points: 45
+    icon: COOKIE
+  CAMEL:
+    name: "ラクダ"
+    points: 45
+    icon: CACTUS
+  ARMADILLO:
+    name: "アルマジロ"
+    points: 35
+    icon: ARMADILLO_SCUTE
+  STRIDER:
+    name: "ストライダー"
+    points: 45
+    icon: WARPED_FUNGUS_ON_A_STICK
+  DOLPHIN:
+    name: "イルカ"
+    points: 45
+    icon: COD
+  AXOLOTL:
+    name: "ウーパールーパー"
+    points: 60
+    icon: WATER_BUCKET
+  PANDA:
+    name: "パンダ"
+    points: 65
+    icon: BAMBOO
+  POLAR_BEAR:
+    name: "シロクマ"
+    points: 60
+    icon: SNOWBALL
+  MOOSHROOM:
+    name: "ムーシュルーム"
+    points: 80
+    icon: RED_MUSHROOM
+  IRON_GOLEM:
+    name: "アイアンゴーレム"
+    points: 75
+    icon: IRON_BLOCK
+  SNOW_GOLEM:
+    name: "スノーゴーレム"
+    points: 30
+    icon: CARVED_PUMPKIN
+  ALLAY:
+    name: "アレイ"
+    points: 85
+    icon: AMETHYST_SHARD
+  SNIFFER:
+    name: "スニッファー"
+    points: 90
+    icon: SNIFFER_EGG

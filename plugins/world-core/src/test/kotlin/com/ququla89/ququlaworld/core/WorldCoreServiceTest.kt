@@ -165,6 +165,96 @@ class WorldCoreServiceTest {
     }
 
     @Test
+    fun `appraiseWithSource returns matched appraiser for custom items and null for vanilla or blocked`() {
+        WorldCoreDatabase(tempDir.resolve("svc-appraise-src.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+
+            val vanilla = service.appraiseWithSource(Material.COBBLESTONE, 4) { null }
+            assertNotNull(vanilla)
+            assertEquals(4L, vanilla.appraisal.points)
+            assertNull(vanilla.appraiser)
+
+            val customAppraiser =
+                object : DeliveryAppraiser {
+                    override val id: String = "custom:source"
+
+                    override fun appraise(
+                        playerId: UUID,
+                        item: ItemStack,
+                    ): DeliveryAppraisal? = null
+                }
+            service.registerAppraiser(customAppraiser)
+
+            val matched =
+                service.appraiseWithSource(Material.COBBLESTONE, 1) { appraiser ->
+                    if (appraiser === customAppraiser) {
+                        DeliveryAppraisal(points = 150L, itemCount = 1, categoryKey = "CUSTOM_MOB")
+                    } else {
+                        null
+                    }
+                }
+            assertNotNull(matched)
+            assertTrue(matched.appraiser === customAppraiser)
+            assertEquals(150L, matched.appraisal.points)
+
+            val blocked =
+                service.appraiseWithSource(Material.COBBLESTONE, 1) { appraiser ->
+                    if (appraiser === customAppraiser) {
+                        DeliveryAppraisal(points = 0L, itemCount = 0, categoryKey = "INVALID")
+                    } else {
+                        null
+                    }
+                }
+            assertNull(blocked)
+        }
+    }
+
+    @Test
+    fun `collectDeliveryBatch deduplicates matching keys and skips duplicate slots`() {
+        val appraiser =
+            object : DeliveryAppraiser {
+                override val id: String = "worldcarrier:mobs"
+
+                override fun appraise(
+                    playerId: UUID,
+                    item: ItemStack,
+                ): DeliveryAppraisal? = null
+            }
+
+        val items =
+            linkedMapOf(
+                0 to "uid-1",
+                1 to "uid-1",
+                2 to "uid-2",
+                3 to "vanilla",
+            )
+        val batch =
+            DeliveryChestListener.collectDeliveryBatch(
+                itemsBySlot = items,
+                appraise = { value ->
+                    when (value) {
+                        "vanilla" ->
+                            com.ququla89.ququlaworld.core.service.MatchedAppraisal(
+                                DeliveryAppraisal(2L, 1, "WHEAT"),
+                                null,
+                            )
+                        else ->
+                            com.ququla89.ququlaworld.core.service.MatchedAppraisal(
+                                DeliveryAppraisal(150L, 1, "VILLAGER"),
+                                appraiser,
+                            )
+                    }
+                },
+                dedupeKeyOf = { _, value -> if (value == "vanilla") null else value },
+                snapshotOf = { it },
+            )
+
+        assertEquals(listOf(0, 2, 3), batch.slotsToClear)
+        assertEquals(302L, batch.appraisals.sumOf { it.points })
+        assertEquals(listOf("uid-1", "uid-2"), batch.callbacks.map { it.itemSnapshot })
+    }
+
+    @Test
     fun `submitDelivery unlocks default achievements and triggers callback`() {
         val playerId = UUID.randomUUID()
         val fixedClock = Clock.fixed(Instant.ofEpochSecond(1_000_000L), ZoneOffset.UTC)

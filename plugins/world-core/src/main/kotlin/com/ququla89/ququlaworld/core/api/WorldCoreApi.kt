@@ -28,6 +28,14 @@ interface DeliveryAppraiser {
         playerId: UUID,
         item: ItemStack,
     ): DeliveryAppraisal?
+
+    fun dedupeKey(item: ItemStack): String? = null
+
+    fun onDelivered(
+        playerId: UUID,
+        item: ItemStack,
+        appraisal: DeliveryAppraisal,
+    ) {}
 }
 
 data class AchievementDefinition(
