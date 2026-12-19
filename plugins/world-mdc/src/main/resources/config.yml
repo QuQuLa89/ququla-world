@@ -1,0 +1,82 @@
+durability:
+  # true の場合、追加の連鎖破壊時にツールの耐久値を残り 1 で停止します
+  preserve-tool: true
+
+mine:
+  # 元ブロックを除く 1 回の追加破壊上限
+  max-blocks: 64
+  blocks:
+    - COAL_ORE
+    - DEEPSLATE_COAL_ORE
+    - COPPER_ORE
+    - DEEPSLATE_COPPER_ORE
+    - IRON_ORE
+    - DEEPSLATE_IRON_ORE
+    - GOLD_ORE
+    - DEEPSLATE_GOLD_ORE
+    - NETHER_GOLD_ORE
+    - REDSTONE_ORE
+    - DEEPSLATE_REDSTONE_ORE
+    - LAPIS_ORE
+    - DEEPSLATE_LAPIS_ORE
+    - DIAMOND_ORE
+    - DEEPSLATE_DIAMOND_ORE
+    - EMERALD_ORE
+    - DEEPSLATE_EMERALD_ORE
+    - NETHER_QUARTZ_ORE
+    - ANCIENT_DEBRIS
+
+dig:
+  # 元ブロックを除く 1 回の追加破壊上限（誤爆防止のため土・草ブロックは既定除外）
+  max-blocks: 64
+  blocks:
+    - CLAY
+    - GRAVEL
+    - SAND
+    - RED_SAND
+    - SOUL_SAND
+    - SOUL_SOIL
+    - SNOW_BLOCK
+    - MUD
+    - MYCELIUM
+
+cut:
+  # 元ブロックを除く 1 回の追加原木破壊上限
+  max-logs: 128
+  # true の場合、対応樹種の自然葉（isPersistent == false）も破壊します
+  break-leaves: true
+  # true の場合、ネザー幹（真紅・歪んだ幹）周辺の対応ワートブロックも破壊します
+  break-nether-warts: true
+  leaf-search-radius: 4
+  max-leaves: 256
+  logs:
+    - OAK_LOG
+    - SPRUCE_LOG
+    - BIRCH_LOG
+    - JUNGLE_LOG
+    - ACACIA_LOG
+    - DARK_OAK_LOG
+    - MANGROVE_LOG
+    - CHERRY_LOG
+    - PALE_OAK_LOG
+    - POPLAR_LOG
+    - CRIMSON_STEM
+    - WARPED_STEM
+
+melon:
+  # 元ブロックを除く 1 回の追加破壊上限（斧のみ）
+  max-blocks: 64
+  blocks:
+    - PUMPKIN
+    - MELON
+
+crop:
+  # 水平半径 5 = 11×11 範囲、垂直半径 1 = 段差 ±1
+  harvest-radius: 5
+  harvest-vertical-radius: 1
+  crops:
+    - WHEAT
+    - CARROTS
+    - POTATOES
+    - BEETROOTS
+    - NETHER_WART

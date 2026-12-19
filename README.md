@@ -37,6 +37,7 @@ flowchart LR
 | **WorldFisher** | バイオーム別カスタム釣り・珍品判定・釣果図鑑 | `/fish` (`/wf`) | `WorldCore` | [world-fisher/README.md](plugins/world-fisher/README.md) |
 | **WorldCarrier** | 中立・友好 MOB のヘッド捕獲運搬と生体納品 | `/carrier` (`/wc`) | `WorldCore` | [world-carrier/README.md](plugins/world-carrier/README.md) |
 | **WorldMeat** | 樽×焚き火による燻製肉・香り×旨味ランク・図鑑 | `/meat` (`/wm`) | `WorldCore` | [world-meat/README.md](plugins/world-meat/README.md) |
+| **WorldMDC** | 一括破壊（鉱石/粘土/原木・葉/瓜類）・広範囲作物収穫 | `/mdc` (`/vein`) | `WorldCore` | [world-mdc/README.md](plugins/world-mdc/README.md) |
 
 ---
 
@@ -55,7 +56,8 @@ ququla-world/
 │   ├── world-core/            # 基盤・王国納品・経済・実績プラグイン
 │   ├── world-fisher/          # カスタム釣り・珍品判定プラグイン
 │   ├── world-carrier/         # MOBヘッド捕獲運搬・生体納品プラグイン
-│   └── world-meat/            # 樽×焚き火の燻製肉プラグイン
+│   ├── world-meat/            # 樽×焚き火の燻製肉プラグイン
+│   └── world-mdc/             # 一括破壊・広範囲作物自動収穫プラグイン
 ├── server/
 │   ├── compose.yaml           # Purpur 26.3 サーバー定義 (port 25565)
 │   └── scripts/
