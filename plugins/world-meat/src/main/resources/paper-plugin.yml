@@ -1,0 +1,12 @@
+name: WorldMeat
+version: '${version}'
+main: com.ququla89.ququlaworld.meat.WorldMeatPlugin
+description: ququla-world の樽×焚き火による燻製肉・香り×旨味ランク・コレクションプラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
