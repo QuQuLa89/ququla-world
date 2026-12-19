@@ -49,7 +49,15 @@ class ProfileGui(
                 is ProfileScreen.Deliverables -> service.getConfig().vanillaItemPoints.size
             }
 
-        when (val action = ProfileGuiState.resolveClick(holder.screen, event.rawSlot, totalItems)) {
+        when (
+            val action =
+                ProfileGuiState.resolveClick(
+                    screen = holder.screen,
+                    rawSlot = event.rawSlot,
+                    totalItemsForList = totalItems,
+                    shortcutCount = holder.shortcutIds.size,
+                )
+        ) {
             is GuiAction.Open -> {
                 playSound(player, action.sound)
                 plugin.server.scheduler.runTask(
@@ -57,6 +65,22 @@ class ProfileGui(
                     Runnable {
                         if (player.isOnline && player.openInventory.topInventory.holder is ProfileGuiHolder) {
                             open(player, action.screen)
+                        }
+                    },
+                )
+            }
+            is GuiAction.TriggerShortcut -> {
+                val shortcutId = holder.shortcutIds.getOrNull(action.index) ?: return
+                playSound(player, action.sound)
+                plugin.server.scheduler.runTask(
+                    plugin,
+                    Runnable {
+                        if (player.isOnline && player.openInventory.topInventory.holder is ProfileGuiHolder) {
+                            service
+                                .getProfileShortcuts()
+                                .firstOrNull { it.id == shortcutId }
+                                ?.onClick
+                                ?.invoke(player)
                         }
                     },
                 )
@@ -85,17 +109,20 @@ class ProfileGui(
     }
 
     private fun buildMainInventory(player: Player): Inventory {
-        val holder = ProfileGuiHolder(ProfileScreen.Main)
+        val shortcuts = service.getProfileShortcuts().take(ProfileGuiState.MAX_SHORTCUTS)
+        val size = ProfileGuiState.mainSize(shortcuts.size)
+        val closeSlot = ProfileGuiState.mainCloseSlot(shortcuts.size)
+        val holder = ProfileGuiHolder(ProfileScreen.Main, shortcuts.map { it.id })
         val inventory =
             Bukkit.createInventory(
                 holder,
-                ProfileGuiState.MAIN_SIZE,
+                size,
                 noItalic(Component.text("王国プロフィール", NamedTextColor.GOLD)),
             )
         holder.bind(inventory)
 
         val filler = createFiller()
-        for (slot in 0 until ProfileGuiState.MAIN_SIZE) {
+        for (slot in 0 until size) {
             inventory.setItem(slot, filler)
         }
 
@@ -170,8 +197,19 @@ class ProfileGui(
             ),
         )
 
+        for ((slot, shortcut) in ProfileGuiState.shortcutSlots(shortcuts.size).zip(shortcuts)) {
+            inventory.setItem(
+                slot,
+                createButton(
+                    material = shortcut.icon,
+                    name = shortcut.title,
+                    lore = shortcut.loreProvider(player.uniqueId),
+                ),
+            )
+        }
+
         inventory.setItem(
-            ProfileGuiState.MAIN_SLOT_CLOSE,
+            closeSlot,
             createButton(
                 material = Material.BARRIER,
                 name = Component.text("閉じる", NamedTextColor.RED),
@@ -334,7 +372,7 @@ class ProfileGui(
                             Component.text("報酬反映まで: $minDuration 〜 $maxDuration", NamedTextColor.YELLOW),
                             Component.text("死亡時蘇生代: 所持ポイントの $feePercent%", NamedTextColor.RED),
                             Component.text("追加チェスト作成: /deliv（チェスト+コンパス）", NamedTextColor.AQUA),
-                            Component.text("※特殊納品は今後の追加要素で対応予定です。", NamedTextColor.GRAY),
+                            Component.text("※カスタム魚などの特殊アイテムも納品できます。", NamedTextColor.GRAY),
                         ),
                 ),
         )

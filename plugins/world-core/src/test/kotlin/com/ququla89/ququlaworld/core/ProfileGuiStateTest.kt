@@ -113,4 +113,54 @@ class ProfileGuiStateTest {
             ProfileGuiState.resolveClick(ProfileScreen.Achievements(0), ProfileGuiState.LIST_SLOT_INFO, 3),
         )
     }
+
+    @Test
+    fun `main screen expands cleanly and resolves centered shortcut slots`() {
+        assertEquals(ProfileGuiState.MAIN_SIZE, ProfileGuiState.mainSize(0))
+        assertEquals(ProfileGuiState.MAIN_SLOT_CLOSE, ProfileGuiState.mainCloseSlot(0))
+        assertEquals(emptyList(), ProfileGuiState.shortcutSlots(0))
+
+        assertEquals(ProfileGuiState.MAIN_EXTENDED_SIZE, ProfileGuiState.mainSize(1))
+        assertEquals(ProfileGuiState.MAIN_EXTENDED_SLOT_CLOSE, ProfileGuiState.mainCloseSlot(1))
+        assertEquals(listOf(22), ProfileGuiState.shortcutSlots(1))
+        assertEquals(listOf(21, 23), ProfileGuiState.shortcutSlots(2))
+        assertEquals(listOf(20, 22, 24), ProfileGuiState.shortcutSlots(3))
+        assertEquals(listOf(19, 21, 23, 25), ProfileGuiState.shortcutSlots(4))
+        assertEquals(listOf(20, 21, 22, 23, 24), ProfileGuiState.shortcutSlots(5))
+        assertEquals(listOf(19, 20, 21, 23, 24, 25), ProfileGuiState.shortcutSlots(6))
+        assertEquals(listOf(19, 20, 21, 22, 23, 24, 25), ProfileGuiState.shortcutSlots(7))
+        assertEquals(listOf(19, 20, 21, 22, 23, 24, 25), ProfileGuiState.shortcutSlots(9))
+
+        // With 1 shortcut: slot 22 triggers shortcut 0, slot 31 closes, slot 36 ignores
+        assertEquals(
+            GuiAction.TriggerShortcut(0, GuiSound.CLICK),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 22, 0, shortcutCount = 1),
+        )
+        assertEquals(
+            GuiAction.Close,
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 31, 0, shortcutCount = 1),
+        )
+        assertEquals(
+            GuiAction.Ignore,
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 36, 0, shortcutCount = 1),
+        )
+
+        // With 3 shortcuts: slots 20, 22, 24 map to indices 0, 1, 2
+        assertEquals(
+            GuiAction.TriggerShortcut(0, GuiSound.CLICK),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 20, 0, shortcutCount = 3),
+        )
+        assertEquals(
+            GuiAction.TriggerShortcut(1, GuiSound.CLICK),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 22, 0, shortcutCount = 3),
+        )
+        assertEquals(
+            GuiAction.TriggerShortcut(2, GuiSound.CLICK),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 24, 0, shortcutCount = 3),
+        )
+        assertEquals(
+            GuiAction.Ignore,
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 21, 0, shortcutCount = 3),
+        )
+    }
 }

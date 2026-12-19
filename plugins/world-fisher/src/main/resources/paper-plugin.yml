@@ -1,0 +1,12 @@
+name: WorldFisher
+version: '${version}'
+main: com.ququla89.ququlaworld.fisher.WorldFisherPlugin
+description: ququla-world のバイオーム別カスタム釣り・サイズ×重量乖離・釣果コレクションプラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true

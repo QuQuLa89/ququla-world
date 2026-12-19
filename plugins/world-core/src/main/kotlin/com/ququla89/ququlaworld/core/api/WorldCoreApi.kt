@@ -1,7 +1,18 @@
 package com.ququla89.ququlaworld.core.api
 
+import net.kyori.adventure.text.Component
+import org.bukkit.Material
+import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import java.util.UUID
+
+data class ProfileShortcut(
+    val id: String,
+    val icon: Material,
+    val title: Component,
+    val loreProvider: (UUID) -> List<Component>,
+    val onClick: (Player) -> Unit,
+)
 
 data class DeliveryAppraisal(
     val points: Long,
@@ -66,4 +77,12 @@ interface WorldCoreApi {
     fun getUnlockedAchievements(playerId: UUID): Set<String>
 
     fun getProfile(playerId: UUID): PlayerProfile
+
+    fun registerProfileShortcut(shortcut: ProfileShortcut)
+
+    fun unregisterProfileShortcut(id: String)
+
+    fun getProfileShortcuts(): List<ProfileShortcut>
+
+    fun openProfileGui(player: Player)
 }

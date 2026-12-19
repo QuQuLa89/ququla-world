@@ -67,7 +67,7 @@ subprojects {
     }
 
     tasks.named<Jar>("jar") {
-        enabled = false
+        archiveClassifier.set("plain")
     }
 
     tasks.named<ShadowJar>("shadowJar") {

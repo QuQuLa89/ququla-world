@@ -2,16 +2,20 @@ package com.ququla89.ququlaworld.core
 
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
 import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
+import com.ququla89.ququlaworld.core.api.ProfileShortcut
 import com.ququla89.ququlaworld.core.config.WorldCoreConfig
 import com.ququla89.ququlaworld.core.listener.DeliveryChestListener
 import com.ququla89.ququlaworld.core.service.WorldCoreService
 import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
+import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.type.Chest
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
 import org.bukkit.inventory.ItemStack
 import org.junit.jupiter.api.io.TempDir
+import java.lang.reflect.Proxy
 import java.nio.file.Path
 import java.time.Clock
 import java.time.Instant
@@ -283,5 +287,37 @@ class WorldCoreServiceTest {
         val parsed = WorldCoreConfig.from(YamlConfiguration(), Logger.getLogger("WorldCoreTest"))
         assertEquals(1_200L, parsed.minDelaySeconds)
         assertEquals(4_800L, parsed.maxDelaySeconds)
+    }
+
+    @Test
+    fun `profile shortcuts preserve order support unregister and delegate openProfileGui`() {
+        WorldCoreDatabase(tempDir.resolve("svc-shortcut.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+
+            val s1 = ProfileShortcut("p:first", Material.FISHING_ROD, Component.text("First"), { emptyList() }, {})
+            val s2 = ProfileShortcut("p:second", Material.BOOK, Component.text("Second"), { emptyList() }, {})
+            val s1Updated = ProfileShortcut("p:first", Material.COD, Component.text("First Updated"), { emptyList() }, {})
+
+            service.registerProfileShortcut(s1)
+            service.registerProfileShortcut(s2)
+            assertEquals(listOf("p:first", "p:second"), service.getProfileShortcuts().map { it.id })
+
+            service.registerProfileShortcut(s1Updated)
+            assertEquals(listOf("p:first", "p:second"), service.getProfileShortcuts().map { it.id })
+            assertEquals(Material.COD, service.getProfileShortcuts().first().icon)
+
+            service.unregisterProfileShortcut("p:first")
+            assertEquals(listOf("p:second"), service.getProfileShortcuts().map { it.id })
+
+            var openedPlayer: Player? = null
+            service.setProfileGuiOpener { openedPlayer = it }
+            val dummyPlayer =
+                Proxy.newProxyInstance(
+                    Player::class.java.classLoader,
+                    arrayOf(Player::class.java),
+                ) { _, _, _ -> null } as Player
+            service.openProfileGui(dummyPlayer)
+            assertTrue(openedPlayer === dummyPlayer)
+        }
     }
 }

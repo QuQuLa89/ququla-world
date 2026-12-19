@@ -43,6 +43,7 @@ class WorldCorePlugin : JavaPlugin() {
             )
         val deliveryChestItem = DeliveryChestItem(this)
         val profileGui = ProfileGui(this, coreService)
+        coreService.setProfileGuiOpener { profileGui.open(it) }
 
         server.servicesManager.register(
             WorldCoreApi::class.java,
