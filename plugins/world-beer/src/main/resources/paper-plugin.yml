@@ -1,0 +1,16 @@
+name: WorldBeer
+version: '${version}'
+main: com.ququla89.ququlaworld.beer.WorldBeerPlugin
+description: ququla-world の蒸留台カスタムGUI・3パラメータ調合・造酒コレクションプラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
+permissions:
+  worldbeer.admin:
+    description: 他プレイヤーが使用中の蒸留台を管理・破壊できる権限です。
+    default: op
