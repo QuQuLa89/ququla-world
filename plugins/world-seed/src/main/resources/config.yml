@@ -1,0 +1,56 @@
+sieving:
+  # 1回の一括選別で投入できる種の上限数（既定: 576個 = 9スタック）
+  max-batch-seeds: 576
+
+# 当選した際のランク抽選重み（合計値に対する比率で決定）
+# 納品倍率: 選りすぐり 1.0x / 特選 1.5x / 極選 2.5x / 幻の一粒 4.0x
+rank-weights:
+  common: 55.0
+  fine: 28.0
+  prime: 13.0
+  exquisite: 4.0
+
+# 対象となるバニラの種（select-chance: 厳選当選率 / bone-meal-chance: 外れ時の骨粉還元率）
+seeds:
+  WHEAT_SEEDS:
+    id: wheat_seeds
+    display-name: "厳選・小麦の種"
+    base-gold: 18
+    select-chance: 0.03
+    bone-meal-chance: 0.15
+    hint: "黄金の穂が実りそうな、よく張った小麦の種"
+  BEETROOT_SEEDS:
+    id: beetroot_seeds
+    display-name: "厳選・ビートルートの種"
+    base-gold: 20
+    select-chance: 0.035
+    bone-meal-chance: 0.15
+    hint: "濃い茜色を宿した艶やかなビートルートの種"
+  MELON_SEEDS:
+    id: melon_seeds
+    display-name: "厳選・スイカの種"
+    base-gold: 22
+    select-chance: 0.04
+    bone-meal-chance: 0.15
+    hint: "みずみずしい甘みの気配を秘めたスイカの種"
+  PUMPKIN_SEEDS:
+    id: pumpkin_seeds
+    display-name: "厳選・カボチャの種"
+    base-gold: 22
+    select-chance: 0.04
+    bone-meal-chance: 0.15
+    hint: "大玉の予感がするずっしりとしたカボチャの種"
+  TORCHFLOWER_SEEDS:
+    id: torchflower_seeds
+    display-name: "厳選・トーチフラワーの種"
+    base-gold: 45
+    select-chance: 0.12
+    bone-meal-chance: 0.20
+    hint: "古代の灯火を思わせる温かな光を帯びた種"
+  PITCHER_POD:
+    id: pitcher_pod
+    display-name: "厳選・ウツボカズラのさや"
+    base-gold: 45
+    select-chance: 0.12
+    bone-meal-chance: 0.20
+    hint: "静かな神秘を湛えた古代植物のさや"

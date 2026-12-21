@@ -41,6 +41,7 @@ flowchart LR
 | **WorldWorkaholic** | 王国納品図鑑統合・パイオニア開拓任務・達成ボーナス | `/workaholic` (`/ww`) | `WorldCore` | [world-workaholic/README.md](plugins/world-workaholic/README.md) |
 | **WorldBeer** | 蒸留台カスタムGUI・3パラメータ調合・追い足し造酒図鑑 | `/beer` (`/wb`) | `WorldCore` | [world-beer/README.md](plugins/world-beer/README.md) |
 | **WorldStew** | 大釜×焚き火GUI・レシピ発見型シチュー・図鑑 | `/stew` (`/ws`) | `WorldCore` | [world-stew/README.md](plugins/world-stew/README.md) |
+| **WorldSeed** | ふるい選別機GUI・厳選の種コレクション・骨粉還元 | `/seed` (`/wseed`) | `WorldCore` | [world-seed/README.md](plugins/world-seed/README.md) |
 
 ---
 
@@ -63,7 +64,8 @@ ququla-world/
 │   ├── world-mdc/             # 一括破壊・広範囲作物自動収穫プラグイン
 │   ├── world-workaholic/      # 王国納品図鑑統合・パイオニア開拓任務プラグイン
 │   ├── world-beer/            # 蒸留台カスタムGUI・3パラメータ造酒プラグイン
-│   └── world-stew/            # 大釜×焚き火GUI・レシピ発見型シチュープラグイン
+│   ├── world-stew/            # 大釜×焚き火GUI・レシピ発見型シチュープラグイン
+│   └── world-seed/            # ふるい選別機GUI・厳選の種コレクションプラグイン
 ├── server/
 │   ├── compose.yaml           # Purpur 26.3 サーバー定義 (port 25565)
 │   └── scripts/

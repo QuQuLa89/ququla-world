@@ -1,0 +1,206 @@
+package com.ququla89.ququlaworld.seed.listener
+
+import com.ququla89.ququlaworld.seed.item.CraftedSeedItem
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
+import org.bukkit.Material
+import org.bukkit.entity.ItemFrame
+import org.bukkit.entity.Player
+import org.bukkit.event.EventHandler
+import org.bukkit.event.EventPriority
+import org.bukkit.event.Listener
+import org.bukkit.event.block.Action
+import org.bukkit.event.block.BlockCookEvent
+import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.entity.EntityPickupItemEvent
+import org.bukkit.event.inventory.BrewEvent
+import org.bukkit.event.inventory.ClickType
+import org.bukkit.event.inventory.CraftItemEvent
+import org.bukkit.event.inventory.InventoryClickEvent
+import org.bukkit.event.inventory.InventoryDragEvent
+import org.bukkit.event.inventory.InventoryMoveItemEvent
+import org.bukkit.event.inventory.InventoryType
+import org.bukkit.event.inventory.PrepareItemCraftEvent
+import org.bukkit.event.inventory.TradeSelectEvent
+import org.bukkit.event.player.PlayerInteractEntityEvent
+import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.EquipmentSlot
+
+class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Listener {
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBlockPlace(event: BlockPlaceEvent) {
+        if (!craftedSeedItem.isCraftedSeed(event.itemInHand)) return
+        event.isCancelled = true
+        notifyProtected(event.player)
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onInteractEntity(event: PlayerInteractEntityEvent) {
+        if (event.rightClicked is ItemFrame) return
+        val heldItem =
+            if (event.hand == EquipmentSlot.OFF_HAND) {
+                event.player.inventory.itemInOffHand
+            } else {
+                event.player.inventory.itemInMainHand
+            }
+        if (!craftedSeedItem.isCraftedSeed(heldItem)) return
+        event.isCancelled = true
+        notifyProtected(event.player)
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onInteractBlock(event: PlayerInteractEvent) {
+        if (event.action != Action.RIGHT_CLICK_BLOCK) return
+        val block = event.clickedBlock ?: return
+        if (block.type != Material.COMPOSTER) return
+        if (!craftedSeedItem.isCraftedSeed(event.item)) return
+        event.isCancelled = true
+        notifyProtected(event.player)
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareCraft(event: PrepareItemCraftEvent) {
+        if (event.inventory.matrix.any { craftedSeedItem.isCraftedSeed(it) }) {
+            event.inventory.result = null
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onCraft(event: CraftItemEvent) {
+        if (event.inventory.matrix.any { craftedSeedItem.isCraftedSeed(it) }) {
+            event.isCancelled = true
+            (event.whoClicked as? Player)?.let { notifyProtected(it) }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBlockCook(event: BlockCookEvent) {
+        if (craftedSeedItem.isCraftedSeed(event.source)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBrew(event: BrewEvent) {
+        if (craftedSeedItem.isCraftedSeed(event.contents.ingredient)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onInventoryClick(event: InventoryClickEvent) {
+        val topInventory = event.view.topInventory
+        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
+
+        val topSize = topInventory.size
+        val rawSlot = event.rawSlot
+        val merchantResultBlocked =
+            topInventory.type == InventoryType.MERCHANT &&
+                rawSlot == MERCHANT_RESULT_SLOT &&
+                (
+                    craftedSeedItem.isCraftedSeed(topInventory.getItem(0)) ||
+                        craftedSeedItem.isCraftedSeed(topInventory.getItem(1))
+                    )
+        val blocked =
+            merchantResultBlocked ||
+                if (rawSlot in 0 until topSize) {
+                    val hotbarItem =
+                        if (event.click == ClickType.NUMBER_KEY && event.hotbarButton >= 0) {
+                            event.whoClicked.inventory.getItem(event.hotbarButton)
+                        } else {
+                            null
+                        }
+                    val offhandItem =
+                        if (event.click == ClickType.SWAP_OFFHAND) {
+                            event.whoClicked.inventory.itemInOffHand
+                        } else {
+                            null
+                        }
+                    craftedSeedItem.isCraftedSeed(event.cursor) ||
+                        craftedSeedItem.isCraftedSeed(hotbarItem) ||
+                        craftedSeedItem.isCraftedSeed(offhandItem)
+                } else {
+                    event.isShiftClick && craftedSeedItem.isCraftedSeed(event.currentItem)
+                }
+
+        if (blocked) {
+            event.isCancelled = true
+            (event.whoClicked as? Player)?.let { notifyProtected(it) }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onTradeSelect(event: TradeSelectEvent) {
+        val recipe =
+            try {
+                event.merchant.getRecipe(event.index)
+            } catch (_: Throwable) {
+                null
+            } ?: return
+        val ingredientTypes = recipe.ingredients.map { it.type }.toSet()
+        if (ingredientTypes.isEmpty()) return
+
+        val hasMatchingInPlayerInv =
+            event.whoClicked.inventory.contents.any { item ->
+                item != null && item.type in ingredientTypes && craftedSeedItem.isCraftedSeed(item)
+            }
+        val hasMatchingInMerchant =
+            (0..1).any { slot ->
+                val item = event.inventory.getItem(slot)
+                item != null && item.type in ingredientTypes && craftedSeedItem.isCraftedSeed(item)
+            }
+        if (hasMatchingInPlayerInv || hasMatchingInMerchant) {
+            event.isCancelled = true
+            (event.whoClicked as? Player)?.let { notifyProtected(it) }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onInventoryDrag(event: InventoryDragEvent) {
+        val topInventory = event.view.topInventory
+        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
+        if (!craftedSeedItem.isCraftedSeed(event.oldCursor)) return
+        val topSize = topInventory.size
+        if (event.rawSlots.any { it < topSize }) {
+            event.isCancelled = true
+            (event.whoClicked as? Player)?.let { notifyProtected(it) }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
+        if (event.destination.type in PROTECTED_INVENTORY_TYPES && craftedSeedItem.isCraftedSeed(event.item)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onEntityPickup(event: EntityPickupItemEvent) {
+        if (event.entity is Player) return
+        if (craftedSeedItem.isCraftedSeed(event.item.itemStack)) {
+            event.isCancelled = true
+        }
+    }
+
+    private fun notifyProtected(player: Player) {
+        player.sendMessage(
+            Component.text(
+                "この厳選の種はコレクション・王国納品用のため植えたり消費できません（捨てる・額縁装飾は可能）。",
+                NamedTextColor.RED,
+            ),
+        )
+    }
+
+    companion object {
+        private const val MERCHANT_RESULT_SLOT = 2
+
+        private val PROTECTED_INVENTORY_TYPES =
+            setOf(
+                InventoryType.FURNACE,
+                InventoryType.SMOKER,
+                InventoryType.BLAST_FURNACE,
+                InventoryType.BREWING,
+                InventoryType.MERCHANT,
+            )
+    }
+}
