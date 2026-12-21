@@ -2,7 +2,7 @@
 
 `ququla-world` 全プラグインの基盤となる、王国納品・経済・実績・プロフィール管理プラグインです。
 王国納品用チェストによる遅延決済と、他プラグインが鑑定ロジック・実績・GUI ショートカットを登録できる共通 API（`WorldCoreApi`）を提供します。
-他プラグイン（`WorldFisher`・`WorldCarrier`・`WorldMeat`・`WorldMDC`・`WorldWorkaholic`・`WorldBeer`）は `WorldCore` に依存します。
+他プラグイン（`WorldFisher`・`WorldCarrier`・`WorldMeat`・`WorldMDC`・`WorldWorkaholic`・`WorldBeer`・`WorldStew`）は `WorldCore` に依存します。
 
 ---
 

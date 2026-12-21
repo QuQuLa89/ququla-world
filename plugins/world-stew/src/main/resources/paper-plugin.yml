@@ -1,0 +1,16 @@
+name: WorldStew
+version: '${version}'
+main: com.ququla89.ququlaworld.stew.WorldStewPlugin
+description: 大釜×焚き火の専用GUIと具材組み合わせレシピで煮込む、シチューコレクション＆王国納品プラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
+permissions:
+  worldstew.admin:
+    description: 他プレイヤーが使用中の大釜を管理・破壊できる権限です。
+    default: op

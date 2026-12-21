@@ -1,0 +1,217 @@
+cooking:
+  # 煮込み完了までの秒数（既定: 90秒）
+  duration-seconds: 90
+  # 一度に仕込めるボウルの上限数
+  max-bowls: 8
+  # 一つの鍋に入れられる具材の種類数上限
+  max-distinct-ingredients: 7
+  # 1皿あたりの具材総数がこの値を超えると「入れすぎ」判定で品質が減衰します
+  overstuff-ratio: 8.0
+
+# 具材カテゴリ: MEAT / SEAFOOD / VEGETABLE / MUSHROOM / NETHER / SPICE
+# 煮込み中はスコア数値を出さず、香りや火加減の定性ヒントのみ表示します。
+ingredients:
+  BEEF:
+    display-name: "生の牛肉"
+    category: MEAT
+    flavor-power: 4.0
+  PORKCHOP:
+    display-name: "生の豚肉"
+    category: MEAT
+    flavor-power: 3.5
+  CHICKEN:
+    display-name: "生の鶏肉"
+    category: MEAT
+    flavor-power: 3.0
+  MUTTON:
+    display-name: "生の羊肉"
+    category: MEAT
+    flavor-power: 3.5
+  RABBIT:
+    display-name: "生のウサギ肉"
+    category: MEAT
+    flavor-power: 4.5
+  COD:
+    display-name: "生のタラ"
+    category: SEAFOOD
+    flavor-power: 3.5
+  SALMON:
+    display-name: "生のサケ"
+    category: SEAFOOD
+    flavor-power: 4.0
+  KELP:
+    display-name: "コンブ"
+    category: SEAFOOD
+    flavor-power: 2.5
+  CARROT:
+    display-name: "ニンジン"
+    category: VEGETABLE
+    flavor-power: 3.0
+  POTATO:
+    display-name: "ジャガイモ"
+    category: VEGETABLE
+    flavor-power: 3.0
+  BEETROOT:
+    display-name: "ビートルート"
+    category: VEGETABLE
+    flavor-power: 3.5
+  PUMPKIN:
+    display-name: "カボチャ"
+    category: VEGETABLE
+    flavor-power: 3.5
+  BROWN_MUSHROOM:
+    display-name: "茶色のキノコ"
+    category: MUSHROOM
+    flavor-power: 3.5
+  RED_MUSHROOM:
+    display-name: "赤色のキノコ"
+    category: MUSHROOM
+    flavor-power: 3.5
+  NETHER_WART:
+    display-name: "ネザーウォート"
+    category: NETHER
+    flavor-power: 4.5
+  CRIMSON_FUNGUS:
+    display-name: "真紅のキノコ"
+    category: NETHER
+    flavor-power: 4.0
+  WARPED_FUNGUS:
+    display-name: "歪んだキノコ"
+    category: NETHER
+    flavor-power: 4.0
+  DANDELION:
+    display-name: "タンポポ"
+    category: SPICE
+    flavor-power: 2.5
+  ALLIUM:
+    display-name: "アリウム"
+    category: SPICE
+    flavor-power: 3.0
+  HONEYCOMB:
+    display-name: "ハニカム"
+    category: SPICE
+    flavor-power: 4.0
+  GLOW_BERRIES:
+    display-name: "グロウベリー"
+    category: SPICE
+    flavor-power: 3.5
+  SUGAR:
+    display-name: "砂糖"
+    category: SPICE
+    flavor-power: 2.0
+  SWEET_BERRIES:
+    display-name: "スイートベリー"
+    category: SPICE
+    flavor-power: 3.0
+
+# priority が高い順に具材条件を判定し、どれも満たさない場合は fallback（闇鍋シチュー）になります。
+# ランク倍率: 並 1.0x / 上 1.5x / 特上 2.5x / 極上 4.0x
+recipes:
+  nether_inferno_stew:
+    display-name: "灼熱のネザーシチュー"
+    base-gold: 32
+    priority: 90
+    required-materials: []
+    required-categories:
+      - NETHER
+      - MEAT
+    min-distinct: 3
+    preferred-fire: SOUL_CAMPFIRE
+    hint: "ネザー素材と肉類を合わせた、魂の焚き火向きの刺激的な鍋"
+  royal_bouillabaisse:
+    display-name: "王都のブイヤベース"
+    base-gold: 28
+    priority: 80
+    required-materials:
+      - COD
+      - SALMON
+    required-categories:
+      - VEGETABLE
+    min-distinct: 3
+    preferred-fire: CAMPFIRE
+    hint: "タラとサケに野菜を添え、じっくり煮込んだ海の幸のスープ"
+  hunters_rabbit_stew:
+    display-name: "狩人の特製ウサギシチュー"
+    base-gold: 26
+    priority: 75
+    required-materials:
+      - RABBIT
+      - CARROT
+      - POTATO
+    required-categories: []
+    min-distinct: 3
+    preferred-fire: CAMPFIRE
+    hint: "ウサギ肉・ニンジン・ジャガイモが織りなす定番の狩人鍋"
+  crimson_borscht:
+    display-name: "深紅の王室ボルシチ"
+    base-gold: 24
+    priority: 70
+    required-materials:
+      - BEETROOT
+      - BEEF
+    required-categories: []
+    min-distinct: 3
+    preferred-fire: SOUL_CAMPFIRE
+    hint: "ビートルートと牛肉を強火で煮詰めた深紅の一皿"
+  autumn_pumpkin_potage:
+    display-name: "黄金カボチャのポタージュ"
+    base-gold: 22
+    priority: 65
+    required-materials:
+      - PUMPKIN
+    required-categories:
+      - SPICE
+    min-distinct: 3
+    preferred-fire: CAMPFIRE
+    hint: "カボチャに隠し味を加え、まろやかに仕上げた黄金のスープ"
+  forest_mushroom_cream:
+    display-name: "深森のきのこクリーム煮"
+    base-gold: 22
+    priority: 60
+    required-materials:
+      - BROWN_MUSHROOM
+      - RED_MUSHROOM
+    required-categories: []
+    min-distinct: 3
+    preferred-fire: CAMPFIRE
+    hint: "二色の森キノコにさらにもう一品を合わせた芳醇な煮込み"
+  seaside_kelp_chowder:
+    display-name: "潮風のコンブチャウダー"
+    base-gold: 20
+    priority: 55
+    required-materials:
+      - KELP
+      - POTATO
+    required-categories: []
+    min-distinct: 2
+    preferred-fire: CAMPFIRE
+    hint: "コンブとジャガイモが溶け合う素朴で優しい磯のスープ"
+  herbal_flower_broth:
+    display-name: "野花の薬草コンソメ"
+    base-gold: 20
+    priority: 50
+    required-materials:
+      - DANDELION
+      - ALLIUM
+    required-categories: []
+    min-distinct: 2
+    preferred-fire: CAMPFIRE
+    hint: "タンポポとアリウムを煮出した香り豊かな澄んだスープ"
+  hearty_pioneer_pot:
+    display-name: "開拓者の具だくさん鍋"
+    base-gold: 18
+    priority: 40
+    required-materials: []
+    required-categories:
+      - MEAT
+      - VEGETABLE
+    min-distinct: 3
+    preferred-fire: SOUL_CAMPFIRE
+    hint: "肉と野菜をたっぷり放り込んだ力強い開拓者の鍋"
+  mystery_pot:
+    display-name: "闇鍋シチュー"
+    base-gold: 10
+    priority: 0
+    fallback: true
+    preferred-fire: CAMPFIRE
+    hint: "どの名物レシピにも当てはまらなかった謎多き一皿"
