@@ -35,7 +35,7 @@ class PlayerLifecycleListener(
         if (settled != null) {
             player.sendMessage(
                 Component.text(
-                    "王国からの納品報酬が反映されました！（+${settled.totalPoints} pt / 現在: ${settled.newBalance} pt）",
+                    "王国からの納品報酬が反映されました！（+${settled.totalPoints} G / 現在: ${settled.newBalance} G）",
                     NamedTextColor.GOLD,
                 ),
             )
@@ -49,7 +49,7 @@ class PlayerLifecycleListener(
         if (result.feeDeducted > 0L) {
             player.sendMessage(
                 Component.text(
-                    "蘇生代として ${result.feeDeducted} pt が差し引かれました。（残り: ${result.newBalance} pt）",
+                    "蘇生代として ${result.feeDeducted} G が差し引かれました。（残り: ${result.newBalance} G）",
                     NamedTextColor.RED,
                 ),
             )

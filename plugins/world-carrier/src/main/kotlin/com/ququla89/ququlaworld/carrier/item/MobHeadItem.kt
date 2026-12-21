@@ -61,7 +61,7 @@ class MobHeadItem(plugin: Plugin) {
         if (!tamedStatus.isNullOrBlank()) {
             lore.add(noItalic(Component.text("状態: $tamedStatus", NamedTextColor.YELLOW)))
         }
-        lore.add(noItalic(Component.text("王国納品価値: $deliveryPoints pt", NamedTextColor.GOLD)))
+        lore.add(noItalic(Component.text("王国納品価値: $deliveryPoints G", NamedTextColor.GOLD)))
         lore.add(Component.empty())
         lore.add(noItalic(Component.text("設置すると元のMOBを召喚できます。", NamedTextColor.GRAY)))
         lore.add(noItalic(Component.text("王国納品用チェストに入れると納品できます。", NamedTextColor.GRAY)))

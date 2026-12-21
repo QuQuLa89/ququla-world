@@ -10,10 +10,10 @@ capture:
     - ELDER_GUARDIAN
 
 delivery:
-  # mobs セクション未登録の捕獲可能MOBを納品したときの基本ポイント
+  # mobs セクション未登録の捕獲可能MOBを納品したときの基本ゴールド (G)
   default-points: 15
 
-# コレクション表示および種別別納品ポイント設定（30種）
+# コレクション表示および種別別納品ゴールド (G) 設定（30種）
 # texture には Base64 文字列または textures.minecraft.net の URL を指定できます。
 # 省略時は組み込みデフォルトテクスチャが適用され、"none" を指定すると標準のプレイヤーヘッドになります。
 mobs:
