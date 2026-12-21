@@ -82,10 +82,7 @@ class CarrierPlaceListener(
         player.sendMessage(Component.text("${displayName}を召喚しました！", NamedTextColor.GREEN))
     }
 
-    private fun hasRequiredSpace(
-        baseBlock: Block,
-        requiredAboveBlocks: Int,
-    ): Boolean {
+    private fun hasRequiredSpace(baseBlock: Block, requiredAboveBlocks: Int): Boolean {
         var current = baseBlock
         repeat(requiredAboveBlocks) {
             current = current.getRelative(BlockFace.UP)
@@ -96,10 +93,7 @@ class CarrierPlaceListener(
         return true
     }
 
-    private fun deny(
-        player: Player,
-        message: String,
-    ) {
+    private fun deny(player: Player, message: String) {
         player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
         player.sendMessage(Component.text(message, NamedTextColor.RED))
     }
@@ -138,11 +132,10 @@ class CarrierPlaceListener(
                 EntityType.HAPPY_GHAST,
             )
 
-        fun requiredHeadroomBlocks(entityType: EntityType): Int =
-            when (entityType) {
-                in COMPACT_ONE_BLOCK_MOBS -> 0
-                in TALL_THREE_BLOCK_MOBS -> 2
-                else -> 1
-            }
+        fun requiredHeadroomBlocks(entityType: EntityType): Int = when (entityType) {
+            in COMPACT_ONE_BLOCK_MOBS -> 0
+            in TALL_THREE_BLOCK_MOBS -> 2
+            else -> 1
+        }
     }
 }

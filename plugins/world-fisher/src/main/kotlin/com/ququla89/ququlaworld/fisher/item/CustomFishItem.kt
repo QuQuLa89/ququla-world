@@ -14,9 +14,7 @@ import org.bukkit.plugin.Plugin
 import java.util.Locale
 import java.util.UUID
 
-class CustomFishItem(
-    plugin: Plugin,
-) {
+class CustomFishItem(plugin: Plugin) {
     private val keyFishId = NamespacedKey(plugin, "fish_id")
     private val keySizeCm = NamespacedKey(plugin, "size_cm")
     private val keyWeightKg = NamespacedKey(plugin, "weight_kg")
@@ -44,8 +42,10 @@ class CustomFishItem(
             when (fish.anomalyTier) {
                 AnomalyTier.NORMAL ->
                     Component.text(fish.species.name, NamedTextColor.AQUA)
+
                 AnomalyTier.ODD ->
                     Component.text("[珍品] ${fish.species.name}", NamedTextColor.LIGHT_PURPLE)
+
                 AnomalyTier.LEGENDARY_ODD ->
                     Component
                         .text("[激レア珍品] ${fish.species.name}", NamedTextColor.GOLD)
@@ -115,16 +115,14 @@ class CustomFishItem(
 
         fun formatWeight(weightKg: Double): String = String.format(Locale.US, "%.2f kg", weightKg)
 
-        fun describeTrait(
-            tier: AnomalyTier,
-            direction: AnomalyDirection,
-        ): String? =
-            when (tier) {
-                AnomalyTier.NORMAL -> null
-                AnomalyTier.ODD ->
-                    if (direction == AnomalyDirection.LIGHT) "超軽量珍品" else "超高密度珍品"
-                AnomalyTier.LEGENDARY_ODD ->
-                    if (direction == AnomalyDirection.LIGHT) "物理法則無視の超軽量魚" else "超重力級の超高密度魚"
-            }
+        fun describeTrait(tier: AnomalyTier, direction: AnomalyDirection): String? = when (tier) {
+            AnomalyTier.NORMAL -> null
+
+            AnomalyTier.ODD ->
+                if (direction == AnomalyDirection.LIGHT) "超軽量珍品" else "超高密度珍品"
+
+            AnomalyTier.LEGENDARY_ODD ->
+                if (direction == AnomalyDirection.LIGHT) "物理法則無視の超軽量魚" else "超重力級の超高密度魚"
+        }
     }
 }

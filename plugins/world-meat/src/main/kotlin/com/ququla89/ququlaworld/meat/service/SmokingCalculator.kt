@@ -4,11 +4,7 @@ import com.ququla89.ququlaworld.meat.config.WoodDefinition
 import org.bukkit.Material
 import kotlin.math.roundToLong
 
-enum class CampfireKind(
-    val displayName: String,
-    val aromaMultiplier: Double,
-    val umamiMultiplier: Double,
-) {
+enum class CampfireKind(val displayName: String, val aromaMultiplier: Double, val umamiMultiplier: Double) {
     NORMAL("通常の焚き火", 1.15, 1.00),
     SOUL("魂の焚き火", 1.00, 1.25),
     ;
@@ -18,11 +14,7 @@ enum class CampfireKind(
     }
 }
 
-enum class SmokeRank(
-    val displayName: String,
-    val multiplier: Double,
-    val order: Int,
-) {
+enum class SmokeRank(val displayName: String, val multiplier: Double, val order: Int) {
     COMMON("並", 1.0, 0),
     FINE("上", 1.5, 1),
     PRIME("特上", 2.5, 2),
@@ -30,13 +22,12 @@ enum class SmokeRank(
     ;
 
     companion object {
-        fun fromScore(score: Double): SmokeRank =
-            when {
-                score >= 88.0 -> EXQUISITE
-                score >= 70.0 -> PRIME
-                score >= 50.0 -> FINE
-                else -> COMMON
-            }
+        fun fromScore(score: Double): SmokeRank = when {
+            score >= 88.0 -> EXQUISITE
+            score >= 70.0 -> PRIME
+            score >= 50.0 -> FINE
+            else -> COMMON
+        }
 
         fun fromName(raw: String?): SmokeRank? = entries.firstOrNull { it.name == raw }
     }
@@ -95,29 +86,21 @@ object SmokingCalculator {
         )
     }
 
-    fun amountFactor(ratio: Double): Double =
-        when {
-            ratio <= 0.0 -> 0.0
-            ratio < 1.0 -> 0.65 + 0.25 * ratio
-            ratio <= 2.5 -> 0.90 + 0.15 * ((ratio - 1.0) / 1.5)
-            ratio <= 4.0 -> 1.05 - 0.10 * ((ratio - 2.5) / 1.5)
-            else -> maxOf(0.55, 0.95 - 0.10 * (ratio - 4.0))
-        }
+    fun amountFactor(ratio: Double): Double = when {
+        ratio <= 0.0 -> 0.0
+        ratio < 1.0 -> 0.65 + 0.25 * ratio
+        ratio <= 2.5 -> 0.90 + 0.15 * ((ratio - 1.0) / 1.5)
+        ratio <= 4.0 -> 1.05 - 0.10 * ((ratio - 2.5) / 1.5)
+        else -> maxOf(0.55, 0.95 - 0.10 * (ratio - 4.0))
+    }
 
-    fun calculateDeliveryPoints(
-        basePoints: Long,
-        rank: SmokeRank,
-        amount: Int,
-    ): Long {
+    fun calculateDeliveryPoints(basePoints: Long, rank: SmokeRank, amount: Int): Long {
         if (basePoints <= 0L || amount <= 0) return 0L
         val unitPoints = (basePoints.toDouble() * rank.multiplier).roundToLong().coerceAtLeast(1L)
         return unitPoints * amount.toLong()
     }
 
-    fun calculateUnitPoints(
-        basePoints: Long,
-        rank: SmokeRank,
-    ): Long = calculateDeliveryPoints(basePoints, rank, 1)
+    fun calculateUnitPoints(basePoints: Long, rank: SmokeRank): Long = calculateDeliveryPoints(basePoints, rank, 1)
 
     fun buildFingerprint(
         meatCounts: Map<Material, Int>,
@@ -141,7 +124,11 @@ object SmokingCalculator {
         val sorted =
             woodCounts.entries
                 .filter { it.value > 0 }
-                .sortedWith(compareByDescending<Map.Entry<WoodDefinition, Int>> { it.value }.thenBy { it.key.displayName })
+                .sortedWith(
+                    compareByDescending<Map.Entry<WoodDefinition, Int>> {
+                        it.value
+                    }.thenBy { it.key.displayName },
+                )
         val top = sorted.take(3).joinToString("・") { it.key.displayName }
         return if (sorted.size > 3) "$top ほか" else top
     }

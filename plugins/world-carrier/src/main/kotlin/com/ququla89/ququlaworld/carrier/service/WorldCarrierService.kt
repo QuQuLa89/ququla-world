@@ -31,18 +31,10 @@ class WorldCarrierService(
 ) {
     fun getConfig(): WorldCarrierConfig = config
 
-    fun isCapturable(
-        entityType: EntityType,
-        isMob: Boolean,
-        isEnemy: Boolean,
-        isBoss: Boolean,
-    ): Boolean = config.isCapturable(entityType, isMob, isEnemy, isBoss)
+    fun isCapturable(entityType: EntityType, isMob: Boolean, isEnemy: Boolean, isBoss: Boolean): Boolean =
+        config.isCapturable(entityType, isMob, isEnemy, isBoss)
 
-    fun registerCapturedMob(
-        playerId: UUID,
-        entityType: EntityType,
-        snapshotSnbt: String,
-    ): CapturedMobRecord {
+    fun registerCapturedMob(playerId: UUID, entityType: EntityType, snapshotSnbt: String): CapturedMobRecord {
         val now = clock.instant().epochSecond
         val record =
             CapturedMobRecord(
@@ -58,15 +50,12 @@ class WorldCarrierService(
         return record
     }
 
-    fun claimForRelease(carrierUid: String): CapturedMobRecord? = database.claimForRelease(carrierUid, clock.instant().epochSecond)
+    fun claimForRelease(carrierUid: String): CapturedMobRecord? =
+        database.claimForRelease(carrierUid, clock.instant().epochSecond)
 
     fun revertRelease(carrierUid: String): Boolean = database.revertRelease(carrierUid, clock.instant().epochSecond)
 
-    fun appraiseCarriedMob(
-        carrierUid: String,
-        entityType: EntityType,
-        itemAmount: Int,
-    ): DeliveryAppraisal {
+    fun appraiseCarriedMob(carrierUid: String, entityType: EntityType, itemAmount: Int): DeliveryAppraisal {
         if (itemAmount != 1) {
             return DeliveryAppraisal(points = 0L, itemCount = 0, categoryKey = INVALID_CATEGORY_KEY)
         }
@@ -88,11 +77,7 @@ class WorldCarrierService(
         )
     }
 
-    fun recordDeliveryCompleted(
-        playerId: UUID,
-        carrierUid: String,
-        points: Long,
-    ): Boolean {
+    fun recordDeliveryCompleted(playerId: UUID, carrierUid: String, points: Long): Boolean {
         database.markDeliveredAndRecordStats(
             carrierUid = carrierUid,
             playerId = playerId,
@@ -159,28 +144,27 @@ class WorldCarrierService(
         const val ACHIEVEMENT_COLLECTOR_5 = "worldcarrier:mob_collector_5"
         const val ACHIEVEMENT_COLLECTOR_10 = "worldcarrier:mob_collector_10"
 
-        fun defaultAchievements(): List<AchievementDefinition> =
-            listOf(
-                AchievementDefinition(
-                    id = ACHIEVEMENT_FIRST_MOB_DELIVERY,
-                    name = "初めての生体納品",
-                    description = "初めてMOBを王国に納品する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_VILLAGER_DELIVERY,
-                    name = "王国への人材紹介",
-                    description = "村人を王国に納品する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_COLLECTOR_5,
-                    name = "生体収集家",
-                    description = "5種類以上のMOBを王国に納品する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_COLLECTOR_10,
-                    name = "王国の博物学者",
-                    description = "10種類以上のMOBを王国に納品する",
-                ),
-            )
+        fun defaultAchievements(): List<AchievementDefinition> = listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENT_FIRST_MOB_DELIVERY,
+                name = "初めての生体納品",
+                description = "初めてMOBを王国に納品する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_VILLAGER_DELIVERY,
+                name = "王国への人材紹介",
+                description = "村人を王国に納品する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_COLLECTOR_5,
+                name = "生体収集家",
+                description = "5種類以上のMOBを王国に納品する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_COLLECTOR_10,
+                name = "王国の博物学者",
+                description = "10種類以上のMOBを王国に納品する",
+            ),
+        )
     }
 }

@@ -39,9 +39,7 @@ data class PlayerCarrierSummary(
     val totalEarnedPoints: Long,
 )
 
-class CarrierDatabase(
-    dbFile: File,
-) : Closeable {
+class CarrierDatabase(dbFile: File) : Closeable {
     private val connection: Connection
     private val lock = Any()
 
@@ -107,69 +105,55 @@ class CarrierDatabase(
         }
     }
 
-    fun findStoredMob(carrierUid: String): CapturedMobRecord? =
-        synchronized(lock) {
-            queryByUid(carrierUid)?.takeIf { it.status == CapturedMobStatus.STORED }
-        }
+    fun findStoredMob(carrierUid: String): CapturedMobRecord? = synchronized(lock) {
+        queryByUid(carrierUid)?.takeIf { it.status == CapturedMobStatus.STORED }
+    }
 
-    fun claimForRelease(
-        carrierUid: String,
-        nowEpochSec: Long,
-    ): CapturedMobRecord? =
-        synchronized(lock) {
-            inTransaction {
-                val updatedRows =
-                    connection
-                        .prepareStatement(
-                            """
-                            UPDATE captured_mobs
-                            SET status = ?, updated_at = ?
-                            WHERE carrier_uid = ? AND status = ?
-                            """.trimIndent(),
-                        ).use { stmt ->
-                            stmt.setString(1, CapturedMobStatus.RELEASED.name)
-                            stmt.setLong(2, nowEpochSec)
-                            stmt.setString(3, carrierUid)
-                            stmt.setString(4, CapturedMobStatus.STORED.name)
-                            stmt.executeUpdate()
-                        }
-                if (updatedRows != 1) {
-                    null
-                } else {
-                    queryByUid(carrierUid)
-                }
-            }
-        }
-
-    fun revertRelease(
-        carrierUid: String,
-        nowEpochSec: Long,
-    ): Boolean =
-        synchronized(lock) {
+    fun claimForRelease(carrierUid: String, nowEpochSec: Long): CapturedMobRecord? = synchronized(lock) {
+        inTransaction {
             val updatedRows =
                 connection
                     .prepareStatement(
                         """
+                            UPDATE captured_mobs
+                            SET status = ?, updated_at = ?
+                            WHERE carrier_uid = ? AND status = ?
+                        """.trimIndent(),
+                    ).use { stmt ->
+                        stmt.setString(1, CapturedMobStatus.RELEASED.name)
+                        stmt.setLong(2, nowEpochSec)
+                        stmt.setString(3, carrierUid)
+                        stmt.setString(4, CapturedMobStatus.STORED.name)
+                        stmt.executeUpdate()
+                    }
+            if (updatedRows != 1) {
+                null
+            } else {
+                queryByUid(carrierUid)
+            }
+        }
+    }
+
+    fun revertRelease(carrierUid: String, nowEpochSec: Long): Boolean = synchronized(lock) {
+        val updatedRows =
+            connection
+                .prepareStatement(
+                    """
                         UPDATE captured_mobs
                         SET status = ?, updated_at = ?
                         WHERE carrier_uid = ? AND status = ?
-                        """.trimIndent(),
-                    ).use { stmt ->
-                        stmt.setString(1, CapturedMobStatus.STORED.name)
-                        stmt.setLong(2, nowEpochSec)
-                        stmt.setString(3, carrierUid)
-                        stmt.setString(4, CapturedMobStatus.RELEASED.name)
-                        stmt.executeUpdate()
-                    }
-            updatedRows == 1
-        }
+                    """.trimIndent(),
+                ).use { stmt ->
+                    stmt.setString(1, CapturedMobStatus.STORED.name)
+                    stmt.setLong(2, nowEpochSec)
+                    stmt.setString(3, carrierUid)
+                    stmt.setString(4, CapturedMobStatus.RELEASED.name)
+                    stmt.executeUpdate()
+                }
+        updatedRows == 1
+    }
 
-    fun markDeliveredAndRecordStats(
-        carrierUid: String,
-        playerId: UUID,
-        points: Long,
-        nowEpochSec: Long,
-    ): EntityType? =
+    fun markDeliveredAndRecordStats(carrierUid: String, playerId: UUID, points: Long, nowEpochSec: Long): EntityType? =
         synchronized(lock) {
             inTransaction {
                 val storedRecord = queryByUid(carrierUid) ?: return@inTransaction null
@@ -218,64 +202,62 @@ class CarrierDatabase(
             }
         }
 
-    fun getPlayerDeliveries(playerId: UUID): Map<EntityType, MobDeliveryRecord> =
-        synchronized(lock) {
-            val result = LinkedHashMap<EntityType, MobDeliveryRecord>()
-            connection
-                .prepareStatement(
-                    """
+    fun getPlayerDeliveries(playerId: UUID): Map<EntityType, MobDeliveryRecord> = synchronized(lock) {
+        val result = LinkedHashMap<EntityType, MobDeliveryRecord>()
+        connection
+            .prepareStatement(
+                """
                     SELECT player_uuid, entity_type, delivered_count, total_points, first_delivered_at, last_delivered_at
                     FROM player_mob_deliveries
                     WHERE player_uuid = ?
                     ORDER BY entity_type ASC
-                    """.trimIndent(),
-                ).use { stmt ->
-                    stmt.setString(1, playerId.toString())
-                    stmt.executeQuery().use { rs ->
-                        while (rs.next()) {
-                            val entityType = parseEntityType(rs.getString("entity_type")) ?: continue
-                            val record =
-                                MobDeliveryRecord(
-                                    playerId = UUID.fromString(rs.getString("player_uuid")),
-                                    entityType = entityType,
-                                    deliveredCount = rs.getLong("delivered_count"),
-                                    totalPoints = rs.getLong("total_points"),
-                                    firstDeliveredAtEpochSec = rs.getLong("first_delivered_at"),
-                                    lastDeliveredAtEpochSec = rs.getLong("last_delivered_at"),
-                                )
-                            result[entityType] = record
-                        }
+                """.trimIndent(),
+            ).use { stmt ->
+                stmt.setString(1, playerId.toString())
+                stmt.executeQuery().use { rs ->
+                    while (rs.next()) {
+                        val entityType = parseEntityType(rs.getString("entity_type")) ?: continue
+                        val record =
+                            MobDeliveryRecord(
+                                playerId = UUID.fromString(rs.getString("player_uuid")),
+                                entityType = entityType,
+                                deliveredCount = rs.getLong("delivered_count"),
+                                totalPoints = rs.getLong("total_points"),
+                                firstDeliveredAtEpochSec = rs.getLong("first_delivered_at"),
+                                lastDeliveredAtEpochSec = rs.getLong("last_delivered_at"),
+                            )
+                        result[entityType] = record
                     }
                 }
-            result
-        }
+            }
+        result
+    }
 
-    fun getPlayerSummary(playerId: UUID): PlayerCarrierSummary =
-        synchronized(lock) {
-            connection
-                .prepareStatement(
-                    """
+    fun getPlayerSummary(playerId: UUID): PlayerCarrierSummary = synchronized(lock) {
+        connection
+            .prepareStatement(
+                """
                     SELECT COUNT(*) AS species_count,
                            COALESCE(SUM(delivered_count), 0) AS total_mobs,
                            COALESCE(SUM(total_points), 0) AS total_points
                     FROM player_mob_deliveries
                     WHERE player_uuid = ?
-                    """.trimIndent(),
-                ).use { stmt ->
-                    stmt.setString(1, playerId.toString())
-                    stmt.executeQuery().use { rs ->
-                        if (rs.next()) {
-                            PlayerCarrierSummary(
-                                deliveredSpeciesCount = rs.getInt("species_count"),
-                                totalDeliveredMobs = rs.getLong("total_mobs"),
-                                totalEarnedPoints = rs.getLong("total_points"),
-                            )
-                        } else {
-                            PlayerCarrierSummary(0, 0L, 0L)
-                        }
+                """.trimIndent(),
+            ).use { stmt ->
+                stmt.setString(1, playerId.toString())
+                stmt.executeQuery().use { rs ->
+                    if (rs.next()) {
+                        PlayerCarrierSummary(
+                            deliveredSpeciesCount = rs.getInt("species_count"),
+                            totalDeliveredMobs = rs.getLong("total_mobs"),
+                            totalEarnedPoints = rs.getLong("total_points"),
+                        )
+                    } else {
+                        PlayerCarrierSummary(0, 0L, 0L)
                     }
                 }
-        }
+            }
+    }
 
     override fun close() {
         synchronized(lock) {
@@ -306,31 +288,30 @@ class CarrierDatabase(
         }
     }
 
-    private fun queryByUid(carrierUid: String): CapturedMobRecord? =
-        connection
-            .prepareStatement(
-                """
+    private fun queryByUid(carrierUid: String): CapturedMobRecord? = connection
+        .prepareStatement(
+            """
                 SELECT carrier_uid, entity_type, snapshot_snbt, captured_by, captured_at, status, updated_at
                 FROM captured_mobs
                 WHERE carrier_uid = ?
-                """.trimIndent(),
-            ).use { stmt ->
-                stmt.setString(1, carrierUid)
-                stmt.executeQuery().use { rs ->
-                    if (!rs.next()) return null
-                    val entityType = parseEntityType(rs.getString("entity_type")) ?: return null
-                    val status = parseStatus(rs.getString("status"))
-                    CapturedMobRecord(
-                        carrierUid = rs.getString("carrier_uid"),
-                        entityType = entityType,
-                        snapshotSnbt = rs.getString("snapshot_snbt"),
-                        capturedBy = UUID.fromString(rs.getString("captured_by")),
-                        capturedAtEpochSec = rs.getLong("captured_at"),
-                        status = status,
-                        updatedAtEpochSec = rs.getLong("updated_at"),
-                    )
-                }
+            """.trimIndent(),
+        ).use { stmt ->
+            stmt.setString(1, carrierUid)
+            stmt.executeQuery().use { rs ->
+                if (!rs.next()) return null
+                val entityType = parseEntityType(rs.getString("entity_type")) ?: return null
+                val status = parseStatus(rs.getString("status"))
+                CapturedMobRecord(
+                    carrierUid = rs.getString("carrier_uid"),
+                    entityType = entityType,
+                    snapshotSnbt = rs.getString("snapshot_snbt"),
+                    capturedBy = UUID.fromString(rs.getString("captured_by")),
+                    capturedAtEpochSec = rs.getLong("captured_at"),
+                    status = status,
+                    updatedAtEpochSec = rs.getLong("updated_at"),
+                )
             }
+        }
 
     private fun parseEntityType(raw: String?): EntityType? {
         if (raw.isNullOrBlank()) return null

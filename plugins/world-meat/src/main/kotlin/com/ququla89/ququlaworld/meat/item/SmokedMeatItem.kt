@@ -23,9 +23,7 @@ data class SmokedMeatMeta(
     val woodSummary: String,
 )
 
-class SmokedMeatItem(
-    plugin: Plugin,
-) {
+class SmokedMeatItem(plugin: Plugin) {
     private val keyMeatId = NamespacedKey(plugin, KEY_MEAT_ID)
     private val keyAroma = NamespacedKey(plugin, KEY_AROMA)
     private val keyUmami = NamespacedKey(plugin, KEY_UMAMI)
@@ -33,11 +31,7 @@ class SmokedMeatItem(
     private val keyCampfireType = NamespacedKey(plugin, KEY_CAMPFIRE_TYPE)
     private val keyWoodSummary = NamespacedKey(plugin, KEY_WOOD_SUMMARY)
 
-    fun create(
-        meat: MeatDefinition,
-        amount: Int,
-        outcome: SmokingOutcome,
-    ): ItemStack {
+    fun create(meat: MeatDefinition, amount: Int, outcome: SmokingOutcome): ItemStack {
         val item = ItemStack(meat.smokedMaterial, amount.coerceIn(1, meat.smokedMaterial.maxStackSize))
         val meta = item.itemMeta
         meta.setEnchantmentGlintOverride(true)
@@ -108,13 +102,12 @@ class SmokedMeatItem(
 
         fun formatScore(value: Double): String = String.format(Locale.ROOT, "%.1f", value.coerceIn(0.0, 100.0))
 
-        fun rankColor(rank: SmokeRank): NamedTextColor =
-            when (rank) {
-                SmokeRank.COMMON -> NamedTextColor.WHITE
-                SmokeRank.FINE -> NamedTextColor.GREEN
-                SmokeRank.PRIME -> NamedTextColor.AQUA
-                SmokeRank.EXQUISITE -> NamedTextColor.GOLD
-            }
+        fun rankColor(rank: SmokeRank): NamedTextColor = when (rank) {
+            SmokeRank.COMMON -> NamedTextColor.WHITE
+            SmokeRank.FINE -> NamedTextColor.GREEN
+            SmokeRank.PRIME -> NamedTextColor.AQUA
+            SmokeRank.EXQUISITE -> NamedTextColor.GOLD
+        }
 
         private fun noItalic(component: Component): Component = component.decoration(TextDecoration.ITALIC, false)
     }

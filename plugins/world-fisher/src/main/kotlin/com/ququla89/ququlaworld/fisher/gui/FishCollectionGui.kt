@@ -26,10 +26,7 @@ class FishCollectionGui(
     private val service: WorldFisherService,
     private val worldCoreApi: WorldCoreApi,
 ) : Listener {
-    fun open(
-        player: Player,
-        requestedPage: Int = 0,
-    ) {
+    fun open(player: Player, requestedPage: Int = 0) {
         val inventory = buildCollectionInventory(player, requestedPage)
         player.openInventory(inventory)
     }
@@ -53,6 +50,7 @@ class FishCollectionGui(
                     },
                 )
             }
+
             FishCollectionAction.BackToProfile -> {
                 playSound(player, FisherGuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -64,6 +62,7 @@ class FishCollectionGui(
                     },
                 )
             }
+
             FishCollectionAction.Close -> {
                 playSound(player, FisherGuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -75,7 +74,9 @@ class FishCollectionGui(
                     },
                 )
             }
+
             FishCollectionAction.Deny -> playSound(player, FisherGuiSound.DENY)
+
             FishCollectionAction.Ignore -> Unit
         }
     }
@@ -87,10 +88,7 @@ class FishCollectionGui(
         }
     }
 
-    private fun buildCollectionInventory(
-        player: Player,
-        requestedPage: Int,
-    ): Inventory {
+    private fun buildCollectionInventory(player: Player, requestedPage: Int): Inventory {
         val speciesList = service.getSpeciesList()
         val records = service.getPlayerRecords(player.uniqueId)
         val summary = service.getPlayerSummary(player.uniqueId)
@@ -135,6 +133,7 @@ class FishCollectionGui(
                         when (record.bestAnomalyTier) {
                             AnomalyTier.NORMAL ->
                                 noItalic(Component.text("珍品記録: なし", NamedTextColor.GRAY))
+
                             AnomalyTier.ODD ->
                                 noItalic(
                                     Component.text(
@@ -144,6 +143,7 @@ class FishCollectionGui(
                                         NamedTextColor.LIGHT_PURPLE,
                                     ),
                                 )
+
                             AnomalyTier.LEGENDARY_ODD ->
                                 noItalic(
                                     Component.text(
@@ -164,7 +164,9 @@ class FishCollectionGui(
                             ),
                             noItalic(
                                 Component.text(
-                                    "体長記録: ${CustomFishItem.formatSize(record.minSizeCm)} 〜 ${CustomFishItem.formatSize(record.maxSizeCm)}",
+                                    "体長記録: ${CustomFishItem.formatSize(
+                                        record.minSizeCm,
+                                    )} 〜 ${CustomFishItem.formatSize(record.maxSizeCm)}",
                                     NamedTextColor.WHITE,
                                 ),
                             ),
@@ -190,10 +192,10 @@ class FishCollectionGui(
                             material = Material.GRAY_DYE,
                             name = Component.text("???（未発見）", NamedTextColor.GRAY),
                             lore =
-                                listOf(
-                                    Component.text("生息域ヒント: $biomeHint", NamedTextColor.DARK_GRAY),
-                                    Component.text("まだ釣り上げたことがありません。", NamedTextColor.GRAY),
-                                ),
+                            listOf(
+                                Component.text("生息域ヒント: $biomeHint", NamedTextColor.DARK_GRAY),
+                                Component.text("まだ釣り上げたことがありません。", NamedTextColor.GRAY),
+                            ),
                         ),
                     )
                 }
@@ -214,31 +216,26 @@ class FishCollectionGui(
             page = page,
             totalPages = totalPages,
             infoItem =
-                createButton(
-                    material = Material.BOOK,
-                    name = Component.text("釣果統計", NamedTextColor.AQUA),
-                    lore =
-                        listOf(
-                            Component.text(
-                                "発見済み: ${summary.discoveredSpecies} / $speciesCount ($percent%)",
-                                NamedTextColor.YELLOW,
-                            ),
-                            Component.text("累計釣獲数: ${summary.totalCatches} 匹", NamedTextColor.GREEN),
-                            Component.text("珍品釣獲数: ${summary.totalOddCatches} 匹", NamedTextColor.LIGHT_PURPLE),
-                            Component.text("追加釣獲率: $chancePercent%", NamedTextColor.GRAY),
-                        ),
+            createButton(
+                material = Material.BOOK,
+                name = Component.text("釣果統計", NamedTextColor.AQUA),
+                lore =
+                listOf(
+                    Component.text(
+                        "発見済み: ${summary.discoveredSpecies} / $speciesCount ($percent%)",
+                        NamedTextColor.YELLOW,
+                    ),
+                    Component.text("累計釣獲数: ${summary.totalCatches} 匹", NamedTextColor.GREEN),
+                    Component.text("珍品釣獲数: ${summary.totalOddCatches} 匹", NamedTextColor.LIGHT_PURPLE),
+                    Component.text("追加釣獲率: $chancePercent%", NamedTextColor.GRAY),
                 ),
+            ),
         )
 
         return inventory
     }
 
-    private fun applyNavigationBar(
-        inventory: Inventory,
-        page: Int,
-        totalPages: Int,
-        infoItem: ItemStack,
-    ) {
+    private fun applyNavigationBar(inventory: Inventory, page: Int, totalPages: Int, infoItem: ItemStack) {
         val filler = createFiller()
         for (slot in FishCollectionGuiState.LIST_SLOT_BACK until FishCollectionGuiState.LIST_SIZE) {
             inventory.setItem(slot, filler)
@@ -301,11 +298,7 @@ class FishCollectionGui(
         inventory.setItem(FishCollectionGuiState.LIST_SLOT_INFO, infoItem)
     }
 
-    private fun createButton(
-        material: Material,
-        name: Component,
-        lore: List<Component>,
-    ): ItemStack {
+    private fun createButton(material: Material, name: Component, lore: List<Component>): ItemStack {
         val item = ItemStack(material, 1)
         val meta = item.itemMeta
         meta.displayName(noItalic(name))
@@ -324,10 +317,7 @@ class FishCollectionGui(
 
     private fun noItalic(component: Component): Component = component.decoration(TextDecoration.ITALIC, false)
 
-    private fun playSound(
-        player: Player,
-        sound: FisherGuiSound,
-    ) {
+    private fun playSound(player: Player, sound: FisherGuiSound) {
         val bukkitSound =
             when (sound) {
                 FisherGuiSound.CLICK -> Sound.UI_BUTTON_CLICK

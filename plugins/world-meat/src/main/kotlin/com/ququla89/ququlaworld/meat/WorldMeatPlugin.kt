@@ -126,11 +126,7 @@ class WorldMeatPlugin : JavaPlugin() {
     companion object {
         private const val TICK_INTERVAL_TICKS = 40L
 
-        fun formatStartupBanner(
-            pluginName: String,
-            version: String,
-            meatCount: Int,
-            woodCount: Int,
-        ): String = "$pluginName v$version initialized ($meatCount meats / $woodCount woods loaded)."
+        fun formatStartupBanner(pluginName: String, version: String, meatCount: Int, woodCount: Int): String =
+            "$pluginName v$version initialized ($meatCount meats / $woodCount woods loaded)."
     }
 }

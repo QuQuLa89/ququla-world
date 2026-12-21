@@ -15,38 +15,32 @@ data class MdcPlayerSettings(
     val melonEnabled: Boolean = true,
     val cropEnabled: Boolean = true,
 ) {
-    fun isEnabled(mode: MdcMode): Boolean =
-        when (mode) {
-            MdcMode.MINE -> mineEnabled
-            MdcMode.DIG -> digEnabled
-            MdcMode.CUT -> cutEnabled
-            MdcMode.MELON -> melonEnabled
-            MdcMode.CROP -> cropEnabled
-        }
+    fun isEnabled(mode: MdcMode): Boolean = when (mode) {
+        MdcMode.MINE -> mineEnabled
+        MdcMode.DIG -> digEnabled
+        MdcMode.CUT -> cutEnabled
+        MdcMode.MELON -> melonEnabled
+        MdcMode.CROP -> cropEnabled
+    }
 
-    fun withMode(
-        mode: MdcMode,
-        enabled: Boolean,
-    ): MdcPlayerSettings =
-        when (mode) {
-            MdcMode.MINE -> copy(mineEnabled = enabled)
-            MdcMode.DIG -> copy(digEnabled = enabled)
-            MdcMode.CUT -> copy(cutEnabled = enabled)
-            MdcMode.MELON -> copy(melonEnabled = enabled)
-            MdcMode.CROP -> copy(cropEnabled = enabled)
-        }
+    fun withMode(mode: MdcMode, enabled: Boolean): MdcPlayerSettings = when (mode) {
+        MdcMode.MINE -> copy(mineEnabled = enabled)
+        MdcMode.DIG -> copy(digEnabled = enabled)
+        MdcMode.CUT -> copy(cutEnabled = enabled)
+        MdcMode.MELON -> copy(melonEnabled = enabled)
+        MdcMode.CROP -> copy(cropEnabled = enabled)
+    }
 
     fun anyEnabled(): Boolean = mineEnabled || digEnabled || cutEnabled || melonEnabled || cropEnabled
 
     companion object {
-        fun all(enabled: Boolean): MdcPlayerSettings =
-            MdcPlayerSettings(
-                mineEnabled = enabled,
-                digEnabled = enabled,
-                cutEnabled = enabled,
-                melonEnabled = enabled,
-                cropEnabled = enabled,
-            )
+        fun all(enabled: Boolean): MdcPlayerSettings = MdcPlayerSettings(
+            mineEnabled = enabled,
+            digEnabled = enabled,
+            cutEnabled = enabled,
+            melonEnabled = enabled,
+            cropEnabled = enabled,
+        )
     }
 }
 
@@ -60,9 +54,7 @@ data class MdcPlayerStats(
     fun totalVeinBlocks(): Long = veinMinedBlocks + veinDugBlocks + veinCutLogs + veinMelonBlocks
 }
 
-class MdcDatabase(
-    dbFile: File,
-) : Closeable {
+class MdcDatabase(dbFile: File) : Closeable {
     private val connection: Connection
     private val lock = Any()
 
@@ -114,38 +106,33 @@ class MdcDatabase(
         }
     }
 
-    fun getSettings(playerId: UUID): MdcPlayerSettings =
-        synchronized(lock) {
-            connection
-                .prepareStatement(
-                    """
+    fun getSettings(playerId: UUID): MdcPlayerSettings = synchronized(lock) {
+        connection
+            .prepareStatement(
+                """
                     SELECT mine_enabled, dig_enabled, cut_enabled, melon_enabled, crop_enabled
                     FROM player_mdc_settings
                     WHERE player_uuid = ?
-                    """.trimIndent(),
-                ).use { stmt ->
-                    stmt.setString(1, playerId.toString())
-                    stmt.executeQuery().use { rs ->
-                        if (rs.next()) {
-                            MdcPlayerSettings(
-                                mineEnabled = rs.getInt(1) != 0,
-                                digEnabled = rs.getInt(2) != 0,
-                                cutEnabled = rs.getInt(3) != 0,
-                                melonEnabled = rs.getInt(4) != 0,
-                                cropEnabled = rs.getInt(5) != 0,
-                            )
-                        } else {
-                            MdcPlayerSettings()
-                        }
+                """.trimIndent(),
+            ).use { stmt ->
+                stmt.setString(1, playerId.toString())
+                stmt.executeQuery().use { rs ->
+                    if (rs.next()) {
+                        MdcPlayerSettings(
+                            mineEnabled = rs.getInt(1) != 0,
+                            digEnabled = rs.getInt(2) != 0,
+                            cutEnabled = rs.getInt(3) != 0,
+                            melonEnabled = rs.getInt(4) != 0,
+                            cropEnabled = rs.getInt(5) != 0,
+                        )
+                    } else {
+                        MdcPlayerSettings()
                     }
                 }
-        }
+            }
+    }
 
-    fun saveSettings(
-        playerId: UUID,
-        settings: MdcPlayerSettings,
-        nowEpochSec: Long,
-    ) {
+    fun saveSettings(playerId: UUID, settings: MdcPlayerSettings, nowEpochSec: Long) {
         synchronized(lock) {
             connection
                 .prepareStatement(
@@ -174,17 +161,11 @@ class MdcDatabase(
         }
     }
 
-    fun getStats(playerId: UUID): MdcPlayerStats =
-        synchronized(lock) {
-            queryStatsLocked(playerId)
-        }
+    fun getStats(playerId: UUID): MdcPlayerStats = synchronized(lock) {
+        queryStatsLocked(playerId)
+    }
 
-    fun addStats(
-        playerId: UUID,
-        mode: MdcMode,
-        delta: Long,
-        nowEpochSec: Long,
-    ): Pair<MdcPlayerStats, MdcPlayerStats> =
+    fun addStats(playerId: UUID, mode: MdcMode, delta: Long, nowEpochSec: Long): Pair<MdcPlayerStats, MdcPlayerStats> =
         synchronized(lock) {
             val prevAutoCommit = connection.autoCommit
             connection.autoCommit = false
@@ -240,30 +221,29 @@ class MdcDatabase(
             }
         }
 
-    private fun queryStatsLocked(playerId: UUID): MdcPlayerStats =
-        connection
-            .prepareStatement(
-                """
+    private fun queryStatsLocked(playerId: UUID): MdcPlayerStats = connection
+        .prepareStatement(
+            """
                 SELECT vein_mined_blocks, vein_dug_blocks, vein_cut_logs, vein_melon_blocks, crops_harvested
                 FROM player_mdc_stats
                 WHERE player_uuid = ?
-                """.trimIndent(),
-            ).use { stmt ->
-                stmt.setString(1, playerId.toString())
-                stmt.executeQuery().use { rs ->
-                    if (rs.next()) {
-                        MdcPlayerStats(
-                            veinMinedBlocks = rs.getLong(1),
-                            veinDugBlocks = rs.getLong(2),
-                            veinCutLogs = rs.getLong(3),
-                            veinMelonBlocks = rs.getLong(4),
-                            cropsHarvested = rs.getLong(5),
-                        )
-                    } else {
-                        MdcPlayerStats()
-                    }
+            """.trimIndent(),
+        ).use { stmt ->
+            stmt.setString(1, playerId.toString())
+            stmt.executeQuery().use { rs ->
+                if (rs.next()) {
+                    MdcPlayerStats(
+                        veinMinedBlocks = rs.getLong(1),
+                        veinDugBlocks = rs.getLong(2),
+                        veinCutLogs = rs.getLong(3),
+                        veinMelonBlocks = rs.getLong(4),
+                        cropsHarvested = rs.getLong(5),
+                    )
+                } else {
+                    MdcPlayerStats()
                 }
             }
+        }
 
     override fun close() {
         synchronized(lock) {

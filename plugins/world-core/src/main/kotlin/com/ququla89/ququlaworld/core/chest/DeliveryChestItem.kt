@@ -9,9 +9,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
 
-class DeliveryChestItem(
-    plugin: Plugin,
-) {
+class DeliveryChestItem(plugin: Plugin) {
     private val key = NamespacedKey(plugin, PDC_KEY_NAME)
 
     fun create(amount: Int = 1): ItemStack {

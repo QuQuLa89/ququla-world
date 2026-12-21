@@ -117,6 +117,7 @@ class SmokerBarrelListener(
                     ),
                 )
             }
+
             JobSyncStatus.RESET -> {
                 player.playSound(block.location.add(0.5, 0.5, 0.5), Sound.BLOCK_CAMPFIRE_CRACKLE, 0.8f, 1.1f)
                 player.sendMessage(
@@ -126,6 +127,7 @@ class SmokerBarrelListener(
                     ),
                 )
             }
+
             JobSyncStatus.UNCHANGED -> {
                 player.sendMessage(
                     Component.text(
@@ -226,11 +228,7 @@ class SmokerBarrelListener(
         }
     }
 
-    private fun completeSmoking(
-        barrel: Barrel,
-        job: SmokingJob,
-        notifyPlayer: Player?,
-    ) {
+    private fun completeSmoking(barrel: Barrel, job: SmokingJob, notifyPlayer: Player?) {
         val pos = barrel.block.toBarrelPos()
         val scan = scanBarrel(barrel.inventory)
         if (scan.totalMeatCount <= 0 || scan.totalWoodCount <= 0) {
@@ -336,11 +334,7 @@ class SmokerBarrelListener(
         return if (data.isLit) kind else null
     }
 
-    private fun spawnParticles(
-        barrelBlock: Block,
-        campfireKind: CampfireKind,
-        ready: Boolean,
-    ) {
+    private fun spawnParticles(barrelBlock: Block, campfireKind: CampfireKind, ready: Boolean) {
         val center = barrelBlock.location.add(0.5, 1.15, 0.5)
         val world = center.world ?: return
         if (ready) {
@@ -370,11 +364,7 @@ class SmokerBarrelListener(
         }
     }
 
-    private fun tryCompleteIfDueOrCancel(
-        barrelBlock: Block,
-        notifyPlayer: Player?,
-        cancelMessage: String?,
-    ) {
+    private fun tryCompleteIfDueOrCancel(barrelBlock: Block, notifyPlayer: Player?, cancelMessage: String?) {
         val pos = barrelBlock.toBarrelPos()
         val job = service.getJob(pos) ?: return
         val barrel = barrelBlock.state as? Barrel

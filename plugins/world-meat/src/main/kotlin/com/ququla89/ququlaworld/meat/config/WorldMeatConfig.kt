@@ -13,12 +13,7 @@ data class MeatDefinition(
     val basePoints: Long,
 )
 
-data class WoodDefinition(
-    val material: Material,
-    val displayName: String,
-    val aroma: Double,
-    val umami: Double,
-)
+data class WoodDefinition(val material: Material, val displayName: String, val aroma: Double, val umami: Double)
 
 data class WorldMeatConfig(
     val durationSeconds: Long,
@@ -39,7 +34,9 @@ data class WorldMeatConfig(
                 if (rawDuration > 0L) {
                     rawDuration
                 } else {
-                    logger?.warning("Invalid smoking.duration-seconds '$rawDuration'; falling back to $DEFAULT_DURATION_SECONDS.")
+                    logger?.warning(
+                        "Invalid smoking.duration-seconds '$rawDuration'; falling back to $DEFAULT_DURATION_SECONDS.",
+                    )
                     DEFAULT_DURATION_SECONDS
                 }
 
@@ -136,38 +133,35 @@ data class WorldMeatConfig(
             )
         }
 
-        fun defaultMeats(): Map<String, MeatDefinition> =
-            listOf(
-                MeatDefinition("beef", "燻製牛肉", Material.BEEF, Material.COOKED_BEEF, 16L),
-                MeatDefinition("pork", "燻製豚肉", Material.PORKCHOP, Material.COOKED_PORKCHOP, 16L),
-                MeatDefinition("chicken", "燻製鶏肉", Material.CHICKEN, Material.COOKED_CHICKEN, 12L),
-                MeatDefinition("mutton", "燻製羊肉", Material.MUTTON, Material.COOKED_MUTTON, 14L),
-                MeatDefinition("rabbit", "燻製ウサギ肉", Material.RABBIT, Material.COOKED_RABBIT, 22L),
-                MeatDefinition("cod", "燻製タラ", Material.COD, Material.COOKED_COD, 12L),
-                MeatDefinition("salmon", "燻製サケ", Material.SALMON, Material.COOKED_SALMON, 14L),
-            ).associateByTo(LinkedHashMap()) { it.id }
+        fun defaultMeats(): Map<String, MeatDefinition> = listOf(
+            MeatDefinition("beef", "燻製牛肉", Material.BEEF, Material.COOKED_BEEF, 16L),
+            MeatDefinition("pork", "燻製豚肉", Material.PORKCHOP, Material.COOKED_PORKCHOP, 16L),
+            MeatDefinition("chicken", "燻製鶏肉", Material.CHICKEN, Material.COOKED_CHICKEN, 12L),
+            MeatDefinition("mutton", "燻製羊肉", Material.MUTTON, Material.COOKED_MUTTON, 14L),
+            MeatDefinition("rabbit", "燻製ウサギ肉", Material.RABBIT, Material.COOKED_RABBIT, 22L),
+            MeatDefinition("cod", "燻製タラ", Material.COD, Material.COOKED_COD, 12L),
+            MeatDefinition("salmon", "燻製サケ", Material.SALMON, Material.COOKED_SALMON, 14L),
+        ).associateByTo(LinkedHashMap()) { it.id }
 
-        fun defaultWoods(): Map<Material, WoodDefinition> =
-            listOf(
-                WoodDefinition(Material.OAK_LOG, "オーク", 65.0, 65.0),
-                WoodDefinition(Material.SPRUCE_LOG, "トウヒ", 60.0, 75.0),
-                WoodDefinition(Material.BIRCH_LOG, "シラカバ", 72.0, 55.0),
-                WoodDefinition(Material.JUNGLE_LOG, "ジャングル", 74.0, 62.0),
-                WoodDefinition(Material.ACACIA_LOG, "アカシア", 68.0, 70.0),
-                WoodDefinition(Material.DARK_OAK_LOG, "ダークオーク", 58.0, 82.0),
-                WoodDefinition(Material.MANGROVE_LOG, "マングローブ", 64.0, 78.0),
-                WoodDefinition(Material.CHERRY_LOG, "サクラ", 85.0, 65.0),
-                WoodDefinition(Material.PALE_OAK_LOG, "ペールオーク", 78.0, 74.0),
-                WoodDefinition(Material.CRIMSON_STEM, "真紅の幹", 76.0, 84.0),
-                WoodDefinition(Material.WARPED_STEM, "歪んだ幹", 84.0, 76.0),
-                WoodDefinition(Material.BAMBOO_BLOCK, "竹ブロック", 66.0, 58.0),
-            ).associateByTo(LinkedHashMap()) { it.material }
+        fun defaultWoods(): Map<Material, WoodDefinition> = listOf(
+            WoodDefinition(Material.OAK_LOG, "オーク", 65.0, 65.0),
+            WoodDefinition(Material.SPRUCE_LOG, "トウヒ", 60.0, 75.0),
+            WoodDefinition(Material.BIRCH_LOG, "シラカバ", 72.0, 55.0),
+            WoodDefinition(Material.JUNGLE_LOG, "ジャングル", 74.0, 62.0),
+            WoodDefinition(Material.ACACIA_LOG, "アカシア", 68.0, 70.0),
+            WoodDefinition(Material.DARK_OAK_LOG, "ダークオーク", 58.0, 82.0),
+            WoodDefinition(Material.MANGROVE_LOG, "マングローブ", 64.0, 78.0),
+            WoodDefinition(Material.CHERRY_LOG, "サクラ", 85.0, 65.0),
+            WoodDefinition(Material.PALE_OAK_LOG, "ペールオーク", 78.0, 74.0),
+            WoodDefinition(Material.CRIMSON_STEM, "真紅の幹", 76.0, 84.0),
+            WoodDefinition(Material.WARPED_STEM, "歪んだ幹", 84.0, 76.0),
+            WoodDefinition(Material.BAMBOO_BLOCK, "竹ブロック", 66.0, 58.0),
+        ).associateByTo(LinkedHashMap()) { it.material }
 
-        private fun parseMaterial(name: String): Material? =
-            try {
-                Material.valueOf(name)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
+        private fun parseMaterial(name: String): Material? = try {
+            Material.valueOf(name)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
     }
 }

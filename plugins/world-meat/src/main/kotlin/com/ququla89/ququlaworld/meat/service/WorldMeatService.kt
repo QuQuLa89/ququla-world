@@ -18,10 +18,7 @@ enum class JobSyncStatus {
     RESET,
 }
 
-data class JobSyncResult(
-    val status: JobSyncStatus,
-    val job: SmokingJob,
-)
+data class JobSyncResult(val status: JobSyncStatus, val job: SmokingJob)
 
 data class PlayerMeatSummary(
     val discoveredMeats: Int,
@@ -56,12 +53,7 @@ class WorldMeatService(
 
     fun hasActiveJob(pos: BarrelPos): Boolean = activeJobs.containsKey(pos)
 
-    fun startOrKeepJob(
-        pos: BarrelPos,
-        ownerId: UUID,
-        campfireKind: CampfireKind,
-        fingerprint: String,
-    ): JobSyncResult {
+    fun startOrKeepJob(pos: BarrelPos, ownerId: UUID, campfireKind: CampfireKind, fingerprint: String): JobSyncResult {
         val now = currentEpochSeconds()
         val existing = activeJobs[pos]
         if (existing != null && existing.fingerprint == fingerprint && existing.campfireKind == campfireKind) {
@@ -88,11 +80,7 @@ class WorldMeatService(
         return removed
     }
 
-    fun recordSmokingCompleted(
-        ownerId: UUID,
-        producedByMeatId: Map<String, Int>,
-        outcome: SmokingOutcome,
-    ) {
+    fun recordSmokingCompleted(ownerId: UUID, producedByMeatId: Map<String, Int>, outcome: SmokingOutcome) {
         var totalProduced = 0
         for ((meatId, count) in producedByMeatId) {
             if (count <= 0) continue
@@ -116,11 +104,7 @@ class WorldMeatService(
         }
     }
 
-    fun appraiseSmokedMeat(
-        meatId: String,
-        rank: SmokeRank,
-        amount: Int,
-    ): DeliveryAppraisal {
+    fun appraiseSmokedMeat(meatId: String, rank: SmokeRank, amount: Int): DeliveryAppraisal {
         if (amount <= 0) {
             return DeliveryAppraisal(points = 0L, itemCount = 0, categoryKey = INVALID_CATEGORY_KEY)
         }
@@ -139,11 +123,7 @@ class WorldMeatService(
         )
     }
 
-    fun recordMeatDelivered(
-        playerId: UUID,
-        meatId: String,
-        amount: Int,
-    ) {
+    fun recordMeatDelivered(playerId: UUID, meatId: String, amount: Int) {
         if (amount <= 0 || !config.meatsById.containsKey(meatId)) return
         database.recordDelivered(playerId, meatId, amount)
     }
@@ -185,28 +165,27 @@ class WorldMeatService(
         const val ACHIEVEMENT_FIRST_MEAT_DELIVERY = "worldmeat:first_meat_delivery"
         const val ACHIEVEMENT_MEAT_MASTER = "worldmeat:meat_master"
 
-        fun defaultAchievements(): List<AchievementDefinition> =
-            listOf(
-                AchievementDefinition(
-                    id = ACHIEVEMENT_FIRST_SMOKE,
-                    name = "初めての燻製",
-                    description = "初めて燻製肉を完成させる",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_EXQUISITE_SMOKE,
-                    name = "極上の燻製師",
-                    description = "極上ランクの燻製肉を完成させる",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_FIRST_MEAT_DELIVERY,
-                    name = "王国の燻製納品人",
-                    description = "初めて燻製肉を王国に納品する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_MEAT_MASTER,
-                    name = "全肉種制覇",
-                    description = "すべての対象肉種で燻製肉を完成させる",
-                ),
-            )
+        fun defaultAchievements(): List<AchievementDefinition> = listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENT_FIRST_SMOKE,
+                name = "初めての燻製",
+                description = "初めて燻製肉を完成させる",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_EXQUISITE_SMOKE,
+                name = "極上の燻製師",
+                description = "極上ランクの燻製肉を完成させる",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_FIRST_MEAT_DELIVERY,
+                name = "王国の燻製納品人",
+                description = "初めて燻製肉を王国に納品する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_MEAT_MASTER,
+                name = "全肉種制覇",
+                description = "すべての対象肉種で燻製肉を完成させる",
+            ),
+        )
     }
 }

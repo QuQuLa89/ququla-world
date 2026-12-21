@@ -116,11 +116,27 @@ class WorldFisherServiceTest {
         FisherDatabase(tempDir.resolve("summary.db").toFile()).use { db ->
             db.recordCatch(
                 playerId,
-                CaughtFish(fullConfig.fishes.getValue("iwashi"), 20.0, 0.08, 0.0, AnomalyTier.NORMAL, AnomalyDirection.BALANCED, "ocean"),
+                CaughtFish(
+                    fullConfig.fishes.getValue("iwashi"),
+                    20.0,
+                    0.08,
+                    0.0,
+                    AnomalyTier.NORMAL,
+                    AnomalyDirection.BALANCED,
+                    "ocean",
+                ),
             )
             db.recordCatch(
                 playerId,
-                CaughtFish(fullConfig.fishes.getValue("maguro"), 200.0, 40.0, 1.32, AnomalyTier.ODD, AnomalyDirection.LIGHT, "ocean"),
+                CaughtFish(
+                    fullConfig.fishes.getValue("maguro"),
+                    200.0,
+                    40.0,
+                    1.32,
+                    AnomalyTier.ODD,
+                    AnomalyDirection.LIGHT,
+                    "ocean",
+                ),
             )
 
             val reducedService = WorldFisherService(db, reducedConfig)

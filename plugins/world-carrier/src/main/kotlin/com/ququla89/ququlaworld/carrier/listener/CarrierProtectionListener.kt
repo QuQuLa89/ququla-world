@@ -17,9 +17,7 @@ import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent
 
-class CarrierProtectionListener(
-    private val mobHeadItem: MobHeadItem,
-) : Listener {
+class CarrierProtectionListener(private val mobHeadItem: MobHeadItem) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryClick(event: InventoryClickEvent) {
         val player = event.whoClicked as? Player ?: return
@@ -31,12 +29,12 @@ class CarrierProtectionListener(
                             event.click == ClickType.NUMBER_KEY &&
                                 event.hotbarButton >= 0 &&
                                 mobHeadItem.isCarriedMobHead(player.inventory.getItem(event.hotbarButton))
-                        ) ||
+                            ) ||
                         (
                             event.click == ClickType.SWAP_OFFHAND &&
                                 mobHeadItem.isCarriedMobHead(player.inventory.itemInOffHand)
-                        )
-                )
+                            )
+                    )
         val shiftEquipBlocked =
             event.isShiftClick &&
                 event.view.topInventory.type == InventoryType.CRAFTING &&

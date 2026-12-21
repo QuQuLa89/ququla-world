@@ -16,10 +16,7 @@ class WorldCarrierAppraiser(
 
     override fun dedupeKey(item: ItemStack): String? = mobHeadItem.readMetadata(item)?.carrierUid
 
-    override fun appraise(
-        playerId: UUID,
-        item: ItemStack,
-    ): DeliveryAppraisal? {
+    override fun appraise(playerId: UUID, item: ItemStack): DeliveryAppraisal? {
         val meta = mobHeadItem.readMetadata(item) ?: return null
         return service.appraiseCarriedMob(
             carrierUid = meta.carrierUid,
@@ -28,11 +25,7 @@ class WorldCarrierAppraiser(
         )
     }
 
-    override fun onDelivered(
-        playerId: UUID,
-        item: ItemStack,
-        appraisal: DeliveryAppraisal,
-    ) {
+    override fun onDelivered(playerId: UUID, item: ItemStack, appraisal: DeliveryAppraisal) {
         val meta = mobHeadItem.readMetadata(item) ?: return
         val recorded =
             service.recordDeliveryCompleted(

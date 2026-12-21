@@ -20,9 +20,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 import java.util.UUID
 
-class VeinBreakListener(
-    private val service: WorldMdcService,
-) : Listener {
+class VeinBreakListener(private val service: WorldMdcService) : Listener {
     private val activeBreakers = HashSet<UUID>()
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -66,6 +64,7 @@ class VeinBreakListener(
                         type in config.mineBlocks && WorldMdcConfig.oreGroupKey(type) == targetGroup
                     }
                 }
+
                 MdcMode.DIG -> {
                     val found =
                         VeinSearch.findConnectedBlocks(
@@ -77,6 +76,7 @@ class VeinBreakListener(
                         }
                     VeinSearch.sortDigOrder(found)
                 }
+
                 MdcMode.CUT ->
                     VeinSearch.findConnectedBlocks(
                         origin = originPos,
@@ -85,6 +85,7 @@ class VeinBreakListener(
                     ) { pos ->
                         world.getBlockAt(pos.x, pos.y, pos.z).type == originMaterial
                     }
+
                 MdcMode.MELON ->
                     VeinSearch.findConnectedBlocks(
                         origin = originPos,
@@ -93,6 +94,7 @@ class VeinBreakListener(
                     ) { pos ->
                         world.getBlockAt(pos.x, pos.y, pos.z).type == originMaterial
                     }
+
                 MdcMode.CROP -> return
             }
 
@@ -146,20 +148,20 @@ class VeinBreakListener(
         }
     }
 
-    private fun resolveMode(
-        originBlock: Block,
-        tool: ItemStack,
-        config: WorldMdcConfig,
-    ): MdcMode? {
+    private fun resolveMode(originBlock: Block, tool: ItemStack, config: WorldMdcConfig): MdcMode? {
         val blockType = originBlock.type
         val toolType = tool.type
         return when {
             blockType in config.mineBlocks &&
                 toolType in WorldMdcConfig.PICKAXES &&
                 originBlock.isPreferredTool(tool) -> MdcMode.MINE
+
             blockType in config.digBlocks && toolType in WorldMdcConfig.SHOVELS -> MdcMode.DIG
+
             blockType in config.cutLogs && toolType in WorldMdcConfig.AXES -> MdcMode.CUT
+
             blockType in config.melonBlocks && toolType in WorldMdcConfig.AXES -> MdcMode.MELON
+
             else -> null
         }
     }
@@ -177,9 +179,13 @@ class VeinBreakListener(
                 type in config.mineBlocks &&
                     WorldMdcConfig.oreGroupKey(type) == WorldMdcConfig.oreGroupKey(originMaterial) &&
                     block.isPreferredTool(tool)
+
             MdcMode.DIG -> type in config.digBlocks && type == originMaterial
+
             MdcMode.CUT -> type in config.cutLogs && type == originMaterial
+
             MdcMode.MELON -> type in config.melonBlocks && type == originMaterial
+
             MdcMode.CROP -> false
         }
     }
@@ -238,10 +244,7 @@ class VeinBreakListener(
         return count to "ワートブロック"
     }
 
-    private fun canContinueWithTool(
-        tool: ItemStack,
-        preserveTool: Boolean,
-    ): Boolean {
+    private fun canContinueWithTool(tool: ItemStack, preserveTool: Boolean): Boolean {
         val meta = tool.itemMeta ?: return true
         if (meta.isUnbreakable) return true
         val damageable = meta as? Damageable ?: return true

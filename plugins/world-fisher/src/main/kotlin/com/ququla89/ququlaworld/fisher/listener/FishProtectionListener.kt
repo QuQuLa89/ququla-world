@@ -26,9 +26,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.inventory.EquipmentSlot
 
-class FishProtectionListener(
-    private val customFishItem: CustomFishItem,
-) : Listener {
+class FishProtectionListener(private val customFishItem: CustomFishItem) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
         if (!customFishItem.isCustomFish(event.item)) return
@@ -102,7 +100,7 @@ class FishProtectionListener(
                 (
                     customFishItem.isCustomFish(topInventory.getItem(0)) ||
                         customFishItem.isCustomFish(topInventory.getItem(1))
-                )
+                    )
         val blocked =
             merchantResultBlocked ||
                 if (rawSlot in 0 until topSize) {

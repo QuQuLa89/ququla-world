@@ -192,22 +192,20 @@ class DeliveryChestListener(
         )
     }
 
-    private fun isDeliveryChestInventory(inventory: Inventory): Boolean =
-        when (val holder = inventory.holder) {
-            is Chest -> service.isDeliveryChest(holder.block.toChestPos())
-            is DoubleChest -> {
-                val left = (holder.leftSide as? Chest)?.block?.toChestPos()
-                val right = (holder.rightSide as? Chest)?.block?.toChestPos()
-                (left != null && service.isDeliveryChest(left)) ||
-                    (right != null && service.isDeliveryChest(right))
-            }
-            else -> false
+    private fun isDeliveryChestInventory(inventory: Inventory): Boolean = when (val holder = inventory.holder) {
+        is Chest -> service.isDeliveryChest(holder.block.toChestPos())
+
+        is DoubleChest -> {
+            val left = (holder.leftSide as? Chest)?.block?.toChestPos()
+            val right = (holder.rightSide as? Chest)?.block?.toChestPos()
+            (left != null && service.isDeliveryChest(left)) ||
+                (right != null && service.isDeliveryChest(right))
         }
 
-    private fun findConnectedChestPartner(
-        placed: Block,
-        placedData: ChestBlockData,
-    ): Block? {
+        else -> false
+    }
+
+    private fun findConnectedChestPartner(placed: Block, placedData: ChestBlockData): Block? {
         val holder = (placed.state as? Chest)?.inventory?.holder
         if (holder is DoubleChest) {
             val leftBlock = (holder.leftSide as? Chest)?.block
@@ -307,28 +305,26 @@ class DeliveryChestListener(
             }
         }
 
-        fun connectedPartnerFace(
-            facing: BlockFace,
-            type: ChestBlockData.Type,
-        ): BlockFace? =
-            when (type) {
-                ChestBlockData.Type.SINGLE -> null
-                ChestBlockData.Type.LEFT ->
-                    when (facing) {
-                        BlockFace.NORTH -> BlockFace.EAST
-                        BlockFace.EAST -> BlockFace.SOUTH
-                        BlockFace.SOUTH -> BlockFace.WEST
-                        BlockFace.WEST -> BlockFace.NORTH
-                        else -> null
-                    }
-                ChestBlockData.Type.RIGHT ->
-                    when (facing) {
-                        BlockFace.NORTH -> BlockFace.WEST
-                        BlockFace.WEST -> BlockFace.SOUTH
-                        BlockFace.SOUTH -> BlockFace.EAST
-                        BlockFace.EAST -> BlockFace.NORTH
-                        else -> null
-                    }
-            }
+        fun connectedPartnerFace(facing: BlockFace, type: ChestBlockData.Type): BlockFace? = when (type) {
+            ChestBlockData.Type.SINGLE -> null
+
+            ChestBlockData.Type.LEFT ->
+                when (facing) {
+                    BlockFace.NORTH -> BlockFace.EAST
+                    BlockFace.EAST -> BlockFace.SOUTH
+                    BlockFace.SOUTH -> BlockFace.WEST
+                    BlockFace.WEST -> BlockFace.NORTH
+                    else -> null
+                }
+
+            ChestBlockData.Type.RIGHT ->
+                when (facing) {
+                    BlockFace.NORTH -> BlockFace.WEST
+                    BlockFace.WEST -> BlockFace.SOUTH
+                    BlockFace.SOUTH -> BlockFace.EAST
+                    BlockFace.EAST -> BlockFace.NORTH
+                    else -> null
+                }
+        }
     }
 }

@@ -23,9 +23,7 @@ import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import java.util.UUID
 
-class CropHarvestListener(
-    private val service: WorldMdcService,
-) : Listener {
+class CropHarvestListener(private val service: WorldMdcService) : Listener {
     private val recentHarvestTicks = HashMap<UUID, Long>()
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -133,18 +131,12 @@ class CropHarvestListener(
         }
     }
 
-    private fun hasInventorySeed(
-        player: Player,
-        seedMaterial: Material,
-    ): Boolean =
+    private fun hasInventorySeed(player: Player, seedMaterial: Material): Boolean =
         player.inventory.storageContents.any { item ->
             item != null && item.type == seedMaterial && item.amount > 0 && item.persistentDataContainer.isEmpty
         }
 
-    private fun consumeInventorySeed(
-        player: Player,
-        seedMaterial: Material,
-    ): Boolean {
+    private fun consumeInventorySeed(player: Player, seedMaterial: Material): Boolean {
         val inventory = player.inventory
         val contents = inventory.storageContents
         for (slot in contents.indices) {

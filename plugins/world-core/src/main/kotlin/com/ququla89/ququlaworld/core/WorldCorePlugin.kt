@@ -106,9 +106,7 @@ class WorldCorePlugin : JavaPlugin() {
     companion object {
         private const val TICKS_PER_SECOND = 20L
 
-        fun formatStartupBanner(
-            pluginName: String,
-            version: String,
-        ): String = "$pluginName v$version initialized for ququla-world."
+        fun formatStartupBanner(pluginName: String, version: String): String =
+            "$pluginName v$version initialized for ququla-world."
     }
 }
