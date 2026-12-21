@@ -4,7 +4,9 @@ import com.ququla89.ququlaworld.stew.gui.CauldronAction
 import com.ququla89.ququlaworld.stew.gui.CauldronGuiState
 import com.ququla89.ququlaworld.stew.gui.StewCollectionAction
 import com.ququla89.ququlaworld.stew.gui.StewCollectionGuiState
+import com.ququla89.ququlaworld.stew.listener.CauldronListener
 import com.ququla89.ququlaworld.stew.storage.CauldronBatchStatus
+import org.bukkit.Material
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -131,6 +133,50 @@ class StewGuiStateTest {
         assertEquals(
             StewCollectionAction.OpenPage(0),
             StewCollectionGuiState.resolveClick(StewCollectionGuiState.SLOT_PREV, 1, 30),
+        )
+    }
+
+    @Test
+    fun `unused cauldron water bucket handling prevents adjacent spills for both normal and sneak clicks`() {
+        // Option A: normal right-click with water bucket / empty bucket / glass bottle delegates to vanilla
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(false, Material.WATER_BUCKET, Material.CAULDRON, 0),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(false, Material.BUCKET, Material.WATER_CAULDRON, 3),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(false, Material.GLASS_BOTTLE, Material.WATER_CAULDRON, 2),
+        )
+        // Normal right-click with bowl or empty hand opens GUI
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.OPEN_GUI,
+            CauldronListener.resolveUnusedCauldronAction(false, Material.BOWL, Material.CAULDRON, 0),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.OPEN_GUI,
+            CauldronListener.resolveUnusedCauldronAction(false, Material.WATER_BUCKET, Material.WATER_CAULDRON, 3),
+        )
+
+        // Option B: sneak + right-click with water bucket fills cauldron directly without spilling adjacent water
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.FILL_CAULDRON_FROM_BUCKET,
+            CauldronListener.resolveUnusedCauldronAction(true, Material.WATER_BUCKET, Material.CAULDRON, 0),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.FILL_CAULDRON_FROM_BUCKET,
+            CauldronListener.resolveUnusedCauldronAction(true, Material.WATER_BUCKET, Material.WATER_CAULDRON, 1),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.PREVENT_SPILL_FULL,
+            CauldronListener.resolveUnusedCauldronAction(true, Material.WATER_BUCKET, Material.WATER_CAULDRON, 3),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(true, null, Material.CAULDRON, 0),
         )
     }
 }

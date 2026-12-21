@@ -8,11 +8,13 @@ import com.ququla89.ququlaworld.stew.storage.CauldronBatchStatus
 import com.ququla89.ququlaworld.stew.storage.CauldronPos
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
+import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.Particle
 import org.bukkit.Server
 import org.bukkit.Sound
 import org.bukkit.block.Block
+import org.bukkit.block.data.Levelled
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -51,8 +53,10 @@ class CauldronListener(
         if (!hasBatch && !hasLitFire) return
 
         val player = event.player
-        if (player.isSneaking) {
-            if (hasBatch) {
+        val heldItem = event.item
+        val cauldronWaterLevel = CauldronGui.getCauldronWaterLevel(block)
+        if (hasBatch) {
+            if (player.isSneaking) {
                 event.isCancelled = true
                 player.sendMessage(
                     Component.text(
@@ -60,12 +64,65 @@ class CauldronListener(
                         NamedTextColor.YELLOW,
                     ),
                 )
+                return
             }
+            event.isCancelled = true
+            cauldronGui.open(player, block)
             return
         }
 
-        event.isCancelled = true
-        cauldronGui.open(player, block)
+        when (
+            resolveUnusedCauldronAction(
+                isSneaking = player.isSneaking,
+                heldMaterial = heldItem?.type,
+                cauldronType = block.type,
+                waterLevel = cauldronWaterLevel,
+            )
+        ) {
+            UnusedCauldronAction.ALLOW_VANILLA -> return
+
+            UnusedCauldronAction.FILL_CAULDRON_FROM_BUCKET -> {
+                event.isCancelled = true
+                fillCauldronFromWaterBucket(block, player, heldItem)
+                return
+            }
+
+            UnusedCauldronAction.PREVENT_SPILL_FULL -> {
+                event.isCancelled = true
+                player.sendMessage(
+                    Component.text("この大釜はすでに満水です。", NamedTextColor.AQUA),
+                )
+                return
+            }
+
+            UnusedCauldronAction.OPEN_GUI -> {
+                event.isCancelled = true
+                cauldronGui.open(player, block)
+            }
+        }
+    }
+
+    private fun fillCauldronFromWaterBucket(block: Block, player: org.bukkit.entity.Player, heldItem: ItemStack?) {
+        block.type = Material.WATER_CAULDRON
+        val levelled = block.blockData as? Levelled
+        if (levelled != null) {
+            levelled.level = levelled.maximumLevel
+            block.blockData = levelled
+        }
+        block.world.playSound(block.location.add(0.5, 0.5, 0.5), Sound.ITEM_BUCKET_EMPTY, 0.9f, 1.0f)
+
+        if (player.gameMode != GameMode.CREATIVE && heldItem != null && heldItem.type == Material.WATER_BUCKET) {
+            if (heldItem.amount <= 1) {
+                player.inventory.setItemInMainHand(ItemStack(Material.BUCKET, 1))
+            } else {
+                val updated = heldItem.clone().also { it.amount -= 1 }
+                player.inventory.setItemInMainHand(updated)
+                val leftovers = player.inventory.addItem(ItemStack(Material.BUCKET, 1))
+                for (leftover in leftovers.values) {
+                    player.world.dropItemNaturally(player.location, leftover)
+                }
+            }
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -214,7 +271,51 @@ class CauldronListener(
         }
     }
 
+    enum class UnusedCauldronAction {
+        ALLOW_VANILLA,
+        FILL_CAULDRON_FROM_BUCKET,
+        PREVENT_SPILL_FULL,
+        OPEN_GUI,
+    }
+
     companion object {
         const val ADMIN_PERMISSION = "worldstew.admin"
+
+        fun resolveUnusedCauldronAction(
+            isSneaking: Boolean,
+            heldMaterial: Material?,
+            cauldronType: Material,
+            waterLevel: Int,
+        ): UnusedCauldronAction {
+            val canFillWater =
+                cauldronType == Material.CAULDRON || (cauldronType == Material.WATER_CAULDRON && waterLevel < 3)
+            val isFullWater = cauldronType == Material.WATER_CAULDRON && waterLevel >= 3
+            val hasAnyWater = cauldronType == Material.WATER_CAULDRON && waterLevel >= 1
+
+            if (isSneaking) {
+                return when {
+                    heldMaterial == Material.WATER_BUCKET && canFillWater ->
+                        UnusedCauldronAction.FILL_CAULDRON_FROM_BUCKET
+
+                    heldMaterial == Material.WATER_BUCKET && isFullWater ->
+                        UnusedCauldronAction.PREVENT_SPILL_FULL
+
+                    else -> UnusedCauldronAction.ALLOW_VANILLA
+                }
+            }
+
+            return when {
+                heldMaterial == Material.WATER_BUCKET && canFillWater ->
+                    UnusedCauldronAction.ALLOW_VANILLA
+
+                heldMaterial == Material.BUCKET && isFullWater ->
+                    UnusedCauldronAction.ALLOW_VANILLA
+
+                heldMaterial == Material.GLASS_BOTTLE && hasAnyWater ->
+                    UnusedCauldronAction.ALLOW_VANILLA
+
+                else -> UnusedCauldronAction.OPEN_GUI
+            }
+        }
     }
 }
