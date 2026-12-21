@@ -139,7 +139,7 @@ class ProfileGui(private val plugin: Plugin, private val service: WorldCoreServi
                         WorldCoreService.formatRemainingDuration((nextAt - now).coerceAtLeast(0L))
                     } ?: "計算中"
                 Component.text(
-                    "入金待ち: ${profile.pendingDeliveriesCount} 件 (+${profile.pendingPointsTotal} pt / 次回: $remaining)",
+                    "入金待ち: ${profile.pendingDeliveriesCount} 件 (+${profile.pendingPointsTotal} G / 次回: $remaining)",
                     NamedTextColor.GREEN,
                 )
             } else {
@@ -152,7 +152,7 @@ class ProfileGui(private val plugin: Plugin, private val service: WorldCoreServi
         headMeta.displayName(noItalic(Component.text("${player.name} の王国プロフィール", NamedTextColor.GOLD)))
         headMeta.lore(
             listOf(
-                noItalic(Component.text("所持ポイント: ${profile.points} pt", NamedTextColor.YELLOW)),
+                noItalic(Component.text("所持ゴールド: ${profile.points} G", NamedTextColor.YELLOW)),
                 noItalic(Component.text("累計納品数: ${profile.totalDeliveredItems} 個", NamedTextColor.AQUA)),
                 noItalic(pendingLine),
                 noItalic(
@@ -337,13 +337,13 @@ class ProfileGui(private val plugin: Plugin, private val service: WorldCoreServi
                 val meta = item.itemMeta
                 meta.displayName(noItalic(Component.translatable(material.translationKey(), NamedTextColor.WHITE)))
 
-                val lore = mutableListOf(noItalic(Component.text("納品報酬: +$unitPoints pt / 1個", NamedTextColor.GOLD)))
+                val lore = mutableListOf(noItalic(Component.text("納品報酬: +$unitPoints G / 1個", NamedTextColor.GOLD)))
                 val maxStack = material.maxStackSize
                 if (maxStack > 1) {
                     lore.add(
                         noItalic(
                             Component.text(
-                                "1スタック(${maxStack}個): +${unitPoints * maxStack.toLong()} pt",
+                                "1スタック(${maxStack}個): +${unitPoints * maxStack.toLong()} G",
                                 NamedTextColor.YELLOW,
                             ),
                         ),
@@ -371,7 +371,7 @@ class ProfileGui(private val plugin: Plugin, private val service: WorldCoreServi
                 lore =
                 listOf(
                     Component.text("報酬反映まで: $minDuration 〜 $maxDuration", NamedTextColor.YELLOW),
-                    Component.text("死亡時蘇生代: 所持ポイントの $feePercent%", NamedTextColor.RED),
+                    Component.text("死亡時蘇生代: 所持ゴールドの $feePercent%", NamedTextColor.RED),
                     Component.text("追加チェスト作成: /deliv（チェスト+コンパス）", NamedTextColor.AQUA),
                     Component.text("※カスタム魚などの特殊アイテムも納品できます。", NamedTextColor.GRAY),
                 ),

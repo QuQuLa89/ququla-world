@@ -68,7 +68,7 @@ class MeatCommand(private val service: WorldMeatService, private val collectionG
             } else {
                 player.sendMessage(
                     Component.text(
-                        "・${meat.displayName} (未作成 / 基礎 ${meat.basePoints} pt)",
+                        "・${meat.displayName} (未作成 / 基礎 ${meat.basePoints} G)",
                         NamedTextColor.GRAY,
                     ),
                 )

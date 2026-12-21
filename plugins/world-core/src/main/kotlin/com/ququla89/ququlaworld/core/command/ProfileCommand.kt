@@ -48,7 +48,7 @@ class ProfileCommand(private val service: WorldCoreService, private val profileG
         val settled = service.settleDueDeliveries(player.uniqueId) ?: return
         player.sendMessage(
             Component.text(
-                "王国からの納品報酬が反映されました！（+${settled.totalPoints} pt / 現在: ${settled.newBalance} pt）",
+                "王国からの納品報酬が反映されました！（+${settled.totalPoints} G / 現在: ${settled.newBalance} G）",
                 NamedTextColor.GOLD,
             ),
         )
@@ -60,7 +60,7 @@ class ProfileCommand(private val service: WorldCoreService, private val profileG
         val now = service.currentEpochSeconds()
 
         player.sendMessage(Component.text("=== ${player.name} の王国プロフィール ===", NamedTextColor.GOLD))
-        player.sendMessage(Component.text("所持ポイント: ${profile.points} pt", NamedTextColor.YELLOW))
+        player.sendMessage(Component.text("所持ゴールド: ${profile.points} G", NamedTextColor.YELLOW))
         player.sendMessage(Component.text("累計納品数: ${profile.totalDeliveredItems} 個", NamedTextColor.AQUA))
 
         if (profile.pendingDeliveriesCount > 0) {
@@ -73,7 +73,7 @@ class ProfileCommand(private val service: WorldCoreService, private val profileG
                 }
             player.sendMessage(
                 Component.text(
-                    "入金待ち納品: ${profile.pendingDeliveriesCount} 件（予定合計: +${profile.pendingPointsTotal} pt / 次回まで: $remainingText）",
+                    "入金待ち納品: ${profile.pendingDeliveriesCount} 件（予定合計: +${profile.pendingPointsTotal} G / 次回まで: $remainingText）",
                     NamedTextColor.GREEN,
                 ),
             )

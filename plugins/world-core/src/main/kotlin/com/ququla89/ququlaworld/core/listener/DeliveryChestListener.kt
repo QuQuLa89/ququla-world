@@ -186,7 +186,7 @@ class DeliveryChestListener(
         player.sendMessage(
             Component.text(
                 "王国へ ${submission.totalItems} 個のアイテムを納品しました！" +
-                    "（予定報酬: +${submission.totalPoints} pt / 反映まで: 約 $durationText）",
+                    "（予定報酬: +${submission.totalPoints} G / 反映まで: 約 $durationText）",
                 NamedTextColor.GREEN,
             ),
         )

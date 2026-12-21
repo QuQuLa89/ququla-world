@@ -50,7 +50,7 @@ class CarrierCommand(private val service: WorldCarrierService, private val colle
 
         player.sendMessage(
             Component.text(
-                "=== MOB納品コレクション ($deliveredCatalog/$catalogCount 種 / 累計 ${summary.totalDeliveredMobs} 体 / ${summary.totalEarnedPoints} pt) ===",
+                "=== MOB納品コレクション ($deliveredCatalog/$catalogCount 種 / 累計 ${summary.totalDeliveredMobs} 体 / ${summary.totalEarnedPoints} G) ===",
                 NamedTextColor.GOLD,
             ),
         )
@@ -59,14 +59,14 @@ class CarrierCommand(private val service: WorldCarrierService, private val colle
             if (record != null) {
                 player.sendMessage(
                     Component.text(
-                        "・${entry.displayName}: ${record.deliveredCount} 体 (累計 ${record.totalPoints} pt / 1体 ${entry.deliveryPoints} pt)",
+                        "・${entry.displayName}: ${record.deliveredCount} 体 (累計 ${record.totalPoints} G / 1体 ${entry.deliveryPoints} G)",
                         NamedTextColor.GREEN,
                     ),
                 )
             } else {
                 player.sendMessage(
                     Component.text(
-                        "・${entry.displayName} (未納品 / ${entry.deliveryPoints} pt)",
+                        "・${entry.displayName} (未納品 / ${entry.deliveryPoints} G)",
                         NamedTextColor.GRAY,
                     ),
                 )

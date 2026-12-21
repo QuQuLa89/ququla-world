@@ -179,7 +179,7 @@ class FishCollectionGui(
                                 ),
                             ),
                             anomalyLine,
-                            noItalic(Component.text("基礎納品ポイント: ${species.basePoints} pt", NamedTextColor.GOLD)),
+                            noItalic(Component.text("基礎納品価値: ${species.basePoints} G", NamedTextColor.GOLD)),
                             noItalic(Component.text("生息域: $biomeHint", NamedTextColor.GRAY)),
                         ),
                     )

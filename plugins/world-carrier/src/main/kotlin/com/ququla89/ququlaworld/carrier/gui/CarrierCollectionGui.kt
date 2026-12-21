@@ -127,8 +127,8 @@ class CarrierCollectionGui(
                     meta.displayName(noItalic(Component.text(entry.displayName, NamedTextColor.GREEN)))
                     val lore = mutableListOf<Component>()
                     lore.add(noItalic(Component.text("納品済み: ${record.deliveredCount} 体", NamedTextColor.GREEN)))
-                    lore.add(noItalic(Component.text("累計獲得ポイント: ${record.totalPoints} pt", NamedTextColor.GOLD)))
-                    lore.add(noItalic(Component.text("1体あたり納品価値: ${entry.deliveryPoints} pt", NamedTextColor.YELLOW)))
+                    lore.add(noItalic(Component.text("累計獲得ゴールド: ${record.totalPoints} G", NamedTextColor.GOLD)))
+                    lore.add(noItalic(Component.text("1体あたり納品価値: ${entry.deliveryPoints} G", NamedTextColor.YELLOW)))
                     if (!entry.isCatalogMob) {
                         lore.add(noItalic(Component.text("※カタログ外MOB", NamedTextColor.DARK_GRAY)))
                     }
@@ -145,7 +145,7 @@ class CarrierCollectionGui(
                             name = Component.text("${entry.displayName}（未納品）", NamedTextColor.GRAY),
                             lore =
                             listOf(
-                                Component.text("納品価値: ${entry.deliveryPoints} pt", NamedTextColor.DARK_GRAY),
+                                Component.text("納品価値: ${entry.deliveryPoints} G", NamedTextColor.DARK_GRAY),
                                 Component.text("まだ王国へ納品したことがありません。", NamedTextColor.GRAY),
                                 Component.empty(),
                                 Component.text("素手 + Shift + 右クリックで捕獲し", NamedTextColor.GRAY),
@@ -174,7 +174,7 @@ class CarrierCollectionGui(
             infoLore.add(Component.text("カタログ外納品: $extraSpeciesCount 種", NamedTextColor.AQUA))
         }
         infoLore.add(Component.text("累計納品数: ${summary.totalDeliveredMobs} 体", NamedTextColor.GREEN))
-        infoLore.add(Component.text("累計獲得ポイント: ${summary.totalEarnedPoints} pt", NamedTextColor.GOLD))
+        infoLore.add(Component.text("累計獲得ゴールド: ${summary.totalEarnedPoints} G", NamedTextColor.GOLD))
 
         applyNavigationBar(
             inventory = inventory,

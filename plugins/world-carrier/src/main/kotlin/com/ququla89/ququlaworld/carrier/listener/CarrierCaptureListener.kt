@@ -119,7 +119,7 @@ class CarrierCaptureListener(private val service: WorldCarrierService, private v
         player.playSound(player.location, Sound.ENTITY_ITEM_PICKUP, 0.9f, 1.1f)
         player.sendMessage(
             Component.text(
-                "${mobDisplayName}をヘッドブロックに収めました！（王国納品価値: $deliveryPoints pt）",
+                "${mobDisplayName}をヘッドブロックに収めました！（王国納品価値: $deliveryPoints G）",
                 NamedTextColor.GREEN,
             ),
         )

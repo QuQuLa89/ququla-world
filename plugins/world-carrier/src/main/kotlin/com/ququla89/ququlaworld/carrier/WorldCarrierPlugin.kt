@@ -72,7 +72,7 @@ class WorldCarrierPlugin : JavaPlugin() {
                             NamedTextColor.YELLOW,
                         ),
                         Component.text("累計納品数: ${summary.totalDeliveredMobs} 体", NamedTextColor.GREEN),
-                        Component.text("累計獲得ポイント: ${summary.totalEarnedPoints} pt", NamedTextColor.GOLD),
+                        Component.text("累計獲得ゴールド: ${summary.totalEarnedPoints} G", NamedTextColor.GOLD),
                         Component.empty(),
                         Component.text("▶ 左クリック: コレクションを開く", NamedTextColor.YELLOW),
                     )

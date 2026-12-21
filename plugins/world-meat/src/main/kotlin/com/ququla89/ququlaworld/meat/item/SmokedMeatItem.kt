@@ -55,7 +55,7 @@ class SmokedMeatItem(plugin: Plugin) {
         }
         lore.add(noItalic(Component.text("使用木材: ${outcome.woodSummary}", NamedTextColor.YELLOW)))
         lore.add(noItalic(Component.text("火種: ${outcome.campfireKind.displayName}", NamedTextColor.AQUA)))
-        lore.add(noItalic(Component.text("王国納品価値: $unitPoints pt / 個", NamedTextColor.GOLD)))
+        lore.add(noItalic(Component.text("王国納品価値: $unitPoints G / 個", NamedTextColor.GOLD)))
         lore.add(Component.empty())
         lore.add(noItalic(Component.text("コレクション・王国納品用のため消費できません。", NamedTextColor.GRAY)))
         meta.lore(lore)

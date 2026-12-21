@@ -81,7 +81,7 @@ class WorldCorePlugin : JavaPlugin() {
                         val settled = coreService.settleDueDeliveries(player.uniqueId) ?: continue
                         player.sendMessage(
                             Component.text(
-                                "王国からの納品報酬が反映されました！（+${settled.totalPoints} pt / 現在: ${settled.newBalance} pt）",
+                                "王国からの納品報酬が反映されました！（+${settled.totalPoints} G / 現在: ${settled.newBalance} G）",
                                 NamedTextColor.GOLD,
                             ),
                         )

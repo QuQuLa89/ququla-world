@@ -146,13 +146,13 @@ class MeatCollectionGui(
                             ),
                         )
                     }
-                    lore.add(noItalic(Component.text("基礎納品ポイント: ${meat.basePoints} pt", NamedTextColor.GOLD)))
+                    lore.add(noItalic(Component.text("基礎納品価値: ${meat.basePoints} G", NamedTextColor.GOLD)))
                     meta.lore(lore)
                     item.itemMeta = meta
                     inventory.setItem(index, item)
                 } else {
                     val lore = mutableListOf<Component>()
-                    lore.add(Component.text("基礎納品ポイント: ${meat.basePoints} pt", NamedTextColor.DARK_GRAY))
+                    lore.add(Component.text("基礎納品価値: ${meat.basePoints} G", NamedTextColor.DARK_GRAY))
                     if (record != null && record.deliveredCount > 0L) {
                         lore.add(Component.text("納品済み: ${record.deliveredCount} 個（未作成）", NamedTextColor.AQUA))
                     } else {
