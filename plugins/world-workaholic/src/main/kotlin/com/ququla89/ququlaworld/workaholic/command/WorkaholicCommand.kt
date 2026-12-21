@@ -27,23 +27,29 @@ class WorkaholicCommand(private val service: WorldWorkaholicService, private val
 
         when (args[0].lowercase()) {
             "text" -> {
+                var kingdomOnly = false
                 val tier =
                     if (args.size >= 2) {
-                        WorkaholicTier.fromConfigKey(args[1]).also {
-                            if (it == null) {
-                                player.sendMessage(
-                                    Component.text(
-                                        "不明な難度です。common / uncommon / rare / epic / mythic から指定してください。",
-                                        NamedTextColor.RED,
-                                    ),
-                                )
-                                return
+                        if (args[1].equals("kingdom", ignoreCase = true)) {
+                            kingdomOnly = true
+                            null
+                        } else {
+                            WorkaholicTier.fromConfigKey(args[1]).also {
+                                if (it == null) {
+                                    player.sendMessage(
+                                        Component.text(
+                                            "不明な分類です。kingdom / common / uncommon / rare / epic / mythic から指定してください。",
+                                            NamedTextColor.RED,
+                                        ),
+                                    )
+                                    return
+                                }
                             }
                         }
                     } else {
                         null
                     }
-                sendTextSummary(player, tier)
+                sendTextSummary(player, tier, kingdomOnly)
             }
 
             "check" -> sendHandItemCheck(player)
@@ -51,7 +57,7 @@ class WorkaholicCommand(private val service: WorldWorkaholicService, private val
             else ->
                 player.sendMessage(
                     Component.text(
-                        "使い方: /workaholic [text [tier]|check] （短縮: /ww）",
+                        "使い方: /workaholic [text [kingdom|tier]|check] （短縮: /ww）",
                         NamedTextColor.YELLOW,
                     ),
                 )
@@ -66,27 +72,27 @@ class WorkaholicCommand(private val service: WorldWorkaholicService, private val
 
         args.size == 2 && args[0].equals("text", ignoreCase = true) -> {
             val prefix = args[1].lowercase()
-            WorkaholicTier.entries.map { it.configKey }.filter { it.startsWith(prefix) }
+            (listOf("kingdom") + WorkaholicTier.entries.map { it.configKey }).filter { it.startsWith(prefix) }
         }
 
         else -> emptyList()
     }
 
-    private fun sendTextSummary(player: Player, tierFilter: WorkaholicTier?) {
+    private fun sendTextSummary(player: Player, tierFilter: WorkaholicTier?, kingdomOnly: Boolean) {
         val catalog = service.getCatalogList()
         val records = service.getPlayerRecords(player.uniqueId)
         val summary = service.getPlayerSummary(player.uniqueId)
 
         val scope =
-            if (tierFilter != null) {
-                catalog.filter { it.tier == tierFilter }
-            } else {
-                catalog.filter { (records[it.material.name]?.deliveredCount ?: 0L) > 0L }
+            when {
+                kingdomOnly -> catalog.filter { service.isWorldCoreVanillaMaterial(it.material) }
+                tierFilter != null -> catalog.filter { it.tier == tierFilter }
+                else -> catalog.filter { (records[it.material.name]?.deliveredCount ?: 0L) > 0L }
             }
 
         player.sendMessage(
             Component.text(
-                "=== 作業厨納品図鑑 (${summary.completedMaterials}/${catalog.size} 品目達成 / 累計 ${summary.totalDeliveredItems} 個 / ボーナス ${summary.totalBonusGold} G) ===",
+                "=== 王国納品図鑑 (${summary.completedMaterials}/${catalog.size} 品目達成 / 累計 ${summary.totalDeliveredItems} 個 / ボーナス ${summary.totalBonusGold} G) ===",
                 NamedTextColor.GOLD,
             ),
         )
@@ -94,10 +100,10 @@ class WorkaholicCommand(private val service: WorldWorkaholicService, private val
         if (scope.isEmpty()) {
             player.sendMessage(
                 Component.text(
-                    if (tierFilter != null) {
-                        "指定難度の対象アイテムはありません。"
-                    } else {
-                        "まだ納品記録がありません。王国納品用チェストへアイテムを入れてみましょう。"
+                    when {
+                        kingdomOnly -> "王国指定品がありません。"
+                        tierFilter != null -> "指定難度の対象品目はありません。"
+                        else -> "まだ納品記録がありません。王国納品用チェストへアイテムを入れてみましょう。"
                     },
                     NamedTextColor.GRAY,
                 ),
@@ -163,11 +169,12 @@ class WorkaholicCommand(private val service: WorldWorkaholicService, private val
                         NamedTextColor.YELLOW,
                     ),
                 )
+                val kingdomPrice = service.getWorldCoreVanillaUnitGold(entry.material)
                 val priceLine =
-                    if (service.isWorldCoreVanillaMaterial(entry.material)) {
-                        "単価: WorldCore 王国基本単価を適用（進捗にも加算）"
+                    if (kingdomPrice != null) {
+                        "納品単価: +$kingdomPrice G / 1個（王国指定品・開拓進捗にも加算）"
                     } else {
-                        "通常納品単価: ${entry.unitGold} G / 1個"
+                        "通常納品単価: +${entry.unitGold} G / 1個"
                     }
                 player.sendMessage(Component.text(priceLine, NamedTextColor.AQUA))
             }

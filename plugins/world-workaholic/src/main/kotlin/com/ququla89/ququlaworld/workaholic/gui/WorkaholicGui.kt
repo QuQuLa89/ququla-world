@@ -39,7 +39,14 @@ class WorkaholicGui(
 
         val player = event.whoClicked as? Player ?: return
         val records = service.getPlayerRecords(player.uniqueId)
-        val filtered = WorkaholicGuiState.filterAndSort(service.getCatalogList(), records, holder.viewState)
+        val filtered =
+            WorkaholicGuiState.filterAndSort(
+                catalog = service.getCatalogList(),
+                records = records,
+                state = holder.viewState,
+                kingdomDesignatedMaterials = service.getWorldCoreVanillaMaterials(),
+                unitGoldProvider = { service.getWorldCoreVanillaUnitGold(it.material) ?: it.unitGold },
+            )
         val action =
             WorkaholicGuiState.resolveClick(
                 state = holder.viewState,
@@ -102,7 +109,14 @@ class WorkaholicGui(
         val catalog = service.getCatalogList()
         val records = service.getPlayerRecords(player.uniqueId)
         val summary = service.getPlayerSummary(player.uniqueId)
-        val filtered = WorkaholicGuiState.filterAndSort(catalog, records, requestedState)
+        val filtered =
+            WorkaholicGuiState.filterAndSort(
+                catalog = catalog,
+                records = records,
+                state = requestedState,
+                kingdomDesignatedMaterials = service.getWorldCoreVanillaMaterials(),
+                unitGoldProvider = { service.getWorldCoreVanillaUnitGold(it.material) ?: it.unitGold },
+            )
         val totalPages = WorkaholicGuiState.totalPages(filtered.size)
         val page = WorkaholicGuiState.clampPage(requestedState.page, totalPages)
         val effectiveState = requestedState.copy(page = page)
@@ -112,7 +126,7 @@ class WorkaholicGui(
             Bukkit.createInventory(
                 holder,
                 WorkaholicGuiState.SIZE,
-                noItalic(Component.text("作業厨納品図鑑 (${page + 1}/$totalPages)", NamedTextColor.GOLD)),
+                noItalic(Component.text("王国納品図鑑 (${page + 1}/$totalPages)", NamedTextColor.GOLD)),
             )
         holder.bind(inventory)
 
@@ -121,10 +135,10 @@ class WorkaholicGui(
                 WorkaholicGuiState.EMPTY_SLOT,
                 createButton(
                     material = Material.PAPER,
-                    name = Component.text("該当するアイテムがありません", NamedTextColor.YELLOW),
+                    name = Component.text("該当する品目がありません", NamedTextColor.YELLOW),
                     lore =
                     listOf(
-                        Component.text("状態または難度フィルタを切り替えるか、", NamedTextColor.GRAY),
+                        Component.text("状態または分類フィルタを切り替えるか、", NamedTextColor.GRAY),
                         Component.text("王国納品用チェストへアイテムを納品してください。", NamedTextColor.GRAY),
                     ),
                 ),
@@ -174,12 +188,36 @@ class WorkaholicGui(
             ),
         )
 
+        val kingdomUnitGold = service.getWorldCoreVanillaUnitGold(entry.material)
+        val effectiveUnitGold = kingdomUnitGold ?: entry.unitGold
+        val maxStack = entry.material.maxStackSize
         val lore = mutableListOf<Component>()
         lore.add(noItalic(Component.text("難度: ${tierSettings.displayName}", tierColor)))
+        if (kingdomUnitGold != null) {
+            lore.add(noItalic(Component.text("分類: 王国指定品（高単価対象）", NamedTextColor.AQUA)))
+        }
         lore.add(
             noItalic(
                 Component.text(
-                    "進捗: $delivered / ${entry.targetCount} 個 ($percent%)",
+                    "納品単価: +$effectiveUnitGold G / 1個",
+                    if (kingdomUnitGold != null) NamedTextColor.GOLD else NamedTextColor.GRAY,
+                ),
+            ),
+        )
+        if (maxStack > 1) {
+            lore.add(
+                noItalic(
+                    Component.text(
+                        "1スタック(${maxStack}個): +${effectiveUnitGold * maxStack.toLong()} G",
+                        if (kingdomUnitGold != null) NamedTextColor.YELLOW else NamedTextColor.DARK_GRAY,
+                    ),
+                ),
+            )
+        }
+        lore.add(
+            noItalic(
+                Component.text(
+                    "開拓進捗: $delivered / ${entry.targetCount} 個 ($percent%)",
                     if (completed) NamedTextColor.GREEN else NamedTextColor.YELLOW,
                 ),
             ),
@@ -196,13 +234,8 @@ class WorkaholicGui(
                 ),
             ),
         )
-        if (service.isWorldCoreVanillaMaterial(entry.material)) {
-            lore.add(noItalic(Component.text("王国基本単価で納品（作業厨進捗にも加算）", NamedTextColor.AQUA)))
-        } else {
-            lore.add(noItalic(Component.text("通常納品単価: ${entry.unitGold} G / 1個", NamedTextColor.GRAY)))
-        }
         lore.add(Component.empty())
-        lore.add(noItalic(Component.text("王国納品用チェストに入れて閉じると加算されます。", NamedTextColor.GRAY)))
+        lore.add(noItalic(Component.text("王国納品用チェストに入れて閉じると納品・加算されます。", NamedTextColor.GRAY)))
         lore.add(noItalic(Component.text("※名付き・エンチャント・破損・中身入りは対象外", NamedTextColor.DARK_GRAY)))
         meta.lore(lore)
         item.itemMeta = meta
@@ -247,13 +280,13 @@ class WorkaholicGui(
             WorkaholicGuiState.SLOT_TIER_FILTER,
             createButton(
                 material = Material.EMERALD,
-                name = Component.text("難度フィルタ: ${state.tierFilter.displayName}", NamedTextColor.GREEN),
+                name = Component.text("分類フィルタ: ${state.tierFilter.displayName}", NamedTextColor.GREEN),
                 lore =
                 listOf(
-                    Component.text("入手難度ごとに対象を絞り込みます。", NamedTextColor.GRAY),
+                    Component.text("王国指定品や入手難度ごとに対象を絞り込みます。", NamedTextColor.GRAY),
                     Component.empty(),
-                    Component.text("▶ 左クリック: 次の難度へ", NamedTextColor.YELLOW),
-                    Component.text("▶ 右クリック: 前の難度へ", NamedTextColor.YELLOW),
+                    Component.text("▶ 左クリック: 次の分類へ", NamedTextColor.YELLOW),
+                    Component.text("▶ 右クリック: 前の分類へ", NamedTextColor.YELLOW),
                 ),
             ),
         )
@@ -326,20 +359,32 @@ class WorkaholicGui(
             } else {
                 ((completedCount.toDouble() / catalogSize.toDouble()) * 100.0).roundToInt()
             }
+        val infoLore =
+            mutableListOf(
+                Component.text("全品目納品を命じられた開拓者の記録です。", NamedTextColor.GRAY),
+                Component.text("達成品目: $completedCount / $catalogSize ($percent%)", NamedTextColor.YELLOW),
+                Component.text("累計納品数: $totalDelivered 個", NamedTextColor.AQUA),
+                Component.text("累計達成ボーナス: $totalBonusGold G", NamedTextColor.GOLD),
+                Component.empty(),
+            )
+        val rules = worldCoreApi.getDeliveryRuleSummary()
+        if (rules != null) {
+            val minDuration = formatDuration(rules.minDelaySeconds)
+            val maxDuration = formatDuration(rules.maxDelaySeconds)
+            val feePercent = (rules.reviveFeeRate * 100.0).roundToInt()
+            infoLore.add(Component.text("報酬反映まで: $minDuration 〜 $maxDuration", NamedTextColor.YELLOW))
+            infoLore.add(Component.text("死亡時蘇生代: 所持ゴールドの $feePercent%", NamedTextColor.RED))
+            infoLore.add(Component.text("納品チェスト作成: /deliv（チェスト+コンパス）", NamedTextColor.AQUA))
+        }
+        infoLore.add(Component.text("※/ww check で手持ち品の納品判定ができます。", NamedTextColor.DARK_GRAY))
+        infoLore.add(Component.text("※釣果・MOB・燻製肉・造酒などの特産品も納品可能です。", NamedTextColor.DARK_GRAY))
+
         inventory.setItem(
             WorkaholicGuiState.SLOT_INFO,
             createButton(
                 material = Material.BOOK,
-                name = Component.text("作業厨統計", NamedTextColor.GOLD),
-                lore =
-                listOf(
-                    Component.text("達成品目: $completedCount / $catalogSize ($percent%)", NamedTextColor.YELLOW),
-                    Component.text("累計納品数: $totalDelivered 個", NamedTextColor.AQUA),
-                    Component.text("累計達成ボーナス: $totalBonusGold G", NamedTextColor.GOLD),
-                    Component.empty(),
-                    Component.text("※報酬は目標達成ボーナスが主役です。", NamedTextColor.GRAY),
-                    Component.text("※/ww check で手持ち品を判定できます。", NamedTextColor.DARK_GRAY),
-                ),
+                name = Component.text("パイオニア記録・納品ルール", NamedTextColor.GOLD),
+                lore = infoLore,
             ),
         )
     }
@@ -379,6 +424,21 @@ class WorkaholicGui(
             WorkaholicTier.RARE -> NamedTextColor.AQUA
             WorkaholicTier.EPIC -> NamedTextColor.LIGHT_PURPLE
             WorkaholicTier.MYTHIC -> NamedTextColor.GOLD
+        }
+
+        fun formatDuration(remainingSeconds: Long): String {
+            val clamped = remainingSeconds.coerceAtLeast(0L)
+            if (clamped == 0L) return "まもなく"
+            val days = clamped / 86_400L
+            val hours = (clamped % 86_400L) / 3_600L
+            val minutes = (clamped % 3_600L) / 60L
+            val seconds = clamped % 60L
+            return when {
+                days > 0L -> "${days}日${hours}時間${minutes}分"
+                hours > 0L -> "${hours}時間${minutes}分"
+                minutes > 0L -> "${minutes}分${seconds}秒"
+                else -> "${seconds}秒"
+            }
         }
     }
 }

@@ -64,6 +64,33 @@ class WorkaholicGuiStateTest {
             listOf(Material.COBBLESTONE, Material.DIAMOND, Material.WHITE_WOOL),
             nameSorted.map { it.material },
         )
+
+        val kingdomOnly =
+            WorkaholicGuiState.filterAndSort(
+                catalog = sampleCatalog,
+                records = sampleRecords,
+                state = WorkaholicGuiViewState(tierFilter = TierFilter.KINGDOM_DESIGNATED),
+                kingdomDesignatedMaterials = setOf(Material.COBBLESTONE, Material.DIAMOND),
+            )
+        assertEquals(listOf(Material.DIAMOND, Material.COBBLESTONE), kingdomOnly.map { it.material })
+
+        val priceSorted =
+            WorkaholicGuiState.filterAndSort(
+                catalog = sampleCatalog,
+                records = sampleRecords,
+                state = WorkaholicGuiViewState(sortMode = SortMode.PRICE),
+                unitGoldProvider = { entry ->
+                    when (entry.material) {
+                        Material.DIAMOND -> 50L
+                        Material.COBBLESTONE -> 10L
+                        else -> entry.unitGold
+                    }
+                },
+            )
+        assertEquals(
+            listOf(Material.DIAMOND, Material.COBBLESTONE, Material.WHITE_WOOL),
+            priceSorted.map { it.material },
+        )
     }
 
     @Test
@@ -101,6 +128,8 @@ class WorkaholicGuiStateTest {
             )
         assertEquals(0, statusNext.state.page)
         assertEquals(StatusFilter.STARTED_OR_DONE, statusNext.state.statusFilter)
+
+        assertEquals(TierFilter.KINGDOM_DESIGNATED, TierFilter.ALL.next())
 
         val tierPrev =
             assertIs<WorkaholicGuiAction.Refresh>(

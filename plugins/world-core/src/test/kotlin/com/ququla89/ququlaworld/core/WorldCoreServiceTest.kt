@@ -1,5 +1,6 @@
 package com.ququla89.ququlaworld.core
 
+import com.ququla89.ququlaworld.core.api.DeliverablesGuiProvider
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
 import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
 import com.ququla89.ququlaworld.core.api.DeliveryObserver
@@ -442,6 +443,45 @@ class WorldCoreServiceTest {
             service.unregisterDeliveryObserver("test:recording")
             service.notifyVanillaDelivered(playerId, Material.DIAMOND, 1, 50L, Logger.getAnonymousLogger())
             assertEquals(listOf("WHEAT:12:24"), observed)
+        }
+    }
+
+    @Test
+    fun `deliverables gui provider prices and rules expose values and guard unregister by id`() {
+        WorldCoreDatabase(tempDir.resolve("svc-deliverables-provider.db").toFile()).use { db ->
+            val service =
+                WorldCoreService(
+                    db,
+                    testConfig(minDelaySeconds = 1_200L, maxDelaySeconds = 4_800L, reviveFeeRate = 0.15),
+                )
+
+            assertEquals(
+                mapOf(Material.COBBLESTONE to 1L, Material.WHEAT to 2L, Material.DIAMOND to 50L),
+                service.getVanillaDeliveryPrices(),
+            )
+            val rules = service.getDeliveryRuleSummary()
+            assertEquals(1_200L, rules.minDelaySeconds)
+            assertEquals(4_800L, rules.maxDelaySeconds)
+            assertEquals(0.15, rules.reviveFeeRate)
+            assertNull(service.getDeliverablesGuiProvider())
+
+            val provider =
+                DeliverablesGuiProvider(
+                    id = "workaholic:deliverables",
+                    buttonTitleProvider = { Component.text("王国納品図鑑") },
+                    buttonLoreProvider = { emptyList() },
+                    onOpen = {},
+                )
+            service.registerDeliverablesGuiProvider(provider)
+            assertEquals("workaholic:deliverables", service.getDeliverablesGuiProvider()?.id)
+
+            // Unregistering a different id must not clear the active provider
+            service.unregisterDeliverablesGuiProvider("other:provider")
+            assertEquals("workaholic:deliverables", service.getDeliverablesGuiProvider()?.id)
+
+            // Unregistering the matching id clears it
+            service.unregisterDeliverablesGuiProvider("workaholic:deliverables")
+            assertNull(service.getDeliverablesGuiProvider())
         }
     }
 }

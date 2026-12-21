@@ -1,6 +1,6 @@
 package com.ququla89.ququlaworld.workaholic
 
-import com.ququla89.ququlaworld.core.api.ProfileShortcut
+import com.ququla89.ququlaworld.core.api.DeliverablesGuiProvider
 import com.ququla89.ququlaworld.core.api.WorldCoreApi
 import com.ququla89.ququlaworld.workaholic.command.WorkaholicCommand
 import com.ququla89.ququlaworld.workaholic.config.WorkaholicConfig
@@ -12,7 +12,6 @@ import com.ququla89.ququlaworld.workaholic.storage.WorkaholicDatabase
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
-import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
@@ -43,7 +42,7 @@ class WorldWorkaholicPlugin : JavaPlugin() {
             WorldWorkaholicService(
                 database = db,
                 config = parsedConfig,
-                worldCoreVanillaMaterials = coreApi.getVanillaDeliveryMaterials(),
+                worldCoreVanillaPrices = coreApi.getVanillaDeliveryPrices(),
                 addGold = { playerId, amount, reason ->
                     coreApi.addPoints(playerId, amount, reason)
                 },
@@ -56,8 +55,8 @@ class WorldWorkaholicPlugin : JavaPlugin() {
                     player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f)
                     player.sendMessage(
                         Component.text(
-                            "作業厨達成！ [${event.entry.material.name}] ($tierName) " +
-                                "${event.entry.targetCount} 個納品達成！（達成ボーナス: +${event.bonusGold} G）",
+                            "開拓任務達成！ [${event.entry.material.name}] ($tierName) " +
+                                "${event.entry.targetCount} 個の納品を達成しました！（達成ボーナス: +${event.bonusGold} G）",
                             NamedTextColor.GOLD,
                         ),
                     )
@@ -73,12 +72,18 @@ class WorldWorkaholicPlugin : JavaPlugin() {
         }
         coreApi.registerAppraiser(appraiser)
         coreApi.registerDeliveryObserver(observer)
-        coreApi.registerProfileShortcut(
-            ProfileShortcut(
-                id = WorldWorkaholicService.SHORTCUT_ID,
-                icon = Material.HOPPER,
-                title = Component.text("作業厨納品図鑑", NamedTextColor.GOLD),
-                loreProvider = { playerId ->
+        coreApi.registerDeliverablesGuiProvider(
+            DeliverablesGuiProvider(
+                id = WorldWorkaholicService.DELIVERABLES_PROVIDER_ID,
+                buttonTitleProvider = { playerId ->
+                    val summary = workaholicService.getPlayerSummary(playerId)
+                    val catalogSize = parsedConfig.sortedCatalog.size
+                    Component.text(
+                        "王国納品図鑑 (${summary.completedMaterials}/$catalogSize)",
+                        NamedTextColor.GREEN,
+                    )
+                },
+                buttonLoreProvider = { playerId ->
                     val summary = workaholicService.getPlayerSummary(playerId)
                     val catalogSize = parsedConfig.sortedCatalog.size
                     val percent =
@@ -87,25 +92,41 @@ class WorldWorkaholicPlugin : JavaPlugin() {
                         } else {
                             ((summary.completedMaterials.toDouble() / catalogSize.toDouble()) * 100.0).roundToInt()
                         }
-                    listOf(
-                        Component.text(
-                            "達成品目: ${summary.completedMaterials} / $catalogSize ($percent%)",
-                            NamedTextColor.YELLOW,
-                        ),
-                        Component.text("累計納品数: ${summary.totalDeliveredItems} 個", NamedTextColor.AQUA),
-                        Component.text("累計達成ボーナス: ${summary.totalBonusGold} G", NamedTextColor.GOLD),
-                        Component.empty(),
-                        Component.text("▶ 左クリック: 図鑑を開く", NamedTextColor.YELLOW),
-                    )
+                    val lore =
+                        mutableListOf(
+                            Component.text("全品目の納品を命じられたパイオニアの図鑑です。", NamedTextColor.GRAY),
+                            Component.text(
+                                "達成品目: ${summary.completedMaterials} / $catalogSize ($percent%)",
+                                NamedTextColor.YELLOW,
+                            ),
+                            Component.text(
+                                "累計納品数: ${summary.totalDeliveredItems} 個 / ボーナス: ${summary.totalBonusGold} G",
+                                NamedTextColor.AQUA,
+                            ),
+                        )
+                    val rules = coreApi.getDeliveryRuleSummary()
+                    if (rules != null) {
+                        val minDuration = WorkaholicGui.formatDuration(rules.minDelaySeconds)
+                        val maxDuration = WorkaholicGui.formatDuration(rules.maxDelaySeconds)
+                        lore.add(
+                            Component.text(
+                                "チェスト閉鎖後、約 $minDuration 〜 $maxDuration で報酬が反映されます。",
+                                NamedTextColor.GRAY,
+                            ),
+                        )
+                    }
+                    lore.add(Component.empty())
+                    lore.add(Component.text("▶ 左クリック: 王国納品図鑑を開く", NamedTextColor.YELLOW))
+                    lore
                 },
-                onClick = { player -> gui.open(player) },
+                onOpen = { player -> gui.open(player) },
             ),
         )
 
         lifecycleManager.registerEventHandler(LifecycleEvents.COMMANDS) { event ->
             event.registrar().register(
                 "workaholic",
-                "作業厨納品図鑑 GUI またはテキスト一覧・手持ちアイテム判定を実行します。",
+                "王国納品図鑑 GUI（パイオニア開拓記録）またはテキスト一覧・手持ちアイテム判定を実行します。",
                 listOf("ww"),
                 WorkaholicCommand(workaholicService, gui),
             )
@@ -119,7 +140,7 @@ class WorldWorkaholicPlugin : JavaPlugin() {
     override fun onDisable() {
         worldCoreApi?.unregisterAppraiser(WorldWorkaholicService.APPRAISER_ID)
         worldCoreApi?.unregisterDeliveryObserver(WorldWorkaholicService.OBSERVER_ID)
-        worldCoreApi?.unregisterProfileShortcut(WorldWorkaholicService.SHORTCUT_ID)
+        worldCoreApi?.unregisterDeliverablesGuiProvider(WorldWorkaholicService.DELIVERABLES_PROVIDER_ID)
         worldCoreApi = null
         database?.close()
         database = null

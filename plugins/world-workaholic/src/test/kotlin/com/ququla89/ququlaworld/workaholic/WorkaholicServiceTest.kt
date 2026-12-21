@@ -35,7 +35,12 @@ class WorkaholicServiceTest {
                 WorldWorkaholicService(
                     database = db,
                     config = config,
-                    worldCoreVanillaMaterials = setOf(Material.COBBLESTONE, Material.WHEAT, Material.DIAMOND),
+                    worldCoreVanillaPrices =
+                    mapOf(
+                        Material.COBBLESTONE to 1L,
+                        Material.WHEAT to 2L,
+                        Material.DIAMOND to 50L,
+                    ),
                     clock = Clock.fixed(Instant.ofEpochSecond(1_000L), ZoneOffset.UTC),
                     addGold = { _, amount, _ -> bonusTotal += amount },
                     unlockAchievement = { _, id -> unlocked.add(id) },
@@ -43,7 +48,9 @@ class WorkaholicServiceTest {
                 )
 
             assertTrue(service.isWorldCoreVanillaMaterial(Material.DIAMOND))
+            assertEquals(50L, service.getWorldCoreVanillaUnitGold(Material.DIAMOND))
             assertFalse(service.isWorldCoreVanillaMaterial(Material.WHITE_WOOL))
+            assertEquals(null, service.getWorldCoreVanillaUnitGold(Material.WHITE_WOOL))
 
             // Complete 1 MYTHIC item (target 1, bonus 5000) via observer/recordDelivery
             val observer = WorldWorkaholicDeliveryObserver(service)

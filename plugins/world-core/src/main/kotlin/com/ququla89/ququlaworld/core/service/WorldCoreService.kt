@@ -1,9 +1,11 @@
 package com.ququla89.ququlaworld.core.service
 
 import com.ququla89.ququlaworld.core.api.AchievementDefinition
+import com.ququla89.ququlaworld.core.api.DeliverablesGuiProvider
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
 import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
 import com.ququla89.ququlaworld.core.api.DeliveryObserver
+import com.ququla89.ququlaworld.core.api.DeliveryRuleSummary
 import com.ququla89.ququlaworld.core.api.PlayerProfile
 import com.ququla89.ququlaworld.core.api.ProfileShortcut
 import com.ququla89.ququlaworld.core.api.WorldCoreApi
@@ -50,6 +52,8 @@ class WorldCoreService(
     private val deliveryObservers = CopyOnWriteArrayList<DeliveryObserver>()
     private val achievements = Collections.synchronizedMap(LinkedHashMap<String, AchievementDefinition>())
     private val profileShortcuts = Collections.synchronizedMap(LinkedHashMap<String, ProfileShortcut>())
+    private val deliverablesProviderLock = Any()
+    private var deliverablesGuiProvider: DeliverablesGuiProvider? = null
 
     @Volatile
     private var profileGuiOpener: (Player) -> Unit = {}
@@ -105,6 +109,32 @@ class WorldCoreService(
     }
 
     override fun getVanillaDeliveryMaterials(): Set<Material> = config.vanillaItemPoints.keys
+
+    override fun getVanillaDeliveryPrices(): Map<Material, Long> = config.vanillaItemPoints
+
+    override fun getDeliveryRuleSummary(): DeliveryRuleSummary = DeliveryRuleSummary(
+        minDelaySeconds = config.minDelaySeconds,
+        maxDelaySeconds = config.maxDelaySeconds,
+        reviveFeeRate = config.reviveFeeRate,
+    )
+
+    override fun registerDeliverablesGuiProvider(provider: DeliverablesGuiProvider) {
+        synchronized(deliverablesProviderLock) {
+            deliverablesGuiProvider = provider
+        }
+    }
+
+    override fun unregisterDeliverablesGuiProvider(id: String) {
+        synchronized(deliverablesProviderLock) {
+            if (deliverablesGuiProvider?.id == id) {
+                deliverablesGuiProvider = null
+            }
+        }
+    }
+
+    override fun getDeliverablesGuiProvider(): DeliverablesGuiProvider? = synchronized(deliverablesProviderLock) {
+        deliverablesGuiProvider
+    }
 
     override fun registerDeliveryObserver(observer: DeliveryObserver) {
         deliveryObservers.removeIf { it.id == observer.id }
