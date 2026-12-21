@@ -1,0 +1,237 @@
+brewing:
+  # 標準の熟成時間（秒）
+  duration-seconds: 120
+  # 熟成中に素材を追い足したとき、残り時間がこの秒数未満なら最低ここまで延長します（duration-seconds を超えません）
+  add-ingredient-extend-seconds: 15
+  # 1バッチに投入できる水入りビンの最大本数
+  max-bottles-per-batch: 9
+
+# 造酒素材（20種）。各パラメータは 0.0〜20.0 の範囲です。
+ingredients:
+  WHEAT:
+    name: "小麦"
+    abv: 11.0
+    body: 10.0
+    sweet: 3.0
+  POTATO:
+    name: "ジャガイモ"
+    abv: 15.0
+    body: 7.0
+    sweet: 2.0
+  SUGAR_CANE:
+    name: "サトウキビ"
+    abv: 13.0
+    body: 4.0
+    sweet: 11.0
+  NETHER_WART:
+    name: "ネザーウォート"
+    abv: 19.0
+    body: 12.0
+    sweet: 1.0
+  OAK_LEAVES:
+    name: "オークの葉"
+    abv: 6.0
+    body: 14.0
+    sweet: 3.0
+  SPRUCE_LEAVES:
+    name: "トウヒの葉"
+    abv: 8.0
+    body: 16.0
+    sweet: 2.0
+  BIRCH_LEAVES:
+    name: "シラカバの葉"
+    abv: 7.0
+    body: 10.0
+    sweet: 5.0
+  CHERRY_LEAVES:
+    name: "サクラの葉"
+    abv: 6.0
+    body: 9.0
+    sweet: 11.0
+  AZALEA_LEAVES:
+    name: "ツツジの葉"
+    abv: 5.0
+    body: 12.0
+    sweet: 8.0
+  DANDELION:
+    name: "タンポポ"
+    abv: 4.0
+    body: 7.0
+    sweet: 12.0
+  POPPY:
+    name: "ポピー"
+    abv: 9.0
+    body: 11.0
+    sweet: 5.0
+  CORNFLOWER:
+    name: "ヤグルマギク"
+    abv: 5.0
+    body: 8.0
+    sweet: 9.0
+  LILY_OF_THE_VALLEY:
+    name: "スズラン"
+    abv: 7.0
+    body: 6.0
+    sweet: 13.0
+  APPLE:
+    name: "リンゴ"
+    abv: 9.0
+    body: 7.0
+    sweet: 12.0
+  SWEET_BERRIES:
+    name: "スイートベリー"
+    abv: 10.0
+    body: 8.0
+    sweet: 14.0
+  GLOW_BERRIES:
+    name: "グロウベリー"
+    abv: 12.0
+    body: 9.0
+    sweet: 13.0
+  HONEYCOMB:
+    name: "ハニカム"
+    abv: 6.0
+    body: 13.0
+    sweet: 19.0
+  SUGAR:
+    name: "砂糖"
+    abv: 11.0
+    body: 2.0
+    sweet: 18.0
+  COCOA_BEANS:
+    name: "カカオ豆"
+    abv: 8.0
+    body: 19.0
+    sweet: 6.0
+  BROWN_MUSHROOM:
+    name: "茶色のキノコ"
+    abv: 12.0
+    body: 17.0
+    sweet: 2.0
+
+# 酒種レシピ（9種＋フォールバック1種）。base-points は基本納品ゴールド（G）です。
+# priority の高い順に条件判定し、最初に一致した酒種を採用します。
+recipes:
+  nether_whisky:
+    name: "灼熱ネザーウイスキー"
+    hint: "強烈な強さと重厚なコク、甘さを排した炎の一杯"
+    color: "#8B2500"
+    base-points: 32
+    priority: 90
+    min-abv: 15.0
+    min-body: 11.0
+    max-sweet: 4.0
+    ideal-abv: 18.0
+    ideal-body: 14.0
+    ideal-sweet: 2.0
+  vodka_spirit:
+    name: "極寒クリアスピリッツ"
+    hint: "強烈な強さながらすっきり軽快、甘みの少ない澄んだ酒"
+    color: "#D6EAF8"
+    base-points: 26
+    priority: 80
+    min-abv: 14.0
+    max-body: 9.0
+    max-sweet: 4.0
+    ideal-abv: 16.0
+    ideal-body: 6.0
+    ideal-sweet: 2.0
+  herbal_gin:
+    name: "野草のボタニカルジン"
+    hint: "しっかりした強さに葉や花のほどよい厚みと微かな甘み"
+    color: "#A8E6CF"
+    base-points: 24
+    priority: 70
+    min-abv: 11.5
+    min-body: 9.0
+    max-body: 15.0
+    min-sweet: 4.0
+    max-sweet: 8.5
+    ideal-abv: 13.0
+    ideal-body: 12.0
+    ideal-sweet: 6.0
+  honey_mead:
+    name: "黄金ハニーミード"
+    hint: "とろけるような濃厚甘口と芳醇な厚みのある蜜酒"
+    color: "#F2C94C"
+    base-points: 22
+    priority: 65
+    min-body: 10.5
+    min-sweet: 14.0
+    ideal-abv: 8.0
+    ideal-body: 13.0
+    ideal-sweet: 17.0
+  sakura_wine:
+    name: "桜花ロゼワイン"
+    hint: "軽やかな飲み口と華やかな甘みが調和した花の酒"
+    color: "#F2A7C0"
+    base-points: 22
+    priority: 60
+    min-abv: 5.0
+    max-abv: 9.5
+    min-body: 6.0
+    max-body: 12.0
+    min-sweet: 9.0
+    max-sweet: 13.5
+    ideal-abv: 7.5
+    ideal-body: 9.5
+    ideal-sweet: 11.5
+  dark_stout:
+    name: "深森ダークスタウト"
+    hint: "重厚で濃密なコクが主役、甘さ控えめの黒ビール"
+    color: "#3B2314"
+    base-points: 20
+    priority: 55
+    min-body: 14.0
+    max-sweet: 6.0
+    ideal-abv: 10.0
+    ideal-body: 17.0
+    ideal-sweet: 4.0
+  berry_cider:
+    name: "森の実ベリーシードル"
+    hint: "軽快な喉ごしに果実の甘酸っぱさが広がる一杯"
+    color: "#C0392B"
+    base-points: 18
+    priority: 50
+    min-abv: 8.0
+    max-abv: 13.5
+    max-body: 10.4
+    min-sweet: 11.0
+    ideal-abv: 10.5
+    ideal-body: 8.5
+    ideal-sweet: 14.5
+  amber_ale:
+    name: "琥珀の芳醇エール"
+    hint: "ほどよい強さと深いコク、ほのかな甘みのバランス酒"
+    color: "#C86419"
+    base-points: 18
+    priority: 45
+    min-abv: 7.0
+    max-abv: 11.4
+    min-body: 10.0
+    min-sweet: 4.0
+    max-sweet: 9.0
+    ideal-abv: 9.5
+    ideal-body: 12.5
+    ideal-sweet: 6.0
+  dry_lager:
+    name: "王都ドライラガー"
+    hint: "しっかりした強さとキレのある辛口の王道ビール"
+    color: "#E8B923"
+    base-points: 16
+    priority: 40
+    min-abv: 10.0
+    max-sweet: 4.0
+    ideal-abv: 12.0
+    ideal-body: 10.0
+    ideal-sweet: 2.0
+  house_brew:
+    name: "試作の雑酒"
+    hint: "どの名酒の条件にも当てはまらなかった実験的な一杯"
+    color: "#95A5A6"
+    base-points: 10
+    priority: 0
+    fallback: true
+    ideal-abv: 10.0
+    ideal-body: 10.0
+    ideal-sweet: 10.0
