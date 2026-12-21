@@ -1,0 +1,232 @@
+package com.ququla89.ququlaworld.workaholic.service
+
+import com.ququla89.ququlaworld.core.api.AchievementDefinition
+import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
+import com.ququla89.ququlaworld.workaholic.config.WorkaholicCatalogEntry
+import com.ququla89.ququlaworld.workaholic.config.WorkaholicConfig
+import com.ququla89.ququlaworld.workaholic.config.WorkaholicTier
+import com.ququla89.ququlaworld.workaholic.storage.WorkaholicDatabase
+import com.ququla89.ququlaworld.workaholic.storage.WorkaholicPlayerSummary
+import com.ququla89.ququlaworld.workaholic.storage.WorkaholicProgressRecord
+import org.bukkit.Material
+import org.bukkit.block.Container
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.BlockStateMeta
+import org.bukkit.inventory.meta.Damageable
+import java.time.Clock
+import java.util.UUID
+
+sealed interface EligibilityResult {
+    data class Eligible(val entry: WorkaholicCatalogEntry) : EligibilityResult
+
+    data class Ineligible(val reason: String) : EligibilityResult
+}
+
+data class ItemCompletionEvent(
+    val playerId: UUID,
+    val entry: WorkaholicCatalogEntry,
+    val newCount: Long,
+    val bonusGold: Long,
+)
+
+class WorldWorkaholicService(
+    private val database: WorkaholicDatabase,
+    private val config: WorkaholicConfig,
+    private val worldCoreVanillaMaterials: Set<Material> = emptySet(),
+    private val clock: Clock = Clock.systemUTC(),
+    private val addGold: (UUID, Long, String) -> Unit = { _, _, _ -> },
+    private val unlockAchievement: (UUID, String) -> Unit = { _, _ -> },
+    private val onItemCompleted: (ItemCompletionEvent) -> Unit = {},
+) {
+    fun getConfig(): WorkaholicConfig = config
+
+    fun getEntry(material: Material): WorkaholicCatalogEntry? = config.catalog[material]
+
+    fun getCatalogList(): List<WorkaholicCatalogEntry> = config.sortedCatalog
+
+    fun isWorldCoreVanillaMaterial(material: Material): Boolean = material in worldCoreVanillaMaterials
+
+    fun getPlayerRecords(playerId: UUID): Map<String, WorkaholicProgressRecord> = database.getPlayerRecords(playerId)
+
+    fun getPlayerSummary(playerId: UUID): WorkaholicPlayerSummary = database.getPlayerSummary(playerId)
+
+    fun checkEligibility(item: ItemStack?): EligibilityResult {
+        if (item == null || item.amount <= 0) {
+            return EligibilityResult.Ineligible("対象アイテムがありません。")
+        }
+        val entry =
+            config.catalog[item.type]
+                ?: return EligibilityResult.Ineligible("このアイテムは作業厨納品の対象外です。")
+
+        val meta = item.itemMeta
+        if (meta != null) {
+            if (hasCustomData(
+                    hasPersistentData = !meta.persistentDataContainer.isEmpty,
+                    hasDisplayName = meta.hasDisplayName(),
+                    hasLore = meta.hasLore(),
+                    hasEnchants = meta.hasEnchants(),
+                    isDamaged = meta is Damageable && meta.hasDamage(),
+                    hasContainerContents = hasNonEmptyContainerContents(meta),
+                )
+            ) {
+                return EligibilityResult.Ineligible(
+                    ineligibilityReason(
+                        hasPersistentData = !meta.persistentDataContainer.isEmpty,
+                        hasDisplayName = meta.hasDisplayName(),
+                        hasLore = meta.hasLore(),
+                        hasEnchants = meta.hasEnchants(),
+                        isDamaged = meta is Damageable && meta.hasDamage(),
+                        hasContainerContents = hasNonEmptyContainerContents(meta),
+                    ),
+                )
+            }
+        }
+        return EligibilityResult.Eligible(entry)
+    }
+
+    fun appraiseForWorkaholic(item: ItemStack?): DeliveryAppraisal? {
+        if (item == null || item.amount <= 0) return null
+        if (isWorldCoreVanillaMaterial(item.type)) return null
+        val eligible = checkEligibility(item) as? EligibilityResult.Eligible ?: return null
+        val entry = eligible.entry
+        val totalGold = entry.unitGold * item.amount.toLong()
+        if (totalGold <= 0L) return null
+        return DeliveryAppraisal(
+            points = totalGold,
+            itemCount = item.amount,
+            categoryKey = "workaholic:${entry.material.name}",
+        )
+    }
+
+    fun recordDelivery(playerId: UUID, material: Material, amount: Int) {
+        if (amount <= 0) return
+        val entry = config.catalog[material] ?: return
+        val now = clock.instant().epochSecond
+        val outcome =
+            database.recordDelivery(
+                playerId = playerId,
+                materialName = material.name,
+                deltaCount = amount,
+                targetCount = entry.targetCount,
+                bonusGold = entry.bonusGold,
+                nowEpochSec = now,
+            )
+
+        if (outcome.newlyCompleted) {
+            if (outcome.bonusAwardedNow > 0L) {
+                addGold(playerId, outcome.bonusAwardedNow, "workaholic_complete:${material.name}")
+            }
+            onItemCompleted(
+                ItemCompletionEvent(
+                    playerId = playerId,
+                    entry = entry,
+                    newCount = outcome.newCount,
+                    bonusGold = outcome.bonusAwardedNow,
+                ),
+            )
+            if (entry.tier == WorkaholicTier.EPIC || entry.tier == WorkaholicTier.MYTHIC) {
+                unlockAchievement(playerId, ACHIEVEMENT_RARE_COMPLETE)
+            }
+        }
+
+        val summary = database.getPlayerSummary(playerId)
+        if (summary.completedMaterials >= 1) {
+            unlockAchievement(playerId, ACHIEVEMENT_FIRST_COMPLETE)
+        }
+        if (summary.completedMaterials >= 10) {
+            unlockAchievement(playerId, ACHIEVEMENT_COMPLETE_10)
+        }
+        if (summary.completedMaterials >= 50) {
+            unlockAchievement(playerId, ACHIEVEMENT_COMPLETE_50)
+        }
+        if (summary.completedMaterials >= 100) {
+            unlockAchievement(playerId, ACHIEVEMENT_COMPLETE_100)
+        }
+        if (summary.totalDeliveredItems >= 10_000L) {
+            unlockAchievement(playerId, ACHIEVEMENT_TOTAL_10000)
+        }
+    }
+
+    private fun hasNonEmptyContainerContents(meta: org.bukkit.inventory.meta.ItemMeta): Boolean {
+        if (meta !is BlockStateMeta) return false
+        val state = meta.blockState as? Container ?: return false
+        return state.inventory.contents.any { it != null && it.amount > 0 && it.type != Material.AIR }
+    }
+
+    companion object {
+        const val APPRAISER_ID = "worldworkaholic:items"
+        const val OBSERVER_ID = "worldworkaholic:vanilla_observer"
+        const val SHORTCUT_ID = "worldworkaholic:catalog"
+
+        const val ACHIEVEMENT_FIRST_COMPLETE = "worldworkaholic:first_complete"
+        const val ACHIEVEMENT_COMPLETE_10 = "worldworkaholic:complete_10"
+        const val ACHIEVEMENT_COMPLETE_50 = "worldworkaholic:complete_50"
+        const val ACHIEVEMENT_COMPLETE_100 = "worldworkaholic:complete_100"
+        const val ACHIEVEMENT_RARE_COMPLETE = "worldworkaholic:rare_complete"
+        const val ACHIEVEMENT_TOTAL_10000 = "worldworkaholic:total_10000"
+
+        fun hasCustomData(
+            hasPersistentData: Boolean,
+            hasDisplayName: Boolean,
+            hasLore: Boolean,
+            hasEnchants: Boolean,
+            isDamaged: Boolean,
+            hasContainerContents: Boolean,
+        ): Boolean = hasPersistentData ||
+            hasDisplayName ||
+            hasLore ||
+            hasEnchants ||
+            isDamaged ||
+            hasContainerContents
+
+        fun ineligibilityReason(
+            hasPersistentData: Boolean,
+            hasDisplayName: Boolean,
+            hasLore: Boolean,
+            hasEnchants: Boolean,
+            isDamaged: Boolean,
+            hasContainerContents: Boolean,
+        ): String = when {
+            hasPersistentData -> "特殊データ付きアイテム（他プラグインのカスタム品等）のため対象外です。"
+            hasDisplayName -> "名前変更されたアイテムは誤納品防止のため対象外です。"
+            hasLore -> "説明文（Lore）付きアイテムは誤納品防止のため対象外です。"
+            hasEnchants -> "エンチャント付きアイテムは誤納品防止のため対象外です。"
+            isDamaged -> "耐久値が減少したアイテムは誤納品防止のため対象外です。"
+            hasContainerContents -> "中身が入ったコンテナは消失防止のため対象外です。"
+            else -> "作業厨納品の対象外です。"
+        }
+
+        fun defaultAchievements(): List<AchievementDefinition> = listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENT_FIRST_COMPLETE,
+                name = "初めての大量納品",
+                description = "いずれかのアイテムで作業厨の目標納品数を達成する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_COMPLETE_10,
+                name = "駆け出し作業厨",
+                description = "10品目のアイテムで目標納品数を達成する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_COMPLETE_50,
+                name = "熟練作業厨",
+                description = "50品目のアイテムで目標納品数を達成する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_COMPLETE_100,
+                name = "王国の作業厨",
+                description = "100品目のアイテムで目標納品数を達成する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_RARE_COMPLETE,
+                name = "希少品の納品者",
+                description = "希少(T4)または珍品(T5)のアイテムで目標納品数を達成する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_TOTAL_10000,
+                name = "一万個の軌跡",
+                description = "作業厨対象アイテムを累計10,000個納品する",
+            ),
+        )
+    }
+}

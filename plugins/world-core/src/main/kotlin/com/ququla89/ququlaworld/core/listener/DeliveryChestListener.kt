@@ -182,6 +182,15 @@ class DeliveryChestListener(
             inventory.setItem(slot, null)
         }
         runDeliveredCallbacks(batch.callbacks, player.uniqueId, logger)
+        for (vanilla in batch.vanillaDeliveries) {
+            service.notifyVanillaDelivered(
+                playerId = player.uniqueId,
+                material = vanilla.itemSnapshot.type,
+                itemCount = vanilla.appraisal.itemCount,
+                points = vanilla.appraisal.points,
+                logger = logger,
+            )
+        }
         val durationText = WorldCoreService.formatRemainingDuration(submission.delaySeconds)
         player.sendMessage(
             Component.text(
@@ -246,10 +255,13 @@ class DeliveryChestListener(
             val appraisal: DeliveryAppraisal,
         )
 
+        internal data class PendingVanillaDelivery<T>(val itemSnapshot: T, val appraisal: DeliveryAppraisal)
+
         internal data class CollectedDeliveryBatch<T>(
             val appraisals: List<DeliveryAppraisal>,
             val slotsToClear: List<Int>,
             val callbacks: List<PendingCallback<T>>,
+            val vanillaDeliveries: List<PendingVanillaDelivery<T>> = emptyList(),
         )
 
         internal fun <T> collectDeliveryBatch(
@@ -261,6 +273,7 @@ class DeliveryChestListener(
             val appraisals = mutableListOf<DeliveryAppraisal>()
             val slotsToClear = mutableListOf<Int>()
             val callbacks = mutableListOf<PendingCallback<T>>()
+            val vanillaDeliveries = mutableListOf<PendingVanillaDelivery<T>>()
             val seenDedupeKeys = hashSetOf<String>()
 
             for ((slot, item) in itemsBySlot) {
@@ -282,9 +295,16 @@ class DeliveryChestListener(
                             appraisal = matched.appraisal,
                         ),
                     )
+                } else {
+                    vanillaDeliveries.add(
+                        PendingVanillaDelivery(
+                            itemSnapshot = snapshotOf(item),
+                            appraisal = matched.appraisal,
+                        ),
+                    )
                 }
             }
-            return CollectedDeliveryBatch(appraisals, slotsToClear, callbacks)
+            return CollectedDeliveryBatch(appraisals, slotsToClear, callbacks, vanillaDeliveries)
         }
 
         internal fun runDeliveredCallbacks(

@@ -3,6 +3,7 @@ package com.ququla89.ququlaworld.core.service
 import com.ququla89.ququlaworld.core.api.AchievementDefinition
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
 import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
+import com.ququla89.ququlaworld.core.api.DeliveryObserver
 import com.ququla89.ququlaworld.core.api.PlayerProfile
 import com.ququla89.ququlaworld.core.api.ProfileShortcut
 import com.ququla89.ququlaworld.core.api.WorldCoreApi
@@ -18,6 +19,8 @@ import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.logging.Level
+import java.util.logging.Logger
 import kotlin.math.floor
 import kotlin.random.Random
 
@@ -44,6 +47,7 @@ class WorldCoreService(
 ) : WorldCoreApi {
     private val chestIndex = ConcurrentHashMap<ChestPos, UUID>()
     private val appraisers = CopyOnWriteArrayList<DeliveryAppraiser>()
+    private val deliveryObservers = CopyOnWriteArrayList<DeliveryObserver>()
     private val achievements = Collections.synchronizedMap(LinkedHashMap<String, AchievementDefinition>())
     private val profileShortcuts = Collections.synchronizedMap(LinkedHashMap<String, ProfileShortcut>())
 
@@ -98,6 +102,37 @@ class WorldCoreService(
 
     override fun unregisterAppraiser(id: String) {
         appraisers.removeIf { it.id == id }
+    }
+
+    override fun getVanillaDeliveryMaterials(): Set<Material> = config.vanillaItemPoints.keys
+
+    override fun registerDeliveryObserver(observer: DeliveryObserver) {
+        deliveryObservers.removeIf { it.id == observer.id }
+        deliveryObservers.add(observer)
+    }
+
+    override fun unregisterDeliveryObserver(id: String) {
+        deliveryObservers.removeIf { it.id == id }
+    }
+
+    fun notifyVanillaDelivered(
+        playerId: UUID,
+        material: Material,
+        itemCount: Int,
+        points: Long,
+        logger: Logger? = null,
+    ) {
+        for (observer in deliveryObservers) {
+            try {
+                observer.onVanillaDelivered(playerId, material, itemCount, points)
+            } catch (e: Exception) {
+                logger?.log(
+                    Level.WARNING,
+                    "Failed to run onVanillaDelivered observer '${observer.id}'",
+                    e,
+                )
+            }
+        }
     }
 
     override fun registerAchievement(definition: AchievementDefinition) {
