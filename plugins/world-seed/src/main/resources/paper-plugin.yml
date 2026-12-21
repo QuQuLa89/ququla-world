@@ -1,0 +1,12 @@
+name: WorldSeed
+version: '${version}'
+main: com.ququla89.ququlaworld.seed.WorldSeedPlugin
+description: コンポスター×鉄格子×受け箱の選別機で余った種をふるい分け、低確率の厳選の種を王国へ納品するプラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
