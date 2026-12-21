@@ -1,0 +1,41 @@
+# 報酬設計: 実績達成ボーナス重視（インフレ防止のため通常納品単価は控えめ）
+# WorldCore 側の納品仕様上、unit-gold は 1 以上を推奨します。
+# WorldCore の delivery.items に登録済みの素材は WorldCore 側の単価が維持され、作業厨の進捗にのみ加算されます。
+tiers:
+  common:
+    display-name: "量産(T1)"
+    target-count: 1000
+    unit-gold: 1
+    bonus-gold: 500
+  uncommon:
+    display-name: "一般(T2)"
+    target-count: 256
+    unit-gold: 1
+    bonus-gold: 800
+  rare:
+    display-name: "中級(T3)"
+    target-count: 64
+    unit-gold: 2
+    bonus-gold: 1200
+  epic:
+    display-name: "希少(T4)"
+    target-count: 16
+    unit-gold: 5
+    bonus-gold: 2500
+  mythic:
+    display-name: "珍品(T5)"
+    target-count: 1
+    unit-gold: 20
+    bonus-gold: 5000
+
+# デフォルトの除外ルールに追加して納品対象から外したい Material 名を列挙します。
+excluded-materials: []
+
+# 個別素材の上書き設定（任意）。指定した項目のみ既定の Tier 設定を上書きします。
+# 例:
+# overrides:
+#   COBBLESTONE:
+#     tier: common
+#     target-count: 2000
+#     bonus-gold: 1000
+overrides: {}

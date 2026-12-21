@@ -31,6 +31,12 @@ interface DeliveryAppraiser {
     fun onDelivered(playerId: UUID, item: ItemStack, appraisal: DeliveryAppraisal) {}
 }
 
+interface DeliveryObserver {
+    val id: String
+
+    fun onVanillaDelivered(playerId: UUID, material: Material, itemCount: Int, points: Long)
+}
+
 data class AchievementDefinition(val id: String, val name: String, val description: String)
 
 data class PlayerProfile(
@@ -53,6 +59,12 @@ interface WorldCoreApi {
     fun registerAppraiser(appraiser: DeliveryAppraiser)
 
     fun unregisterAppraiser(id: String)
+
+    fun getVanillaDeliveryMaterials(): Set<Material> = emptySet()
+
+    fun registerDeliveryObserver(observer: DeliveryObserver) {}
+
+    fun unregisterDeliveryObserver(id: String) {}
 
     fun registerAchievement(definition: AchievementDefinition)
 

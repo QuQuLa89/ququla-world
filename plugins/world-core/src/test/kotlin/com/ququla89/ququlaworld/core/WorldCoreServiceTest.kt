@@ -2,6 +2,7 @@ package com.ququla89.ququlaworld.core
 
 import com.ququla89.ququlaworld.core.api.DeliveryAppraisal
 import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
+import com.ququla89.ququlaworld.core.api.DeliveryObserver
 import com.ququla89.ququlaworld.core.api.ProfileShortcut
 import com.ququla89.ququlaworld.core.config.WorldCoreConfig
 import com.ququla89.ququlaworld.core.listener.DeliveryChestListener
@@ -243,6 +244,7 @@ class WorldCoreServiceTest {
         assertEquals(listOf(0, 2, 3), batch.slotsToClear)
         assertEquals(302L, batch.appraisals.sumOf { it.points })
         assertEquals(listOf("uid-1", "uid-2"), batch.callbacks.map { it.itemSnapshot })
+        assertEquals(listOf("vanilla"), batch.vanillaDeliveries.map { it.itemSnapshot })
     }
 
     @Test
@@ -400,6 +402,46 @@ class WorldCoreServiceTest {
                 ) { _, _, _ -> null } as Player
             service.openProfileGui(dummyPlayer)
             assertTrue(openedPlayer === dummyPlayer)
+        }
+    }
+
+    @Test
+    fun `delivery observer receives vanilla deliveries isolates failures and supports unregister`() {
+        val playerId = UUID.randomUUID()
+        val observed = mutableListOf<String>()
+
+        WorldCoreDatabase(tempDir.resolve("svc-observer.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+            assertEquals(
+                setOf(Material.COBBLESTONE, Material.WHEAT, Material.DIAMOND),
+                service.getVanillaDeliveryMaterials(),
+            )
+
+            val failing =
+                object : DeliveryObserver {
+                    override val id: String = "test:failing"
+
+                    override fun onVanillaDelivered(playerId: UUID, material: Material, itemCount: Int, points: Long) {
+                        error("boom")
+                    }
+                }
+            val recording =
+                object : DeliveryObserver {
+                    override val id: String = "test:recording"
+
+                    override fun onVanillaDelivered(playerId: UUID, material: Material, itemCount: Int, points: Long) {
+                        observed.add("${material.name}:$itemCount:$points")
+                    }
+                }
+
+            service.registerDeliveryObserver(failing)
+            service.registerDeliveryObserver(recording)
+            service.notifyVanillaDelivered(playerId, Material.WHEAT, 12, 24L, Logger.getAnonymousLogger())
+            assertEquals(listOf("WHEAT:12:24"), observed)
+
+            service.unregisterDeliveryObserver("test:recording")
+            service.notifyVanillaDelivered(playerId, Material.DIAMOND, 1, 50L, Logger.getAnonymousLogger())
+            assertEquals(listOf("WHEAT:12:24"), observed)
         }
     }
 }
