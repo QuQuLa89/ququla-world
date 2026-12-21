@@ -4,10 +4,7 @@ import org.bukkit.Material
 import org.bukkit.configuration.file.FileConfiguration
 import java.util.logging.Logger
 
-enum class MdcMode(
-    val key: String,
-    val displayName: String,
-) {
+enum class MdcMode(val key: String, val displayName: String) {
     MINE("mine", "MineAll (鉱石)"),
     DIG("dig", "DigAll (粘土・砂利等)"),
     CUT("cut", "CutAll (原木・葉)"),
@@ -84,132 +81,133 @@ data class WorldMdcConfig(
                 Material.NETHERITE_AXE,
             )
 
-        fun defaultMineBlocks(): Set<Material> =
-            linkedSetOf(
-                Material.COAL_ORE,
-                Material.DEEPSLATE_COAL_ORE,
-                Material.COPPER_ORE,
-                Material.DEEPSLATE_COPPER_ORE,
-                Material.IRON_ORE,
-                Material.DEEPSLATE_IRON_ORE,
-                Material.GOLD_ORE,
-                Material.DEEPSLATE_GOLD_ORE,
-                Material.NETHER_GOLD_ORE,
-                Material.REDSTONE_ORE,
-                Material.DEEPSLATE_REDSTONE_ORE,
-                Material.LAPIS_ORE,
-                Material.DEEPSLATE_LAPIS_ORE,
-                Material.DIAMOND_ORE,
-                Material.DEEPSLATE_DIAMOND_ORE,
-                Material.EMERALD_ORE,
-                Material.DEEPSLATE_EMERALD_ORE,
-                Material.NETHER_QUARTZ_ORE,
-                Material.ANCIENT_DEBRIS,
-            )
+        fun defaultMineBlocks(): Set<Material> = linkedSetOf(
+            Material.COAL_ORE,
+            Material.DEEPSLATE_COAL_ORE,
+            Material.COPPER_ORE,
+            Material.DEEPSLATE_COPPER_ORE,
+            Material.IRON_ORE,
+            Material.DEEPSLATE_IRON_ORE,
+            Material.GOLD_ORE,
+            Material.DEEPSLATE_GOLD_ORE,
+            Material.NETHER_GOLD_ORE,
+            Material.REDSTONE_ORE,
+            Material.DEEPSLATE_REDSTONE_ORE,
+            Material.LAPIS_ORE,
+            Material.DEEPSLATE_LAPIS_ORE,
+            Material.DIAMOND_ORE,
+            Material.DEEPSLATE_DIAMOND_ORE,
+            Material.EMERALD_ORE,
+            Material.DEEPSLATE_EMERALD_ORE,
+            Material.NETHER_QUARTZ_ORE,
+            Material.ANCIENT_DEBRIS,
+        )
 
-        fun defaultDigBlocks(): Set<Material> =
-            linkedSetOf(
-                Material.CLAY,
-                Material.GRAVEL,
-                Material.SAND,
-                Material.RED_SAND,
-                Material.SOUL_SAND,
-                Material.SOUL_SOIL,
-                Material.SNOW_BLOCK,
-                Material.MUD,
-                Material.MYCELIUM,
-            )
+        fun defaultDigBlocks(): Set<Material> = linkedSetOf(
+            Material.CLAY,
+            Material.GRAVEL,
+            Material.SAND,
+            Material.RED_SAND,
+            Material.SOUL_SAND,
+            Material.SOUL_SOIL,
+            Material.SNOW_BLOCK,
+            Material.MUD,
+            Material.MYCELIUM,
+        )
 
-        fun defaultCutLogs(): Set<Material> =
-            linkedSetOf(
-                Material.OAK_LOG,
-                Material.SPRUCE_LOG,
-                Material.BIRCH_LOG,
-                Material.JUNGLE_LOG,
-                Material.ACACIA_LOG,
-                Material.DARK_OAK_LOG,
-                Material.MANGROVE_LOG,
-                Material.CHERRY_LOG,
-                Material.PALE_OAK_LOG,
-                Material.POPLAR_LOG,
-                Material.CRIMSON_STEM,
-                Material.WARPED_STEM,
-            )
+        fun defaultCutLogs(): Set<Material> = linkedSetOf(
+            Material.OAK_LOG,
+            Material.SPRUCE_LOG,
+            Material.BIRCH_LOG,
+            Material.JUNGLE_LOG,
+            Material.ACACIA_LOG,
+            Material.DARK_OAK_LOG,
+            Material.MANGROVE_LOG,
+            Material.CHERRY_LOG,
+            Material.PALE_OAK_LOG,
+            Material.POPLAR_LOG,
+            Material.CRIMSON_STEM,
+            Material.WARPED_STEM,
+        )
 
-        fun defaultMelonBlocks(): Set<Material> =
-            linkedSetOf(
-                Material.PUMPKIN,
-                Material.MELON,
-            )
+        fun defaultMelonBlocks(): Set<Material> = linkedSetOf(
+            Material.PUMPKIN,
+            Material.MELON,
+        )
 
-        fun defaultCropBlocks(): Set<Material> =
-            linkedSetOf(
-                Material.WHEAT,
-                Material.CARROTS,
-                Material.POTATOES,
-                Material.BEETROOTS,
-                Material.NETHER_WART,
-            )
+        fun defaultCropBlocks(): Set<Material> = linkedSetOf(
+            Material.WHEAT,
+            Material.CARROTS,
+            Material.POTATOES,
+            Material.BEETROOTS,
+            Material.NETHER_WART,
+        )
 
-        fun defaults(): WorldMdcConfig =
-            WorldMdcConfig(
-                preserveToolDurability = DEFAULT_PRESERVE_TOOL,
-                mineMaxBlocks = DEFAULT_MINE_MAX_BLOCKS,
-                mineBlocks = defaultMineBlocks(),
-                digMaxBlocks = DEFAULT_DIG_MAX_BLOCKS,
-                digBlocks = defaultDigBlocks(),
-                cutMaxLogs = DEFAULT_CUT_MAX_LOGS,
-                breakLeaves = DEFAULT_BREAK_LEAVES,
-                breakNetherWarts = DEFAULT_BREAK_NETHER_WARTS,
-                leafSearchRadius = DEFAULT_LEAF_SEARCH_RADIUS,
-                maxLeaves = DEFAULT_MAX_LEAVES,
-                cutLogs = defaultCutLogs(),
-                melonMaxBlocks = DEFAULT_MELON_MAX_BLOCKS,
-                melonBlocks = defaultMelonBlocks(),
-                cropHarvestRadius = DEFAULT_CROP_HARVEST_RADIUS,
-                cropHarvestVerticalRadius = DEFAULT_CROP_HARVEST_VERTICAL_RADIUS,
-                cropBlocks = defaultCropBlocks(),
-            )
+        fun defaults(): WorldMdcConfig = WorldMdcConfig(
+            preserveToolDurability = DEFAULT_PRESERVE_TOOL,
+            mineMaxBlocks = DEFAULT_MINE_MAX_BLOCKS,
+            mineBlocks = defaultMineBlocks(),
+            digMaxBlocks = DEFAULT_DIG_MAX_BLOCKS,
+            digBlocks = defaultDigBlocks(),
+            cutMaxLogs = DEFAULT_CUT_MAX_LOGS,
+            breakLeaves = DEFAULT_BREAK_LEAVES,
+            breakNetherWarts = DEFAULT_BREAK_NETHER_WARTS,
+            leafSearchRadius = DEFAULT_LEAF_SEARCH_RADIUS,
+            maxLeaves = DEFAULT_MAX_LEAVES,
+            cutLogs = defaultCutLogs(),
+            melonMaxBlocks = DEFAULT_MELON_MAX_BLOCKS,
+            melonBlocks = defaultMelonBlocks(),
+            cropHarvestRadius = DEFAULT_CROP_HARVEST_RADIUS,
+            cropHarvestVerticalRadius = DEFAULT_CROP_HARVEST_VERTICAL_RADIUS,
+            cropBlocks = defaultCropBlocks(),
+        )
 
         fun oreGroupKey(material: Material): String = material.name.removePrefix("DEEPSLATE_")
 
-        fun leavesForLog(log: Material): Set<Material> =
-            when (log) {
-                Material.OAK_LOG ->
-                    setOf(Material.OAK_LEAVES, Material.AZALEA_LEAVES, Material.FLOWERING_AZALEA_LEAVES)
-                Material.SPRUCE_LOG -> setOf(Material.SPRUCE_LEAVES)
-                Material.BIRCH_LOG -> setOf(Material.BIRCH_LEAVES)
-                Material.JUNGLE_LOG -> setOf(Material.JUNGLE_LEAVES)
-                Material.ACACIA_LOG -> setOf(Material.ACACIA_LEAVES)
-                Material.DARK_OAK_LOG -> setOf(Material.DARK_OAK_LEAVES)
-                Material.MANGROVE_LOG -> setOf(Material.MANGROVE_LEAVES)
-                Material.CHERRY_LOG -> setOf(Material.CHERRY_LEAVES)
-                Material.PALE_OAK_LOG -> setOf(Material.PALE_OAK_LEAVES)
-                Material.POPLAR_LOG ->
-                    setOf(
-                        Material.ORANGE_POPLAR_LEAVES,
-                        Material.RED_POPLAR_LEAVES,
-                        Material.YELLOW_POPLAR_LEAVES,
-                    )
-                else -> emptySet()
-            }
+        fun leavesForLog(log: Material): Set<Material> = when (log) {
+            Material.OAK_LOG ->
+                setOf(Material.OAK_LEAVES, Material.AZALEA_LEAVES, Material.FLOWERING_AZALEA_LEAVES)
 
-        fun netherWartForStem(stem: Material): Material? =
-            when (stem) {
-                Material.CRIMSON_STEM -> Material.NETHER_WART_BLOCK
-                Material.WARPED_STEM -> Material.WARPED_WART_BLOCK
-                else -> null
-            }
+            Material.SPRUCE_LOG -> setOf(Material.SPRUCE_LEAVES)
 
-        fun seedForCrop(crop: Material): Material? =
-            when (crop) {
-                Material.WHEAT -> Material.WHEAT_SEEDS
-                Material.CARROTS -> Material.CARROT
-                Material.POTATOES -> Material.POTATO
-                Material.BEETROOTS -> Material.BEETROOT_SEEDS
-                Material.NETHER_WART -> Material.NETHER_WART
-                else -> null
-            }
+            Material.BIRCH_LOG -> setOf(Material.BIRCH_LEAVES)
+
+            Material.JUNGLE_LOG -> setOf(Material.JUNGLE_LEAVES)
+
+            Material.ACACIA_LOG -> setOf(Material.ACACIA_LEAVES)
+
+            Material.DARK_OAK_LOG -> setOf(Material.DARK_OAK_LEAVES)
+
+            Material.MANGROVE_LOG -> setOf(Material.MANGROVE_LEAVES)
+
+            Material.CHERRY_LOG -> setOf(Material.CHERRY_LEAVES)
+
+            Material.PALE_OAK_LOG -> setOf(Material.PALE_OAK_LEAVES)
+
+            Material.POPLAR_LOG ->
+                setOf(
+                    Material.ORANGE_POPLAR_LEAVES,
+                    Material.RED_POPLAR_LEAVES,
+                    Material.YELLOW_POPLAR_LEAVES,
+                )
+
+            else -> emptySet()
+        }
+
+        fun netherWartForStem(stem: Material): Material? = when (stem) {
+            Material.CRIMSON_STEM -> Material.NETHER_WART_BLOCK
+            Material.WARPED_STEM -> Material.WARPED_WART_BLOCK
+            else -> null
+        }
+
+        fun seedForCrop(crop: Material): Material? = when (crop) {
+            Material.WHEAT -> Material.WHEAT_SEEDS
+            Material.CARROTS -> Material.CARROT
+            Material.POTATOES -> Material.POTATO
+            Material.BEETROOTS -> Material.BEETROOT_SEEDS
+            Material.NETHER_WART -> Material.NETHER_WART
+            else -> null
+        }
 
         fun from(
             config: FileConfiguration,
@@ -306,13 +304,19 @@ data class WorldMdcConfig(
                 maxLeaves = maxLeaves,
                 cutLogs = parseMaterialSet(config, "cut.logs", defaultCutLogs(), logger, isValidBlockMaterial),
                 melonMaxBlocks = melonMax,
-                melonBlocks = parseMaterialSet(config, "melon.blocks", defaultMelonBlocks(), logger, isValidBlockMaterial),
+                melonBlocks = parseMaterialSet(
+                    config,
+                    "melon.blocks",
+                    defaultMelonBlocks(),
+                    logger,
+                    isValidBlockMaterial,
+                ),
                 cropHarvestRadius = cropRadius,
                 cropHarvestVerticalRadius = cropVerticalRadius,
                 cropBlocks =
-                    parseMaterialSet(config, "crop.crops", defaultCropBlocks(), logger) { material ->
-                        isValidBlockMaterial(material) && seedForCrop(material) != null
-                    },
+                parseMaterialSet(config, "crop.crops", defaultCropBlocks(), logger) { material ->
+                    isValidBlockMaterial(material) && seedForCrop(material) != null
+                },
             )
         }
 

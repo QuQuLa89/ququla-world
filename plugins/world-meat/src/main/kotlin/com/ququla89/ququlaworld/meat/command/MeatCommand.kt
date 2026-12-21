@@ -9,14 +9,8 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.entity.Player
 
-class MeatCommand(
-    private val service: WorldMeatService,
-    private val collectionGui: MeatCollectionGui,
-) : BasicCommand {
-    override fun execute(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ) {
+class MeatCommand(private val service: WorldMeatService, private val collectionGui: MeatCollectionGui) : BasicCommand {
+    override fun execute(commandSourceStack: CommandSourceStack, args: Array<String>) {
         val player = commandSourceStack.sender as? Player
         if (player == null) {
             commandSourceStack.sender.sendMessage(
@@ -40,10 +34,7 @@ class MeatCommand(
         )
     }
 
-    override fun suggest(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ): Collection<String> =
+    override fun suggest(commandSourceStack: CommandSourceStack, args: Array<String>): Collection<String> =
         if (args.size <= 1) {
             val prefix = args.firstOrNull()?.lowercase().orEmpty()
             listOf("text").filter { it.startsWith(prefix) }

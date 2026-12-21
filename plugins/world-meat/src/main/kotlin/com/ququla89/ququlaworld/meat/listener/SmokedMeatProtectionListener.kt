@@ -26,9 +26,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.inventory.EquipmentSlot
 
-class SmokedMeatProtectionListener(
-    private val smokedMeatItem: SmokedMeatItem,
-) : Listener {
+class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
         if (!smokedMeatItem.isSmokedMeat(event.item)) return
@@ -102,7 +100,7 @@ class SmokedMeatProtectionListener(
                 (
                     smokedMeatItem.isSmokedMeat(topInventory.getItem(0)) ||
                         smokedMeatItem.isSmokedMeat(topInventory.getItem(1))
-                )
+                    )
         val blocked =
             merchantResultBlocked ||
                 if (rawSlot in 0 until topSize) {

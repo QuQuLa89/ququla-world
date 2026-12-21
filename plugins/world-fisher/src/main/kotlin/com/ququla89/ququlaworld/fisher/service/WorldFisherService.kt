@@ -20,10 +20,7 @@ data class CustomFishData(
     val anomalyDirection: AnomalyDirection,
 )
 
-data class CatchOutcome(
-    val fish: CaughtFish,
-    val update: FishRecordUpdate,
-)
+data class CatchOutcome(val fish: CaughtFish, val update: FishRecordUpdate)
 
 class WorldFisherService(
     private val database: FisherDatabase,
@@ -56,10 +53,7 @@ class WorldFisherService(
         )
     }
 
-    fun tryCatchCustomFish(
-        playerId: UUID,
-        biomeKey: String,
-    ): CatchOutcome? {
+    fun tryCatchCustomFish(playerId: UUID, biomeKey: String): CatchOutcome? {
         if (config.fishes.isEmpty()) return null
         if (random.nextDouble() >= config.catchChance) return null
         val fish = FishGenerator.generate(config, biomeKey, random)
@@ -67,10 +61,7 @@ class WorldFisherService(
         return CatchOutcome(fish = fish, update = update)
     }
 
-    fun appraiseCustomFish(
-        fishData: CustomFishData,
-        amount: Int,
-    ): DeliveryAppraisal {
+    fun appraiseCustomFish(fishData: CustomFishData, amount: Int): DeliveryAppraisal {
         if (amount <= 0) {
             return DeliveryAppraisal(points = 0L, itemCount = 0, categoryKey = "worldfisher:invalid")
         }
@@ -110,23 +101,22 @@ class WorldFisherService(
         const val ACHIEVEMENT_ODD_FISH_DELIVERY = "worldfisher:odd_fish_delivery"
         const val ACHIEVEMENT_LEGENDARY_ODD_DELIVERY = "worldfisher:legendary_odd_delivery"
 
-        fun defaultAchievements(): List<AchievementDefinition> =
-            listOf(
-                AchievementDefinition(
-                    id = ACHIEVEMENT_FIRST_FISH_DELIVERY,
-                    name = "初鮮魚納品",
-                    description = "初めてカスタム魚を王国に納品する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_ODD_FISH_DELIVERY,
-                    name = "珍品ハンター",
-                    description = "サイズと重量が大きく乖離した珍品魚を王国に納品する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_LEGENDARY_ODD_DELIVERY,
-                    name = "物理法則の破壊者",
-                    description = "激レア珍品魚を王国に納品する",
-                ),
-            )
+        fun defaultAchievements(): List<AchievementDefinition> = listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENT_FIRST_FISH_DELIVERY,
+                name = "初鮮魚納品",
+                description = "初めてカスタム魚を王国に納品する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_ODD_FISH_DELIVERY,
+                name = "珍品ハンター",
+                description = "サイズと重量が大きく乖離した珍品魚を王国に納品する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_LEGENDARY_ODD_DELIVERY,
+                name = "物理法則の破壊者",
+                description = "激レア珍品魚を王国に納品する",
+            ),
+        )
     }
 }

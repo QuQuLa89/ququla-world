@@ -178,10 +178,45 @@ class VeinSearchTest {
 
     @Test
     fun `tool durability guard preserves last durability point`() {
-        assertTrue(ToolDurabilityGuard.canBreakExtra(currentDamage = 7, maxDamage = 10, unbreakable = false, preserveTool = true))
-        assertFalse(ToolDurabilityGuard.canBreakExtra(currentDamage = 8, maxDamage = 10, unbreakable = false, preserveTool = true))
-        assertFalse(ToolDurabilityGuard.canBreakExtra(currentDamage = 9, maxDamage = 10, unbreakable = false, preserveTool = true))
-        assertTrue(ToolDurabilityGuard.canBreakExtra(currentDamage = 9, maxDamage = 10, unbreakable = true, preserveTool = true))
-        assertTrue(ToolDurabilityGuard.canBreakExtra(currentDamage = 9, maxDamage = 10, unbreakable = false, preserveTool = false))
+        assertTrue(
+            ToolDurabilityGuard.canBreakExtra(
+                currentDamage = 7,
+                maxDamage = 10,
+                unbreakable = false,
+                preserveTool = true,
+            ),
+        )
+        assertFalse(
+            ToolDurabilityGuard.canBreakExtra(
+                currentDamage = 8,
+                maxDamage = 10,
+                unbreakable = false,
+                preserveTool = true,
+            ),
+        )
+        assertFalse(
+            ToolDurabilityGuard.canBreakExtra(
+                currentDamage = 9,
+                maxDamage = 10,
+                unbreakable = false,
+                preserveTool = true,
+            ),
+        )
+        assertTrue(
+            ToolDurabilityGuard.canBreakExtra(
+                currentDamage = 9,
+                maxDamage = 10,
+                unbreakable = true,
+                preserveTool = true,
+            ),
+        )
+        assertTrue(
+            ToolDurabilityGuard.canBreakExtra(
+                currentDamage = 9,
+                maxDamage = 10,
+                unbreakable = false,
+                preserveTool = false,
+            ),
+        )
     }
 }

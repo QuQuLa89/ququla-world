@@ -81,6 +81,7 @@ class WorldMdcPlugin : JavaPlugin() {
             digCount: Int,
             cutCount: Int,
             cropCount: Int,
-        ): String = "$pluginName v$version initialized (mine=$mineCount, dig=$digCount, cut=$cutCount, crop=$cropCount)."
+        ): String =
+            "$pluginName v$version initialized (mine=$mineCount, dig=$digCount, cut=$cutCount, crop=$cropCount)."
     }
 }

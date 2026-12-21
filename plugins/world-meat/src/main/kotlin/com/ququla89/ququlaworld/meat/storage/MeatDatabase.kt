@@ -10,12 +10,7 @@ import java.sql.Connection
 import java.util.Properties
 import java.util.UUID
 
-data class BarrelPos(
-    val world: String,
-    val x: Int,
-    val y: Int,
-    val z: Int,
-)
+data class BarrelPos(val world: String, val x: Int, val y: Int, val z: Int)
 
 data class SmokingJob(
     val pos: BarrelPos,
@@ -36,9 +31,7 @@ data class MeatRecord(
     val bestUmami: Double?,
 )
 
-class MeatDatabase(
-    dbFile: File,
-) : Closeable {
+class MeatDatabase(dbFile: File) : Closeable {
     private val connection: Connection
     private val lock = Any()
 
@@ -86,39 +79,38 @@ class MeatDatabase(
         }
     }
 
-    fun loadAllJobs(): Map<BarrelPos, SmokingJob> =
-        synchronized(lock) {
-            val result = LinkedHashMap<BarrelPos, SmokingJob>()
-            connection
-                .prepareStatement(
-                    """
+    fun loadAllJobs(): Map<BarrelPos, SmokingJob> = synchronized(lock) {
+        val result = LinkedHashMap<BarrelPos, SmokingJob>()
+        connection
+            .prepareStatement(
+                """
                     SELECT world, x, y, z, owner_uuid, campfire_type, fingerprint, started_at, ready_at
                     FROM active_smoking_jobs
-                    """.trimIndent(),
-                ).use { stmt ->
-                    stmt.executeQuery().use { rs ->
-                        while (rs.next()) {
-                            val pos =
-                                BarrelPos(
-                                    world = rs.getString("world"),
-                                    x = rs.getInt("x"),
-                                    y = rs.getInt("y"),
-                                    z = rs.getInt("z"),
-                                )
-                            result[pos] =
-                                SmokingJob(
-                                    pos = pos,
-                                    ownerId = UUID.fromString(rs.getString("owner_uuid")),
-                                    campfireKind = CampfireKind.fromName(rs.getString("campfire_type")),
-                                    fingerprint = rs.getString("fingerprint"),
-                                    startedAtEpochSec = rs.getLong("started_at"),
-                                    readyAtEpochSec = rs.getLong("ready_at"),
-                                )
-                        }
+                """.trimIndent(),
+            ).use { stmt ->
+                stmt.executeQuery().use { rs ->
+                    while (rs.next()) {
+                        val pos =
+                            BarrelPos(
+                                world = rs.getString("world"),
+                                x = rs.getInt("x"),
+                                y = rs.getInt("y"),
+                                z = rs.getInt("z"),
+                            )
+                        result[pos] =
+                            SmokingJob(
+                                pos = pos,
+                                ownerId = UUID.fromString(rs.getString("owner_uuid")),
+                                campfireKind = CampfireKind.fromName(rs.getString("campfire_type")),
+                                fingerprint = rs.getString("fingerprint"),
+                                startedAtEpochSec = rs.getLong("started_at"),
+                                readyAtEpochSec = rs.getLong("ready_at"),
+                            )
                     }
                 }
-            result
-        }
+            }
+        result
+    }
 
     fun upsertJob(job: SmokingJob) {
         synchronized(lock) {
@@ -150,26 +142,20 @@ class MeatDatabase(
         }
     }
 
-    fun deleteJob(pos: BarrelPos): Boolean =
-        synchronized(lock) {
-            connection
-                .prepareStatement(
-                    "DELETE FROM active_smoking_jobs WHERE world = ? AND x = ? AND y = ? AND z = ?",
-                ).use { stmt ->
-                    stmt.setString(1, pos.world)
-                    stmt.setInt(2, pos.x)
-                    stmt.setInt(3, pos.y)
-                    stmt.setInt(4, pos.z)
-                    stmt.executeUpdate() > 0
-                }
-        }
+    fun deleteJob(pos: BarrelPos): Boolean = synchronized(lock) {
+        connection
+            .prepareStatement(
+                "DELETE FROM active_smoking_jobs WHERE world = ? AND x = ? AND y = ? AND z = ?",
+            ).use { stmt ->
+                stmt.setString(1, pos.world)
+                stmt.setInt(2, pos.x)
+                stmt.setInt(3, pos.y)
+                stmt.setInt(4, pos.z)
+                stmt.executeUpdate() > 0
+            }
+    }
 
-    fun recordSmoked(
-        playerId: UUID,
-        meatId: String,
-        count: Int,
-        outcome: SmokingOutcome,
-    ) {
+    fun recordSmoked(playerId: UUID, meatId: String, count: Int, outcome: SmokingOutcome) {
         if (count <= 0) return
         synchronized(lock) {
             inTransaction {
@@ -224,11 +210,7 @@ class MeatDatabase(
         }
     }
 
-    fun recordDelivered(
-        playerId: UUID,
-        meatId: String,
-        count: Int,
-    ) {
+    fun recordDelivered(playerId: UUID, meatId: String, count: Int) {
         if (count <= 0) return
         synchronized(lock) {
             connection
@@ -249,27 +231,26 @@ class MeatDatabase(
         }
     }
 
-    fun getPlayerRecords(playerId: UUID): Map<String, MeatRecord> =
-        synchronized(lock) {
-            val result = LinkedHashMap<String, MeatRecord>()
-            connection
-                .prepareStatement(
-                    """
+    fun getPlayerRecords(playerId: UUID): Map<String, MeatRecord> = synchronized(lock) {
+        val result = LinkedHashMap<String, MeatRecord>()
+        connection
+            .prepareStatement(
+                """
                     SELECT player_uuid, meat_id, smoked_count, delivered_count, best_rank, best_aroma, best_umami
                     FROM player_meat_records
                     WHERE player_uuid = ?
-                    """.trimIndent(),
-                ).use { stmt ->
-                    stmt.setString(1, playerId.toString())
-                    stmt.executeQuery().use { rs ->
-                        while (rs.next()) {
-                            val record = readRecord(rs)
-                            result[record.meatId] = record
-                        }
+                """.trimIndent(),
+            ).use { stmt ->
+                stmt.setString(1, playerId.toString())
+                stmt.executeQuery().use { rs ->
+                    while (rs.next()) {
+                        val record = readRecord(rs)
+                        result[record.meatId] = record
                     }
                 }
-            result
-        }
+            }
+        result
+    }
 
     override fun close() {
         synchronized(lock) {
@@ -279,24 +260,20 @@ class MeatDatabase(
         }
     }
 
-    private fun queryRecord(
-        playerKey: String,
-        meatId: String,
-    ): MeatRecord? =
-        connection
-            .prepareStatement(
-                """
+    private fun queryRecord(playerKey: String, meatId: String): MeatRecord? = connection
+        .prepareStatement(
+            """
                 SELECT player_uuid, meat_id, smoked_count, delivered_count, best_rank, best_aroma, best_umami
                 FROM player_meat_records
                 WHERE player_uuid = ? AND meat_id = ?
-                """.trimIndent(),
-            ).use { stmt ->
-                stmt.setString(1, playerKey)
-                stmt.setString(2, meatId)
-                stmt.executeQuery().use { rs ->
-                    if (!rs.next()) null else readRecord(rs)
-                }
+            """.trimIndent(),
+        ).use { stmt ->
+            stmt.setString(1, playerKey)
+            stmt.setString(2, meatId)
+            stmt.executeQuery().use { rs ->
+                if (!rs.next()) null else readRecord(rs)
             }
+        }
 
     private fun readRecord(rs: java.sql.ResultSet): MeatRecord {
         val rawRank = rs.getString("best_rank")

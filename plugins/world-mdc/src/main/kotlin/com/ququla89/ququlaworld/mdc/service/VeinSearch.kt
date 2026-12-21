@@ -3,18 +3,11 @@ package com.ququla89.ququlaworld.mdc.service
 import org.bukkit.Material
 import java.util.ArrayDeque
 
-data class BlockPos(
-    val x: Int,
-    val y: Int,
-    val z: Int,
-) {
+data class BlockPos(val x: Int, val y: Int, val z: Int) {
     fun offset(delta: BlockPos): BlockPos = BlockPos(x + delta.x, y + delta.y, z + delta.z)
 }
 
-data class DropEntry(
-    val material: Material,
-    val amount: Int,
-)
+data class DropEntry(val material: Material, val amount: Int)
 
 data class ReplantPlan(
     val shouldReplant: Boolean,
@@ -138,11 +131,7 @@ object VeinSearch {
 }
 
 object CropDropPlanner {
-    fun planReplant(
-        drops: List<DropEntry>,
-        seedMaterial: Material,
-        hasInventorySeed: Boolean,
-    ): ReplantPlan {
+    fun planReplant(drops: List<DropEntry>, seedMaterial: Material, hasInventorySeed: Boolean): ReplantPlan {
         val positiveDrops = drops.filter { it.amount > 0 }
         var seedConsumed = false
         val remaining = ArrayList<DropEntry>(positiveDrops.size)
@@ -161,19 +150,20 @@ object CropDropPlanner {
 
         return when {
             seedConsumed -> ReplantPlan(shouldReplant = true, consumeFromInventory = false, remainingDrops = remaining)
-            hasInventorySeed -> ReplantPlan(shouldReplant = true, consumeFromInventory = true, remainingDrops = remaining)
+
+            hasInventorySeed -> ReplantPlan(
+                shouldReplant = true,
+                consumeFromInventory = true,
+                remainingDrops = remaining,
+            )
+
             else -> ReplantPlan(shouldReplant = false, consumeFromInventory = false, remainingDrops = remaining)
         }
     }
 }
 
 object ToolDurabilityGuard {
-    fun canBreakExtra(
-        currentDamage: Int,
-        maxDamage: Int,
-        unbreakable: Boolean,
-        preserveTool: Boolean,
-    ): Boolean {
+    fun canBreakExtra(currentDamage: Int, maxDamage: Int, unbreakable: Boolean, preserveTool: Boolean): Boolean {
         if (!preserveTool || unbreakable || maxDamage <= 0) return true
         val remaining = maxDamage - currentDamage
         // 元ブロック自身の耐久消費 1 を見越し、追加破壊後に残耐久 1 を維持するため remaining <= 2 で停止する

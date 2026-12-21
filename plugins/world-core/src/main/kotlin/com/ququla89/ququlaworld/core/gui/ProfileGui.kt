@@ -19,14 +19,8 @@ import org.bukkit.inventory.meta.SkullMeta
 import org.bukkit.plugin.Plugin
 import kotlin.math.roundToInt
 
-class ProfileGui(
-    private val plugin: Plugin,
-    private val service: WorldCoreService,
-) : Listener {
-    fun open(
-        player: Player,
-        screen: ProfileScreen = ProfileScreen.Main,
-    ) {
+class ProfileGui(private val plugin: Plugin, private val service: WorldCoreService) : Listener {
+    fun open(player: Player, screen: ProfileScreen = ProfileScreen.Main) {
         val inventory =
             when (screen) {
                 ProfileScreen.Main -> buildMainInventory(player)
@@ -69,6 +63,7 @@ class ProfileGui(
                     },
                 )
             }
+
             is GuiAction.TriggerShortcut -> {
                 val shortcutId = holder.shortcutIds.getOrNull(action.index) ?: return
                 playSound(player, action.sound)
@@ -85,6 +80,7 @@ class ProfileGui(
                     },
                 )
             }
+
             GuiAction.Close -> {
                 playSound(player, GuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -96,7 +92,9 @@ class ProfileGui(
                     },
                 )
             }
+
             GuiAction.Deny -> playSound(player, GuiSound.DENY)
+
             GuiAction.Ignore -> Unit
         }
     }
@@ -172,13 +170,16 @@ class ProfileGui(
             ProfileGuiState.MAIN_SLOT_ACHIEVEMENTS,
             createButton(
                 material = Material.NETHER_STAR,
-                name = Component.text("実績一覧 (${profile.unlockedAchievements.size} / ${definitions.size})", NamedTextColor.LIGHT_PURPLE),
+                name = Component.text(
+                    "実績一覧 (${profile.unlockedAchievements.size} / ${definitions.size})",
+                    NamedTextColor.LIGHT_PURPLE,
+                ),
                 lore =
-                    listOf(
-                        Component.text("解除済み・未達成の実績を確認できます。", NamedTextColor.GRAY),
-                        Component.empty(),
-                        Component.text("▶ 左クリック: 実績一覧を開く", NamedTextColor.YELLOW),
-                    ),
+                listOf(
+                    Component.text("解除済み・未達成の実績を確認できます。", NamedTextColor.GRAY),
+                    Component.empty(),
+                    Component.text("▶ 左クリック: 実績一覧を開く", NamedTextColor.YELLOW),
+                ),
             ),
         )
 
@@ -188,12 +189,12 @@ class ProfileGui(
                 material = Material.CHEST,
                 name = Component.text("納品対象アイテム ($deliverablesCount 種)", NamedTextColor.GREEN),
                 lore =
-                    listOf(
-                        Component.text("王国納品用チェストを閉じると自動回収され、", NamedTextColor.GRAY),
-                        Component.text("約 $minDuration 〜 $maxDuration 後に報酬が反映されます。", NamedTextColor.GRAY),
-                        Component.empty(),
-                        Component.text("▶ 左クリック: 対象一覧を開く", NamedTextColor.YELLOW),
-                    ),
+                listOf(
+                    Component.text("王国納品用チェストを閉じると自動回収され、", NamedTextColor.GRAY),
+                    Component.text("約 $minDuration 〜 $maxDuration 後に報酬が反映されます。", NamedTextColor.GRAY),
+                    Component.empty(),
+                    Component.text("▶ 左クリック: 対象一覧を開く", NamedTextColor.YELLOW),
+                ),
             ),
         )
 
@@ -220,10 +221,7 @@ class ProfileGui(
         return inventory
     }
 
-    private fun buildAchievementsInventory(
-        player: Player,
-        requestedPage: Int,
-    ): Inventory {
+    private fun buildAchievementsInventory(player: Player, requestedPage: Int): Inventory {
         val definitions = service.getAchievementDefinitions().values.toList()
         val unlocked = service.getUnlockedAchievements(player.uniqueId)
         val totalPages = ProfileGuiState.totalPages(definitions.size)
@@ -289,15 +287,18 @@ class ProfileGui(
             page = page,
             totalPages = totalPages,
             infoItem =
-                createButton(
-                    material = Material.BOOK,
-                    name = Component.text("実績進捗", NamedTextColor.LIGHT_PURPLE),
-                    lore =
-                        listOf(
-                            Component.text("解除済み: $unlockedCount / ${definitions.size} ($percent%)", NamedTextColor.YELLOW),
-                            Component.text("納品や追加コンテンツで解除されます。", NamedTextColor.GRAY),
-                        ),
+            createButton(
+                material = Material.BOOK,
+                name = Component.text("実績進捗", NamedTextColor.LIGHT_PURPLE),
+                lore =
+                listOf(
+                    Component.text(
+                        "解除済み: $unlockedCount / ${definitions.size} ($percent%)",
+                        NamedTextColor.YELLOW,
+                    ),
+                    Component.text("納品や追加コンテンツで解除されます。", NamedTextColor.GRAY),
                 ),
+            ),
         )
 
         return inventory
@@ -364,28 +365,23 @@ class ProfileGui(
             page = page,
             totalPages = totalPages,
             infoItem =
-                createButton(
-                    material = Material.BOOK,
-                    name = Component.text("納品ルール", NamedTextColor.GOLD),
-                    lore =
-                        listOf(
-                            Component.text("報酬反映まで: $minDuration 〜 $maxDuration", NamedTextColor.YELLOW),
-                            Component.text("死亡時蘇生代: 所持ポイントの $feePercent%", NamedTextColor.RED),
-                            Component.text("追加チェスト作成: /deliv（チェスト+コンパス）", NamedTextColor.AQUA),
-                            Component.text("※カスタム魚などの特殊アイテムも納品できます。", NamedTextColor.GRAY),
-                        ),
+            createButton(
+                material = Material.BOOK,
+                name = Component.text("納品ルール", NamedTextColor.GOLD),
+                lore =
+                listOf(
+                    Component.text("報酬反映まで: $minDuration 〜 $maxDuration", NamedTextColor.YELLOW),
+                    Component.text("死亡時蘇生代: 所持ポイントの $feePercent%", NamedTextColor.RED),
+                    Component.text("追加チェスト作成: /deliv（チェスト+コンパス）", NamedTextColor.AQUA),
+                    Component.text("※カスタム魚などの特殊アイテムも納品できます。", NamedTextColor.GRAY),
                 ),
+            ),
         )
 
         return inventory
     }
 
-    private fun applyNavigationBar(
-        inventory: Inventory,
-        page: Int,
-        totalPages: Int,
-        infoItem: ItemStack,
-    ) {
+    private fun applyNavigationBar(inventory: Inventory, page: Int, totalPages: Int, infoItem: ItemStack) {
         val filler = createFiller()
         for (slot in ProfileGuiState.LIST_SLOT_BACK until ProfileGuiState.LIST_SIZE) {
             inventory.setItem(slot, filler)
@@ -448,11 +444,7 @@ class ProfileGui(
         inventory.setItem(ProfileGuiState.LIST_SLOT_INFO, infoItem)
     }
 
-    private fun createButton(
-        material: Material,
-        name: Component,
-        lore: List<Component>,
-    ): ItemStack {
+    private fun createButton(material: Material, name: Component, lore: List<Component>): ItemStack {
         val item = ItemStack(material, 1)
         val meta = item.itemMeta
         meta.displayName(noItalic(name))
@@ -471,10 +463,7 @@ class ProfileGui(
 
     private fun noItalic(component: Component): Component = component.decoration(TextDecoration.ITALIC, false)
 
-    private fun playSound(
-        player: Player,
-        sound: GuiSound,
-    ) {
+    private fun playSound(player: Player, sound: GuiSound) {
         val bukkitSound =
             when (sound) {
                 GuiSound.CLICK -> Sound.UI_BUTTON_CLICK

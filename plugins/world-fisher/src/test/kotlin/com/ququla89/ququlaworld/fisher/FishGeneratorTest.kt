@@ -15,7 +15,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class FishGeneratorTest {
-    private fun defaultConfig(): WorldFisherConfig = WorldFisherConfig.from(YamlConfiguration(), Logger.getLogger("FishGenTest"))
+    private fun defaultConfig(): WorldFisherConfig =
+        WorldFisherConfig.from(YamlConfiguration(), Logger.getLogger("FishGenTest"))
 
     @Test
     fun `resource config yaml parses cleanly with 8 real species`() {
@@ -69,7 +70,9 @@ class FishGeneratorTest {
         assertTrue("iwashi" in jungleCandidates)
         assertTrue("tara" !in jungleCandidates)
 
-        val coldOceanCandidates = FishGenerator.candidatesForBiome(config.fishes.values, "cold_ocean").map { it.id }.toSet()
+        val coldOceanCandidates = FishGenerator.candidatesForBiome(config.fishes.values, "cold_ocean").map {
+            it.id
+        }.toSet()
         assertTrue("tara" in coldOceanCandidates)
         assertTrue("iwashi" in coldOceanCandidates)
         assertTrue("pirarucu" !in coldOceanCandidates)

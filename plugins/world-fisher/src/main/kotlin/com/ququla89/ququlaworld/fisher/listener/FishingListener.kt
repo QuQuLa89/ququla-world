@@ -11,10 +11,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerFishEvent
 
-class FishingListener(
-    private val service: WorldFisherService,
-    private val customFishItem: CustomFishItem,
-) : Listener {
+class FishingListener(private val service: WorldFisherService, private val customFishItem: CustomFishItem) : Listener {
     @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     fun onPlayerFish(event: PlayerFishEvent) {
         if (event.state != PlayerFishEvent.State.CAUGHT_FISH) return
@@ -65,7 +62,9 @@ class FishingListener(
         player.sendMessage(
             Component.text(
                 "釣り上げた！ $tierPrefix${fish.species.name}" +
-                    "（${CustomFishItem.formatSize(fish.sizeCm)} / ${CustomFishItem.formatWeight(fish.weightKg)}$traitSuffix）$badgeSuffix",
+                    "（${CustomFishItem.formatSize(
+                        fish.sizeCm,
+                    )} / ${CustomFishItem.formatWeight(fish.weightKg)}$traitSuffix）$badgeSuffix",
                 color,
             ),
         )

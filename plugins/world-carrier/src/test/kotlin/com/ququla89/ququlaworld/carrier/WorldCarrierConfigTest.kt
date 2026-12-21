@@ -62,7 +62,9 @@ class WorldCarrierConfigTest {
 
     @Test
     fun `texture falls back to built-in default supports none and encodes minecraft texture urls`() {
-        val sampleUrl = "http://textures.minecraft.net/texture/a562a37b871f964bfc3e1311ea672aaa03984a5dc472154a34dc25af157e382b"
+        val sampleUrl =
+            "http://textures.minecraft.net/texture/" +
+                "a562a37b871f964bfc3e1311ea672aaa03984a5dc472154a34dc25af157e382b"
         val yaml = YamlConfiguration()
         yaml.set("mobs.PIG.name", "ブタ")
         yaml.set("mobs.PIG.points", 18L)

@@ -9,14 +9,8 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.entity.Player
 
-class ProfileCommand(
-    private val service: WorldCoreService,
-    private val profileGui: ProfileGui,
-) : BasicCommand {
-    override fun execute(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ) {
+class ProfileCommand(private val service: WorldCoreService, private val profileGui: ProfileGui) : BasicCommand {
+    override fun execute(commandSourceStack: CommandSourceStack, args: Array<String>) {
         val player = commandSourceStack.sender as? Player
         if (player == null) {
             commandSourceStack.sender.sendMessage(
@@ -42,10 +36,7 @@ class ProfileCommand(
         )
     }
 
-    override fun suggest(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ): Collection<String> {
+    override fun suggest(commandSourceStack: CommandSourceStack, args: Array<String>): Collection<String> {
         if (args.size <= 1) {
             val prefix = args.firstOrNull().orEmpty()
             return listOf("text").filter { it.startsWith(prefix, ignoreCase = true) }

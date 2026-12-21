@@ -8,14 +8,9 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.entity.Player
 
-class CarrierCommand(
-    private val service: WorldCarrierService,
-    private val collectionGui: CarrierCollectionGui,
-) : BasicCommand {
-    override fun execute(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ) {
+class CarrierCommand(private val service: WorldCarrierService, private val collectionGui: CarrierCollectionGui) :
+    BasicCommand {
+    override fun execute(commandSourceStack: CommandSourceStack, args: Array<String>) {
         val player = commandSourceStack.sender as? Player
         if (player == null) {
             commandSourceStack.sender.sendMessage(
@@ -39,10 +34,7 @@ class CarrierCommand(
         )
     }
 
-    override fun suggest(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ): Collection<String> =
+    override fun suggest(commandSourceStack: CommandSourceStack, args: Array<String>): Collection<String> =
         if (args.size <= 1) {
             val prefix = args.firstOrNull()?.lowercase().orEmpty()
             listOf("text").filter { it.startsWith(prefix) }

@@ -18,14 +18,9 @@ import java.util.Base64
 import java.util.Locale
 import java.util.UUID
 
-data class CarriedMobHeadMeta(
-    val carrierUid: String,
-    val entityType: EntityType,
-)
+data class CarriedMobHeadMeta(val carrierUid: String, val entityType: EntityType)
 
-class MobHeadItem(
-    plugin: Plugin,
-) {
+class MobHeadItem(plugin: Plugin) {
     private val keyUid = NamespacedKey(plugin, KEY_CARRIER_UID)
     private val keyEntityType = NamespacedKey(plugin, KEY_ENTITY_TYPE)
 
@@ -120,11 +115,7 @@ class MobHeadItem(
             return trimmed
         }
 
-        fun applyTexture(
-            meta: SkullMeta,
-            entityType: EntityType,
-            textureBase64: String?,
-        ) {
+        fun applyTexture(meta: SkullMeta, entityType: EntityType, textureBase64: String?) {
             val normalized = normalizeTextureValue(textureBase64) ?: return
             val profileUuid = UUID.nameUUIDFromBytes("worldcarrier:${entityType.name}".toByteArray())
             val profile = Bukkit.createProfile(profileUuid)

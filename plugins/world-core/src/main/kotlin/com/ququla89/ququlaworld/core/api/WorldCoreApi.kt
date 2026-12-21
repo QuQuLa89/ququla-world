@@ -24,25 +24,14 @@ data class DeliveryAppraisal(
 interface DeliveryAppraiser {
     val id: String
 
-    fun appraise(
-        playerId: UUID,
-        item: ItemStack,
-    ): DeliveryAppraisal?
+    fun appraise(playerId: UUID, item: ItemStack): DeliveryAppraisal?
 
     fun dedupeKey(item: ItemStack): String? = null
 
-    fun onDelivered(
-        playerId: UUID,
-        item: ItemStack,
-        appraisal: DeliveryAppraisal,
-    ) {}
+    fun onDelivered(playerId: UUID, item: ItemStack, appraisal: DeliveryAppraisal) {}
 }
 
-data class AchievementDefinition(
-    val id: String,
-    val name: String,
-    val description: String,
-)
+data class AchievementDefinition(val id: String, val name: String, val description: String)
 
 data class PlayerProfile(
     val playerId: UUID,
@@ -57,17 +46,9 @@ data class PlayerProfile(
 interface WorldCoreApi {
     fun getPoints(playerId: UUID): Long
 
-    fun addPoints(
-        playerId: UUID,
-        amount: Long,
-        reason: String,
-    ): Long
+    fun addPoints(playerId: UUID, amount: Long, reason: String): Long
 
-    fun deductPoints(
-        playerId: UUID,
-        amount: Long,
-        reason: String,
-    ): Long
+    fun deductPoints(playerId: UUID, amount: Long, reason: String): Long
 
     fun registerAppraiser(appraiser: DeliveryAppraiser)
 
@@ -77,10 +58,7 @@ interface WorldCoreApi {
 
     fun getAchievementDefinitions(): Map<String, AchievementDefinition>
 
-    fun unlockAchievement(
-        playerId: UUID,
-        achievementId: String,
-    ): Boolean
+    fun unlockAchievement(playerId: UUID, achievementId: String): Boolean
 
     fun getUnlockedAchievements(playerId: UUID): Set<String>
 

@@ -21,10 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.math.floor
 import kotlin.random.Random
 
-data class MatchedAppraisal(
-    val appraisal: DeliveryAppraisal,
-    val appraiser: DeliveryAppraiser?,
-)
+data class MatchedAppraisal(val appraisal: DeliveryAppraisal, val appraiser: DeliveryAppraiser?)
 
 data class DeliverySubmissionResult(
     val deliveryId: Long,
@@ -34,15 +31,9 @@ data class DeliverySubmissionResult(
     val deliverAtEpochSec: Long,
 )
 
-data class ReviveFeeResult(
-    val feeDeducted: Long,
-    val newBalance: Long,
-)
+data class ReviveFeeResult(val feeDeducted: Long, val newBalance: Long)
 
-data class CompassConsumptionPlan(
-    val convertCount: Int,
-    val deductionsBySlot: Map<Int, Int>,
-)
+data class CompassConsumptionPlan(val convertCount: Int, val deductionsBySlot: Map<Int, Int>)
 
 class WorldCoreService(
     private val database: WorldCoreDatabase,
@@ -90,20 +81,12 @@ class WorldCoreService(
 
     override fun getPoints(playerId: UUID): Long = database.getPoints(playerId)
 
-    override fun addPoints(
-        playerId: UUID,
-        amount: Long,
-        reason: String,
-    ): Long {
+    override fun addPoints(playerId: UUID, amount: Long, reason: String): Long {
         require(amount >= 0L) { "amount must be non-negative: $amount" }
         return database.addPoints(playerId, amount)
     }
 
-    override fun deductPoints(
-        playerId: UUID,
-        amount: Long,
-        reason: String,
-    ): Long {
+    override fun deductPoints(playerId: UUID, amount: Long, reason: String): Long {
         require(amount >= 0L) { "amount must be non-negative: $amount" }
         return database.deductPoints(playerId, amount)
     }
@@ -121,15 +104,11 @@ class WorldCoreService(
         achievements[definition.id] = definition
     }
 
-    override fun getAchievementDefinitions(): Map<String, AchievementDefinition> =
-        synchronized(achievements) {
-            LinkedHashMap(achievements)
-        }
+    override fun getAchievementDefinitions(): Map<String, AchievementDefinition> = synchronized(achievements) {
+        LinkedHashMap(achievements)
+    }
 
-    override fun unlockAchievement(
-        playerId: UUID,
-        achievementId: String,
-    ): Boolean {
+    override fun unlockAchievement(playerId: UUID, achievementId: String): Boolean {
         val now = clock.instant().epochSecond
         val newlyUnlocked = database.unlockAchievement(playerId, achievementId, now)
         if (newlyUnlocked) {
@@ -167,10 +146,9 @@ class WorldCoreService(
         profileShortcuts.remove(id)
     }
 
-    override fun getProfileShortcuts(): List<ProfileShortcut> =
-        synchronized(profileShortcuts) {
-            profileShortcuts.values.toList()
-        }
+    override fun getProfileShortcuts(): List<ProfileShortcut> = synchronized(profileShortcuts) {
+        profileShortcuts.values.toList()
+    }
 
     override fun openProfileGui(player: Player) {
         profileGuiOpener(player)
@@ -188,10 +166,7 @@ class WorldCoreService(
 
     fun getChestOwner(pos: ChestPos): UUID? = chestIndex[pos]
 
-    fun registerChest(
-        pos: ChestPos,
-        ownerId: UUID,
-    ) {
+    fun registerChest(pos: ChestPos, ownerId: UUID) {
         val now = clock.instant().epochSecond
         database.saveDeliveryChest(pos, ownerId, now)
         chestIndex[pos] = ownerId
@@ -202,10 +177,7 @@ class WorldCoreService(
         return database.deleteDeliveryChest(pos)
     }
 
-    fun appraiseVanilla(
-        material: Material,
-        amount: Int,
-    ): DeliveryAppraisal? {
+    fun appraiseVanilla(material: Material, amount: Int): DeliveryAppraisal? {
         if (amount <= 0) return null
         val unitPoints = config.vanillaItemPoints[material] ?: return null
         if (unitPoints <= 0L) return null
@@ -216,15 +188,10 @@ class WorldCoreService(
         )
     }
 
-    fun appraiseItem(
-        playerId: UUID,
-        item: ItemStack,
-    ): DeliveryAppraisal? = appraiseItemWithSource(playerId, item)?.appraisal
+    fun appraiseItem(playerId: UUID, item: ItemStack): DeliveryAppraisal? =
+        appraiseItemWithSource(playerId, item)?.appraisal
 
-    fun appraiseItemWithSource(
-        playerId: UUID,
-        item: ItemStack,
-    ): MatchedAppraisal? =
+    fun appraiseItemWithSource(playerId: UUID, item: ItemStack): MatchedAppraisal? =
         appraiseWithSource(item.type, item.amount) { appraiser ->
             appraiser.appraise(playerId, item)
         }
@@ -255,10 +222,7 @@ class WorldCoreService(
         return MatchedAppraisal(appraisal = vanilla, appraiser = null)
     }
 
-    fun submitDelivery(
-        playerId: UUID,
-        appraisals: List<DeliveryAppraisal>,
-    ): DeliverySubmissionResult? {
+    fun submitDelivery(playerId: UUID, appraisals: List<DeliveryAppraisal>): DeliverySubmissionResult? {
         val valid = appraisals.filter { it.points > 0L && it.itemCount > 0 }
         if (valid.isEmpty()) return null
 
@@ -309,7 +273,8 @@ class WorldCoreService(
         )
     }
 
-    fun settleDueDeliveries(playerId: UUID): SettledBatch? = database.settleDueDeliveriesForPlayer(playerId, clock.instant().epochSecond)
+    fun settleDueDeliveries(playerId: UUID): SettledBatch? =
+        database.settleDueDeliveriesForPlayer(playerId, clock.instant().epochSecond)
 
     fun applyReviveFee(playerId: UUID): ReviveFeeResult {
         val current = database.getPoints(playerId)
@@ -340,20 +305,14 @@ class WorldCoreService(
         fun isAirMaterial(material: Material): Boolean =
             material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR
 
-        fun calculateReviveFee(
-            currentPoints: Long,
-            feeRate: Double,
-        ): Long {
+        fun calculateReviveFee(currentPoints: Long, feeRate: Double): Long {
             if (currentPoints <= 0L || feeRate <= 0.0 || feeRate.isNaN()) return 0L
             return floor(currentPoints.toDouble() * feeRate.coerceIn(0.0, 1.0))
                 .toLong()
                 .coerceIn(0L, currentPoints)
         }
 
-        fun planCompassConsumption(
-            chestCountInMainHand: Int,
-            compassCountsBySlot: List<Int>,
-        ): CompassConsumptionPlan {
+        fun planCompassConsumption(chestCountInMainHand: Int, compassCountsBySlot: List<Int>): CompassConsumptionPlan {
             val safeChests = chestCountInMainHand.coerceAtLeast(0)
             val totalCompasses = compassCountsBySlot.sumOf { it.coerceAtLeast(0) }
             val convertCount = minOf(safeChests, totalCompasses)

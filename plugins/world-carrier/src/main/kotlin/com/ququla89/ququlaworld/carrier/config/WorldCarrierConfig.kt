@@ -21,12 +21,7 @@ data class WorldCarrierConfig(
     val defaultPoints: Long,
     val mobCatalog: Map<EntityType, MobCatalogEntry>,
 ) {
-    fun isCapturable(
-        entityType: EntityType,
-        isMob: Boolean,
-        isEnemy: Boolean,
-        isBoss: Boolean,
-    ): Boolean {
+    fun isCapturable(entityType: EntityType, isMob: Boolean, isEnemy: Boolean, isBoss: Boolean): Boolean {
         if (!isMob || entityType == EntityType.PLAYER) return false
         if (entityType in denyTypes) return false
         if (entityType in allowTypes) return true
@@ -35,7 +30,8 @@ data class WorldCarrierConfig(
 
     fun resolvePoints(entityType: EntityType): Long = mobCatalog[entityType]?.points ?: defaultPoints
 
-    fun resolveDisplayName(entityType: EntityType): String = mobCatalog[entityType]?.displayName ?: formatFallbackName(entityType)
+    fun resolveDisplayName(entityType: EntityType): String =
+        mobCatalog[entityType]?.displayName ?: formatFallbackName(entityType)
 
     fun resolveIcon(entityType: EntityType): Material = mobCatalog[entityType]?.icon ?: Material.PLAYER_HEAD
 
@@ -124,7 +120,8 @@ data class WorldCarrierConfig(
             logger: Logger? = null,
             isValidItemMaterial: (Material) -> Boolean = { !WorldCoreService.isAirMaterial(it) },
         ): WorldCarrierConfig {
-            val allowTypes = parseEntityTypeSet(config.getStringList("capture.allow-types"), "capture.allow-types", logger)
+            val allowTypes =
+                parseEntityTypeSet(config.getStringList("capture.allow-types"), "capture.allow-types", logger)
             val denyTypes =
                 if (config.contains("capture.deny-types")) {
                     parseEntityTypeSet(config.getStringList("capture.deny-types"), "capture.deny-types", logger)
@@ -137,7 +134,9 @@ data class WorldCarrierConfig(
                 if (rawDefaultPoints > 0L) {
                     rawDefaultPoints
                 } else {
-                    logger?.warning("Invalid delivery.default-points '$rawDefaultPoints'; falling back to $DEFAULT_POINTS.")
+                    logger?.warning(
+                        "Invalid delivery.default-points '$rawDefaultPoints'; falling back to $DEFAULT_POINTS.",
+                    )
                     DEFAULT_POINTS
                 }
 
@@ -169,7 +168,9 @@ data class WorldCarrierConfig(
                             parsedIcon
                         } else {
                             if (rawIcon != null) {
-                                logger?.warning("Invalid icon material '$rawIcon' for mob '$key'; falling back to PLAYER_HEAD.")
+                                logger?.warning(
+                                    "Invalid icon material '$rawIcon' for mob '$key'; falling back to PLAYER_HEAD.",
+                                )
                             }
                             Material.PLAYER_HEAD
                         }
@@ -200,20 +201,37 @@ data class WorldCarrierConfig(
             )
         }
 
-        fun formatFallbackName(entityType: EntityType): String =
-            entityType.name
-                .lowercase()
-                .split('_')
-                .joinToString(" ") { part -> part.replaceFirstChar { it.uppercaseChar() } }
+        fun formatFallbackName(entityType: EntityType): String = entityType.name
+            .lowercase()
+            .split('_')
+            .joinToString(" ") { part -> part.replaceFirstChar { it.uppercaseChar() } }
 
         fun defaultMobCatalog(): Map<EntityType, MobCatalogEntry> {
             val entries =
                 listOf(
-                    MobCatalogEntry(EntityType.VILLAGER, "村人", 150L, Material.EMERALD, defaultTextureBase64(EntityType.VILLAGER)),
+                    MobCatalogEntry(
+                        EntityType.VILLAGER,
+                        "村人",
+                        150L,
+                        Material.EMERALD,
+                        defaultTextureBase64(EntityType.VILLAGER),
+                    ),
                     MobCatalogEntry(EntityType.COW, "ウシ", 20L, Material.BEEF, defaultTextureBase64(EntityType.COW)),
                     MobCatalogEntry(EntityType.PIG, "ブタ", 18L, Material.PORKCHOP, defaultTextureBase64(EntityType.PIG)),
-                    MobCatalogEntry(EntityType.SHEEP, "ヒツジ", 18L, Material.WHITE_WOOL, defaultTextureBase64(EntityType.SHEEP)),
-                    MobCatalogEntry(EntityType.CHICKEN, "ニワトリ", 15L, Material.FEATHER, defaultTextureBase64(EntityType.CHICKEN)),
+                    MobCatalogEntry(
+                        EntityType.SHEEP,
+                        "ヒツジ",
+                        18L,
+                        Material.WHITE_WOOL,
+                        defaultTextureBase64(EntityType.SHEEP),
+                    ),
+                    MobCatalogEntry(
+                        EntityType.CHICKEN,
+                        "ニワトリ",
+                        15L,
+                        Material.FEATHER,
+                        defaultTextureBase64(EntityType.CHICKEN),
+                    ),
                     MobCatalogEntry(EntityType.WOLF, "オオカミ", 35L, Material.BONE, defaultTextureBase64(EntityType.WOLF)),
                     MobCatalogEntry(EntityType.CAT, "ネコ", 35L, Material.STRING, defaultTextureBase64(EntityType.CAT)),
                     MobCatalogEntry(
@@ -227,11 +245,7 @@ data class WorldCarrierConfig(
             return entries.associateByTo(LinkedHashMap()) { it.entityType }
         }
 
-        private fun parseEntityTypeSet(
-            rawList: List<String>,
-            path: String,
-            logger: Logger?,
-        ): Set<EntityType> {
+        private fun parseEntityTypeSet(rawList: List<String>, path: String, logger: Logger?): Set<EntityType> {
             val result = linkedSetOf<EntityType>()
             for (raw in rawList) {
                 val parsed = parseEntityType(raw)

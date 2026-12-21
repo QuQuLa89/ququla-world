@@ -9,14 +9,9 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.entity.Player
 
-class FishCommand(
-    private val service: WorldFisherService,
-    private val collectionGui: FishCollectionGui,
-) : BasicCommand {
-    override fun execute(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ) {
+class FishCommand(private val service: WorldFisherService, private val collectionGui: FishCollectionGui) :
+    BasicCommand {
+    override fun execute(commandSourceStack: CommandSourceStack, args: Array<String>) {
         val player = commandSourceStack.sender as? Player
         if (player == null) {
             commandSourceStack.sender.sendMessage(
@@ -40,10 +35,7 @@ class FishCommand(
         )
     }
 
-    override fun suggest(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ): Collection<String> =
+    override fun suggest(commandSourceStack: CommandSourceStack, args: Array<String>): Collection<String> =
         if (args.size <= 1) {
             val prefix = args.firstOrNull()?.lowercase().orEmpty()
             listOf("text").filter { it.startsWith(prefix) }
@@ -68,8 +60,12 @@ class FishCommand(
                 player.sendMessage(
                     Component.text(
                         "・${species.name}: ${record.catchCount}匹 (珍品 ${record.oddCount}) | " +
-                            "体長 ${CustomFishItem.formatSize(record.minSizeCm)}〜${CustomFishItem.formatSize(record.maxSizeCm)} | " +
-                            "重量 ${CustomFishItem.formatWeight(record.minWeightKg)}〜${CustomFishItem.formatWeight(record.maxWeightKg)}",
+                            "体長 ${CustomFishItem.formatSize(
+                                record.minSizeCm,
+                            )}〜${CustomFishItem.formatSize(record.maxSizeCm)} | " +
+                            "重量 ${CustomFishItem.formatWeight(
+                                record.minWeightKg,
+                            )}〜${CustomFishItem.formatWeight(record.maxWeightKg)}",
                         NamedTextColor.WHITE,
                     ),
                 )

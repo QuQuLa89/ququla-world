@@ -63,7 +63,8 @@ class MeatDatabaseTest {
             assertEquals(60.0, afterSmoke.bestAroma)
             assertEquals(64.0, afterSmoke.bestUmami)
 
-            val exquisite = SmokingOutcome(90.0, 92.0, 91.0, SmokeRank.EXQUISITE, CampfireKind.SOUL, false, "サクラ・真紅の幹・歪んだ幹")
+            val exquisite =
+                SmokingOutcome(90.0, 92.0, 91.0, SmokeRank.EXQUISITE, CampfireKind.SOUL, false, "サクラ・真紅の幹・歪んだ幹")
             db.recordSmoked(playerId, "beef", 1, exquisite)
             val afterBest = assertNotNull(db.getPlayerRecords(playerId)["beef"])
             assertEquals(3L, afterBest.smokedCount)

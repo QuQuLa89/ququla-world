@@ -8,13 +8,8 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.entity.Player
 
-class MdcCommand(
-    private val service: WorldMdcService,
-) : BasicCommand {
-    override fun execute(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ) {
+class MdcCommand(private val service: WorldMdcService) : BasicCommand {
+    override fun execute(commandSourceStack: CommandSourceStack, args: Array<String>) {
         val player = commandSourceStack.sender as? Player
         if (player == null) {
             commandSourceStack.sender.sendMessage(
@@ -36,14 +31,17 @@ class MdcCommand(
                 player.sendMessage(Component.text("WorldMDC の全モードを $label に切り替えました。", color))
                 sendStatus(player)
             }
+
             "on" -> {
                 service.setAll(player.uniqueId, true)
                 player.sendMessage(Component.text("WorldMDC の全モードを ON にしました。", NamedTextColor.GREEN))
             }
+
             "off" -> {
                 service.setAll(player.uniqueId, false)
                 player.sendMessage(Component.text("WorldMDC の全モードを OFF にしました。", NamedTextColor.GRAY))
             }
+
             else -> {
                 val mode = MdcMode.fromKey(sub)
                 if (mode == null) {
@@ -53,8 +51,11 @@ class MdcCommand(
                 val updated =
                     when (args.getOrNull(1)?.lowercase()) {
                         null -> service.toggleMode(player.uniqueId, mode)
+
                         "on" -> service.setMode(player.uniqueId, mode, true)
+
                         "off" -> service.setMode(player.uniqueId, mode, false)
+
                         else -> {
                             sendUsage(player)
                             return
@@ -68,15 +69,13 @@ class MdcCommand(
         }
     }
 
-    override fun suggest(
-        commandSourceStack: CommandSourceStack,
-        args: Array<String>,
-    ): Collection<String> =
+    override fun suggest(commandSourceStack: CommandSourceStack, args: Array<String>): Collection<String> =
         when (args.size) {
             0, 1 -> {
                 val prefix = args.firstOrNull()?.lowercase().orEmpty()
                 FIRST_ARGS.filter { it.startsWith(prefix) }
             }
+
             2 -> {
                 if (MdcMode.fromKey(args[0]) != null) {
                     val prefix = args[1].lowercase()
@@ -85,6 +84,7 @@ class MdcCommand(
                     emptyList()
                 }
             }
+
             else -> emptyList()
         }
 

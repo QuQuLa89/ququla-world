@@ -97,10 +97,7 @@ class WorldFisherPlugin : JavaPlugin() {
     }
 
     companion object {
-        fun formatStartupBanner(
-            pluginName: String,
-            version: String,
-            speciesCount: Int,
-        ): String = "$pluginName v$version initialized ($speciesCount species loaded)."
+        fun formatStartupBanner(pluginName: String, version: String, speciesCount: Int): String =
+            "$pluginName v$version initialized ($speciesCount species loaded)."
     }
 }

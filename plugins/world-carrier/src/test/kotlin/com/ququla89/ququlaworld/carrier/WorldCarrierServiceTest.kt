@@ -21,17 +21,16 @@ class WorldCarrierServiceTest {
     @TempDir
     lateinit var tempDir: Path
 
-    private fun testConfig(): WorldCarrierConfig =
-        WorldCarrierConfig(
-            allowTypes = emptySet(),
-            denyTypes = WorldCarrierConfig.DEFAULT_DENY_TYPES,
-            defaultPoints = 15L,
-            mobCatalog =
-                linkedMapOf(
-                    EntityType.VILLAGER to MobCatalogEntry(EntityType.VILLAGER, "村人", 150L, Material.EMERALD),
-                    EntityType.COW to MobCatalogEntry(EntityType.COW, "ウシ", 20L, Material.BEEF),
-                ),
-        )
+    private fun testConfig(): WorldCarrierConfig = WorldCarrierConfig(
+        allowTypes = emptySet(),
+        denyTypes = WorldCarrierConfig.DEFAULT_DENY_TYPES,
+        defaultPoints = 15L,
+        mobCatalog =
+        linkedMapOf(
+            EntityType.VILLAGER to MobCatalogEntry(EntityType.VILLAGER, "村人", 150L, Material.EMERALD),
+            EntityType.COW to MobCatalogEntry(EntityType.COW, "ウシ", 20L, Material.BEEF),
+        ),
+    )
 
     @Test
     fun `appraiseCarriedMob awards authoritative type points and blocks invalid or stacked heads`() {

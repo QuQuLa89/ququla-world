@@ -24,10 +24,8 @@ import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Merchant
 
-class CarrierCaptureListener(
-    private val service: WorldCarrierService,
-    private val mobHeadItem: MobHeadItem,
-) : Listener {
+class CarrierCaptureListener(private val service: WorldCarrierService, private val mobHeadItem: MobHeadItem) :
+    Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInteractEntity(event: PlayerInteractAtEntityEvent) {
         if (event.hand != EquipmentSlot.HAND) return
@@ -93,7 +91,9 @@ class CarrierCaptureListener(
         val entityType = entity.type
         val mobDisplayName = service.getConfig().resolveDisplayName(entityType)
         val customName =
-            entity.customName()?.let { PlainTextComponentSerializer.plainText().serialize(it) }?.takeIf { it.isNotBlank() }
+            entity.customName()?.let {
+                PlainTextComponentSerializer.plainText().serialize(it)
+            }?.takeIf { it.isNotBlank() }
         val currentHealth = entity.health
         val maxHealth = entity.getAttribute(Attribute.MAX_HEALTH)?.value ?: currentHealth
         val tamedStatus = resolveTamedStatus(entity)
@@ -136,10 +136,7 @@ class CarrierCaptureListener(
         return false
     }
 
-    private fun canCaptureOwnedEntity(
-        entity: LivingEntity,
-        player: Player,
-    ): Boolean {
+    private fun canCaptureOwnedEntity(entity: LivingEntity, player: Player): Boolean {
         if (player.hasPermission(ADMIN_PERMISSION)) return true
 
         if (entity is Tameable && entity.isTamed) {
@@ -163,22 +160,20 @@ class CarrierCaptureListener(
         return true
     }
 
-    private fun resolveTamedStatus(entity: LivingEntity): String? =
-        when (entity) {
-            is Tameable -> if (entity.isTamed) "懐き済み" else "野生"
-            is Fox ->
-                if (entity.firstTrustedPlayer != null || entity.secondTrustedPlayer != null) {
-                    "懐き済み"
-                } else {
-                    "野生"
-                }
-            else -> null
-        }
+    private fun resolveTamedStatus(entity: LivingEntity): String? = when (entity) {
+        is Tameable -> if (entity.isTamed) "懐き済み" else "野生"
 
-    private fun deny(
-        player: Player,
-        message: String,
-    ) {
+        is Fox ->
+            if (entity.firstTrustedPlayer != null || entity.secondTrustedPlayer != null) {
+                "懐き済み"
+            } else {
+                "野生"
+            }
+
+        else -> null
+    }
+
+    private fun deny(player: Player, message: String) {
         player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.8f, 1.0f)
         player.sendMessage(Component.text(message, NamedTextColor.RED))
     }

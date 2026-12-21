@@ -26,10 +26,7 @@ class CarrierCollectionGui(
     private val service: WorldCarrierService,
     private val worldCoreApi: WorldCoreApi,
 ) : Listener {
-    fun open(
-        player: Player,
-        requestedPage: Int = 0,
-    ) {
+    fun open(player: Player, requestedPage: Int = 0) {
         val inventory = buildCollectionInventory(player, requestedPage)
         player.openInventory(inventory)
     }
@@ -53,6 +50,7 @@ class CarrierCollectionGui(
                     },
                 )
             }
+
             CarrierCollectionAction.BackToProfile -> {
                 playSound(player, CarrierGuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -64,6 +62,7 @@ class CarrierCollectionGui(
                     },
                 )
             }
+
             CarrierCollectionAction.Close -> {
                 playSound(player, CarrierGuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -75,7 +74,9 @@ class CarrierCollectionGui(
                     },
                 )
             }
+
             CarrierCollectionAction.Deny -> playSound(player, CarrierGuiSound.DENY)
+
             CarrierCollectionAction.Ignore -> Unit
         }
     }
@@ -87,10 +88,7 @@ class CarrierCollectionGui(
         }
     }
 
-    private fun buildCollectionInventory(
-        player: Player,
-        requestedPage: Int,
-    ): Inventory {
+    private fun buildCollectionInventory(player: Player, requestedPage: Int): Inventory {
         val entries = service.getCollectionEntries(player.uniqueId)
         val summary = service.getPlayerSummary(player.uniqueId)
         val totalPages = CarrierCollectionGuiState.totalPages(entries.size)
@@ -146,13 +144,13 @@ class CarrierCollectionGui(
                             material = Material.GRAY_DYE,
                             name = Component.text("${entry.displayName}（未納品）", NamedTextColor.GRAY),
                             lore =
-                                listOf(
-                                    Component.text("納品価値: ${entry.deliveryPoints} pt", NamedTextColor.DARK_GRAY),
-                                    Component.text("まだ王国へ納品したことがありません。", NamedTextColor.GRAY),
-                                    Component.empty(),
-                                    Component.text("素手 + Shift + 右クリックで捕獲し", NamedTextColor.GRAY),
-                                    Component.text("王国納品用チェストに入れて納品できます。", NamedTextColor.GRAY),
-                                ),
+                            listOf(
+                                Component.text("納品価値: ${entry.deliveryPoints} pt", NamedTextColor.DARK_GRAY),
+                                Component.text("まだ王国へ納品したことがありません。", NamedTextColor.GRAY),
+                                Component.empty(),
+                                Component.text("素手 + Shift + 右クリックで捕獲し", NamedTextColor.GRAY),
+                                Component.text("王国納品用チェストに入れて納品できます。", NamedTextColor.GRAY),
+                            ),
                         ),
                     )
                 }
@@ -169,7 +167,9 @@ class CarrierCollectionGui(
             }
         val extraSpeciesCount = entries.count { !it.isCatalogMob && it.record != null }
         val infoLore = mutableListOf<Component>()
-        infoLore.add(Component.text("カタログ納品済み: $discoveredCatalogCount / $catalogCount 種 ($percent%)", NamedTextColor.YELLOW))
+        infoLore.add(
+            Component.text("カタログ納品済み: $discoveredCatalogCount / $catalogCount 種 ($percent%)", NamedTextColor.YELLOW),
+        )
         if (extraSpeciesCount > 0) {
             infoLore.add(Component.text("カタログ外納品: $extraSpeciesCount 種", NamedTextColor.AQUA))
         }
@@ -181,22 +181,17 @@ class CarrierCollectionGui(
             page = page,
             totalPages = totalPages,
             infoItem =
-                createButton(
-                    material = Material.BOOK,
-                    name = Component.text("生体納品統計", NamedTextColor.GOLD),
-                    lore = infoLore,
-                ),
+            createButton(
+                material = Material.BOOK,
+                name = Component.text("生体納品統計", NamedTextColor.GOLD),
+                lore = infoLore,
+            ),
         )
 
         return inventory
     }
 
-    private fun applyNavigationBar(
-        inventory: Inventory,
-        page: Int,
-        totalPages: Int,
-        infoItem: ItemStack,
-    ) {
+    private fun applyNavigationBar(inventory: Inventory, page: Int, totalPages: Int, infoItem: ItemStack) {
         val filler = createFiller()
         for (slot in CarrierCollectionGuiState.LIST_SLOT_BACK until CarrierCollectionGuiState.LIST_SIZE) {
             inventory.setItem(slot, filler)
@@ -259,11 +254,7 @@ class CarrierCollectionGui(
         inventory.setItem(CarrierCollectionGuiState.LIST_SLOT_INFO, infoItem)
     }
 
-    private fun createButton(
-        material: Material,
-        name: Component,
-        lore: List<Component>,
-    ): ItemStack {
+    private fun createButton(material: Material, name: Component, lore: List<Component>): ItemStack {
         val item = ItemStack(material, 1)
         val meta = item.itemMeta
         meta.displayName(noItalic(name))
@@ -282,10 +273,7 @@ class CarrierCollectionGui(
 
     private fun noItalic(component: Component): Component = component.decoration(TextDecoration.ITALIC, false)
 
-    private fun playSound(
-        player: Player,
-        sound: CarrierGuiSound,
-    ) {
+    private fun playSound(player: Player, sound: CarrierGuiSound) {
         val bukkitSound =
             when (sound) {
                 CarrierGuiSound.CLICK -> Sound.UI_BUTTON_CLICK

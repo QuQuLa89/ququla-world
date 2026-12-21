@@ -19,31 +19,23 @@ class WorldMdcService(
     private val settingsCache = ConcurrentHashMap<UUID, MdcPlayerSettings>()
     private val unlockedCache: MutableSet<Pair<UUID, String>> = ConcurrentHashMap.newKeySet()
 
-    fun getSettings(playerId: UUID): MdcPlayerSettings = settingsCache.computeIfAbsent(playerId) { database.getSettings(it) }
+    fun getSettings(playerId: UUID): MdcPlayerSettings = settingsCache.computeIfAbsent(playerId) {
+        database.getSettings(it)
+    }
 
-    fun setMode(
-        playerId: UUID,
-        mode: MdcMode,
-        enabled: Boolean,
-    ): MdcPlayerSettings {
+    fun setMode(playerId: UUID, mode: MdcMode, enabled: Boolean): MdcPlayerSettings {
         val updated = getSettings(playerId).withMode(mode, enabled)
         database.saveSettings(playerId, updated, clock.instant().epochSecond)
         settingsCache[playerId] = updated
         return updated
     }
 
-    fun toggleMode(
-        playerId: UUID,
-        mode: MdcMode,
-    ): MdcPlayerSettings {
+    fun toggleMode(playerId: UUID, mode: MdcMode): MdcPlayerSettings {
         val current = getSettings(playerId)
         return setMode(playerId, mode, !current.isEnabled(mode))
     }
 
-    fun setAll(
-        playerId: UUID,
-        enabled: Boolean,
-    ): MdcPlayerSettings {
+    fun setAll(playerId: UUID, enabled: Boolean): MdcPlayerSettings {
         val updated = MdcPlayerSettings.all(enabled)
         database.saveSettings(playerId, updated, clock.instant().epochSecond)
         settingsCache[playerId] = updated
@@ -58,11 +50,7 @@ class WorldMdcService(
 
     fun getStats(playerId: UUID): MdcPlayerStats = database.getStats(playerId)
 
-    fun recordAction(
-        playerId: UUID,
-        mode: MdcMode,
-        count: Int,
-    ): MdcPlayerStats {
+    fun recordAction(playerId: UUID, mode: MdcMode, count: Int): MdcPlayerStats {
         if (count <= 0) return getStats(playerId)
         val (_, after) = database.addStats(playerId, mode, count.toLong(), clock.instant().epochSecond)
 
@@ -81,10 +69,7 @@ class WorldMdcService(
         return after
     }
 
-    private fun unlockOnce(
-        playerId: UUID,
-        achievementId: String,
-    ) {
+    private fun unlockOnce(playerId: UUID, achievementId: String) {
         if (unlockedCache.add(playerId to achievementId)) {
             unlockAchievement(playerId, achievementId)
         }
@@ -99,28 +84,27 @@ class WorldMdcService(
 
         private val VEIN_MODES = setOf(MdcMode.MINE, MdcMode.DIG, MdcMode.CUT, MdcMode.MELON)
 
-        fun defaultAchievements(): List<AchievementDefinition> =
-            listOf(
-                AchievementDefinition(
-                    id = ACHIEVEMENT_FIRST_VEIN,
-                    name = "一括破壊デビュー",
-                    description = "初めて一括破壊（MineAll・DigAll・CutAll・カボチャ/スイカ）を発動する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_MINER_100,
-                    name = "鉱脈の採掘者",
-                    description = "MineAllで鉱石を累計100ブロック一括破壊する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_LUMBERJACK_100,
-                    name = "森の伐採者",
-                    description = "CutAllで原木を累計100ブロック一括破壊する",
-                ),
-                AchievementDefinition(
-                    id = ACHIEVEMENT_HARVESTER_100,
-                    name = "大農園の収穫者",
-                    description = "作物の自動収穫で累計100マス収穫する",
-                ),
-            )
+        fun defaultAchievements(): List<AchievementDefinition> = listOf(
+            AchievementDefinition(
+                id = ACHIEVEMENT_FIRST_VEIN,
+                name = "一括破壊デビュー",
+                description = "初めて一括破壊（MineAll・DigAll・CutAll・カボチャ/スイカ）を発動する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_MINER_100,
+                name = "鉱脈の採掘者",
+                description = "MineAllで鉱石を累計100ブロック一括破壊する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_LUMBERJACK_100,
+                name = "森の伐採者",
+                description = "CutAllで原木を累計100ブロック一括破壊する",
+            ),
+            AchievementDefinition(
+                id = ACHIEVEMENT_HARVESTER_100,
+                name = "大農園の収穫者",
+                description = "作物の自動収穫で累計100マス収穫する",
+            ),
+        )
     }
 }

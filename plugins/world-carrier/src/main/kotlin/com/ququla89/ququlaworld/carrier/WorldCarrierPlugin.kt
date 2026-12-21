@@ -108,10 +108,7 @@ class WorldCarrierPlugin : JavaPlugin() {
     }
 
     companion object {
-        fun formatStartupBanner(
-            pluginName: String,
-            version: String,
-            catalogSize: Int,
-        ): String = "$pluginName v$version initialized ($catalogSize catalog mobs loaded)."
+        fun formatStartupBanner(pluginName: String, version: String, catalogSize: Int): String =
+            "$pluginName v$version initialized ($catalogSize catalog mobs loaded)."
     }
 }

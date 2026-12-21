@@ -29,11 +29,7 @@ data class CaughtFish(
     val biomeKey: String,
 )
 
-data class AnomalyEvaluation(
-    val anomalyScore: Double,
-    val tier: AnomalyTier,
-    val direction: AnomalyDirection,
-)
+data class AnomalyEvaluation(val anomalyScore: Double, val tier: AnomalyTier, val direction: AnomalyDirection)
 
 object FishGenerator {
     private const val EXTREME_LOW_CAP = 0.55
@@ -41,19 +37,13 @@ object FishGenerator {
     private const val NORMAL_LOW_FLOOR = 0.65
     private const val NORMAL_HIGH_CAP = 1.45
 
-    fun candidatesForBiome(
-        speciesList: Collection<FishSpecies>,
-        biomeKey: String,
-    ): List<FishSpecies> {
+    fun candidatesForBiome(speciesList: Collection<FishSpecies>, biomeKey: String): List<FishSpecies> {
         val normalized = biomeKey.trim().lowercase()
         val matched = speciesList.filter { it.biomes.isEmpty() || normalized in it.biomes }
         return if (matched.isNotEmpty()) matched else speciesList.toList()
     }
 
-    fun pickWeightedSpecies(
-        candidates: List<FishSpecies>,
-        random: Random = Random.Default,
-    ): FishSpecies {
+    fun pickWeightedSpecies(candidates: List<FishSpecies>, random: Random = Random.Default): FishSpecies {
         require(candidates.isNotEmpty()) { "candidates must not be empty" }
         val totalWeight = candidates.sumOf { it.weight.coerceAtLeast(1) }
         var roll = random.nextInt(totalWeight)
@@ -64,12 +54,7 @@ object FishGenerator {
         return candidates.last()
     }
 
-    fun rollFactor(
-        min: Double,
-        max: Double,
-        extremeChance: Double,
-        random: Random = Random.Default,
-    ): Double {
+    fun rollFactor(min: Double, max: Double, extremeChance: Double, random: Random = Random.Default): Double {
         if (max <= min) return min
         return if (random.nextDouble() < extremeChance.coerceIn(0.0, 1.0)) {
             if (random.nextBoolean()) {
@@ -120,11 +105,7 @@ object FishGenerator {
         )
     }
 
-    fun generate(
-        config: WorldFisherConfig,
-        biomeKey: String,
-        random: Random = Random.Default,
-    ): CaughtFish {
+    fun generate(config: WorldFisherConfig, biomeKey: String, random: Random = Random.Default): CaughtFish {
         val normalizedBiome = biomeKey.trim().lowercase()
         val candidates = candidatesForBiome(config.fishes.values, normalizedBiome)
         val species = pickWeightedSpecies(candidates, random)
@@ -164,9 +145,5 @@ object FishGenerator {
         return maxOf(1L, round(species.basePoints.toDouble() * sizeBonus * tierMultiplier).toLong())
     }
 
-    private fun lerp(
-        start: Double,
-        end: Double,
-        t: Double,
-    ): Double = start + (end - start) * t
+    private fun lerp(start: Double, end: Double, t: Double): Double = start + (end - start) * t
 }

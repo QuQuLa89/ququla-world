@@ -25,10 +25,7 @@ class MeatCollectionGui(
     private val service: WorldMeatService,
     private val worldCoreApi: WorldCoreApi,
 ) : Listener {
-    fun open(
-        player: Player,
-        requestedPage: Int = 0,
-    ) {
+    fun open(player: Player, requestedPage: Int = 0) {
         val inventory = buildCollectionInventory(player, requestedPage)
         player.openInventory(inventory)
     }
@@ -52,6 +49,7 @@ class MeatCollectionGui(
                     },
                 )
             }
+
             MeatCollectionAction.BackToProfile -> {
                 playSound(player, MeatGuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -63,6 +61,7 @@ class MeatCollectionGui(
                     },
                 )
             }
+
             MeatCollectionAction.Close -> {
                 playSound(player, MeatGuiSound.CLICK)
                 plugin.server.scheduler.runTask(
@@ -74,7 +73,9 @@ class MeatCollectionGui(
                     },
                 )
             }
+
             MeatCollectionAction.Deny -> playSound(player, MeatGuiSound.DENY)
+
             MeatCollectionAction.Ignore -> Unit
         }
     }
@@ -86,10 +87,7 @@ class MeatCollectionGui(
         }
     }
 
-    private fun buildCollectionInventory(
-        player: Player,
-        requestedPage: Int,
-    ): Inventory {
+    private fun buildCollectionInventory(player: Player, requestedPage: Int): Inventory {
         val meatList = service.getMeatList()
         val records = service.getPlayerRecords(player.uniqueId)
         val summary = service.getPlayerSummary(player.uniqueId)
@@ -127,7 +125,14 @@ class MeatCollectionGui(
                     val rankColor = rank?.let { SmokedMeatItem.rankColor(it) } ?: NamedTextColor.WHITE
                     meta.displayName(noItalic(Component.text(meat.displayName, rankColor)))
                     val lore = mutableListOf<Component>()
-                    lore.add(noItalic(Component.text("作成数: ${record.smokedCount} 個（納品: ${record.deliveredCount} 個）", NamedTextColor.GREEN)))
+                    lore.add(
+                        noItalic(
+                            Component.text(
+                                "作成数: ${record.smokedCount} 個（納品: ${record.deliveredCount} 個）",
+                                NamedTextColor.GREEN,
+                            ),
+                        ),
+                    )
                     lore.add(noItalic(Component.text("最高ランク: $rankText", rankColor)))
                     if (record.bestAroma != null && record.bestUmami != null) {
                         lore.add(
@@ -181,31 +186,26 @@ class MeatCollectionGui(
             page = page,
             totalPages = totalPages,
             infoItem =
-                createButton(
-                    material = Material.BOOK,
-                    name = Component.text("燻製統計", NamedTextColor.GOLD),
-                    lore =
-                        listOf(
-                            Component.text(
-                                "作成済み肉種: ${summary.discoveredMeats} / $totalMeats ($percent%)",
-                                NamedTextColor.YELLOW,
-                            ),
-                            Component.text("累計作成数: ${summary.totalSmoked} 個", NamedTextColor.GREEN),
-                            Component.text("累計納品数: ${summary.totalDelivered} 個", NamedTextColor.AQUA),
-                            Component.text("標準燻製時間: $durationSec 秒", NamedTextColor.GRAY),
-                        ),
+            createButton(
+                material = Material.BOOK,
+                name = Component.text("燻製統計", NamedTextColor.GOLD),
+                lore =
+                listOf(
+                    Component.text(
+                        "作成済み肉種: ${summary.discoveredMeats} / $totalMeats ($percent%)",
+                        NamedTextColor.YELLOW,
+                    ),
+                    Component.text("累計作成数: ${summary.totalSmoked} 個", NamedTextColor.GREEN),
+                    Component.text("累計納品数: ${summary.totalDelivered} 個", NamedTextColor.AQUA),
+                    Component.text("標準燻製時間: $durationSec 秒", NamedTextColor.GRAY),
                 ),
+            ),
         )
 
         return inventory
     }
 
-    private fun applyNavigationBar(
-        inventory: Inventory,
-        page: Int,
-        totalPages: Int,
-        infoItem: ItemStack,
-    ) {
+    private fun applyNavigationBar(inventory: Inventory, page: Int, totalPages: Int, infoItem: ItemStack) {
         val filler = createFiller()
         for (slot in MeatCollectionGuiState.LIST_SLOT_BACK until MeatCollectionGuiState.LIST_SIZE) {
             inventory.setItem(slot, filler)
@@ -268,11 +268,7 @@ class MeatCollectionGui(
         inventory.setItem(MeatCollectionGuiState.LIST_SLOT_INFO, infoItem)
     }
 
-    private fun createButton(
-        material: Material,
-        name: Component,
-        lore: List<Component>,
-    ): ItemStack {
+    private fun createButton(material: Material, name: Component, lore: List<Component>): ItemStack {
         val item = ItemStack(material, 1)
         val meta = item.itemMeta
         meta.displayName(noItalic(name))
@@ -291,10 +287,7 @@ class MeatCollectionGui(
 
     private fun noItalic(component: Component): Component = component.decoration(TextDecoration.ITALIC, false)
 
-    private fun playSound(
-        player: Player,
-        sound: MeatGuiSound,
-    ) {
+    private fun playSound(player: Player, sound: MeatGuiSound) {
         val bukkitSound =
             when (sound) {
                 MeatGuiSound.CLICK -> Sound.UI_BUTTON_CLICK

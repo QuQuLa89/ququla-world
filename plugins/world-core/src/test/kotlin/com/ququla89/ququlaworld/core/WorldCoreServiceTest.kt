@@ -37,19 +37,18 @@ class WorldCoreServiceTest {
         minDelaySeconds: Long = 1_200L,
         maxDelaySeconds: Long = 4_800L,
         reviveFeeRate: Double = 0.10,
-    ): WorldCoreConfig =
-        WorldCoreConfig(
-            minDelaySeconds = minDelaySeconds,
-            maxDelaySeconds = maxDelaySeconds,
-            checkIntervalSeconds = 10L,
-            reviveFeeRate = reviveFeeRate,
-            vanillaItemPoints =
-                mapOf(
-                    Material.COBBLESTONE to 1L,
-                    Material.WHEAT to 2L,
-                    Material.DIAMOND to 50L,
-                ),
-        )
+    ): WorldCoreConfig = WorldCoreConfig(
+        minDelaySeconds = minDelaySeconds,
+        maxDelaySeconds = maxDelaySeconds,
+        checkIntervalSeconds = 10L,
+        reviveFeeRate = reviveFeeRate,
+        vanillaItemPoints =
+        mapOf(
+            Material.COBBLESTONE to 1L,
+            Material.WHEAT to 2L,
+            Material.DIAMOND to 50L,
+        ),
+    )
 
     @Test
     fun `calculateReviveFee rounds down and never goes negative`() {
@@ -123,10 +122,7 @@ class WorldCoreServiceTest {
                 object : DeliveryAppraiser {
                     override val id: String = "override"
 
-                    override fun appraise(
-                        playerId: UUID,
-                        item: ItemStack,
-                    ): DeliveryAppraisal? = null
+                    override fun appraise(playerId: UUID, item: ItemStack): DeliveryAppraisal? = null
                 }
             service.registerAppraiser(overrideAppraiser)
             val custom =
@@ -178,10 +174,7 @@ class WorldCoreServiceTest {
                 object : DeliveryAppraiser {
                     override val id: String = "custom:source"
 
-                    override fun appraise(
-                        playerId: UUID,
-                        item: ItemStack,
-                    ): DeliveryAppraisal? = null
+                    override fun appraise(playerId: UUID, item: ItemStack): DeliveryAppraisal? = null
                 }
             service.registerAppraiser(customAppraiser)
 
@@ -215,10 +208,7 @@ class WorldCoreServiceTest {
             object : DeliveryAppraiser {
                 override val id: String = "worldcarrier:mobs"
 
-                override fun appraise(
-                    playerId: UUID,
-                    item: ItemStack,
-                ): DeliveryAppraisal? = null
+                override fun appraise(playerId: UUID, item: ItemStack): DeliveryAppraisal? = null
             }
 
         val items =
@@ -238,6 +228,7 @@ class WorldCoreServiceTest {
                                 DeliveryAppraisal(2L, 1, "WHEAT"),
                                 null,
                             )
+
                         else ->
                             com.ququla89.ququlaworld.core.service.MatchedAppraisal(
                                 DeliveryAppraisal(150L, 1, "VILLAGER"),
@@ -386,7 +377,8 @@ class WorldCoreServiceTest {
 
             val s1 = ProfileShortcut("p:first", Material.FISHING_ROD, Component.text("First"), { emptyList() }, {})
             val s2 = ProfileShortcut("p:second", Material.BOOK, Component.text("Second"), { emptyList() }, {})
-            val s1Updated = ProfileShortcut("p:first", Material.COD, Component.text("First Updated"), { emptyList() }, {})
+            val s1Updated =
+                ProfileShortcut("p:first", Material.COD, Component.text("First Updated"), { emptyList() }, {})
 
             service.registerProfileShortcut(s1)
             service.registerProfileShortcut(s2)
