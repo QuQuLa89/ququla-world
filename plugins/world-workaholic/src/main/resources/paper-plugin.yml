@@ -1,7 +1,7 @@
 name: WorldWorkaholic
 version: '${version}'
 main: com.ququla89.ququlaworld.workaholic.WorldWorkaholicPlugin
-description: ququla-world のほぼ全アイテム対象・入手難度別の大量納品チャレンジ＆実績プラグインです。
+description: 全品目納品を命じられたパイオニア向けの王国納品図鑑・難度別開拓任務＆達成ボーナスプラグインです。
 api-version: '26.3'
 author: QuQuLa89
 dependencies:

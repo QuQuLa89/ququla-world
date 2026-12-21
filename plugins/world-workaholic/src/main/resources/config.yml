@@ -1,6 +1,6 @@
 # 報酬設計: 実績達成ボーナス重視（インフレ防止のため通常納品単価は控えめ）
 # WorldCore 側の納品仕様上、unit-gold は 1 以上を推奨します。
-# WorldCore の delivery.items に登録済みの素材は WorldCore 側の単価が維持され、作業厨の進捗にのみ加算されます。
+# WorldCore の delivery.items に登録済みの素材は王国指定品として単価が維持され、パイオニアの開拓進捗にも加算されます。
 tiers:
   common:
     display-name: "量産(T1)"

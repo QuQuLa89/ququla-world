@@ -14,6 +14,15 @@ data class ProfileShortcut(
     val onClick: (Player) -> Unit,
 )
 
+data class DeliverablesGuiProvider(
+    val id: String,
+    val buttonTitleProvider: (UUID) -> Component,
+    val buttonLoreProvider: (UUID) -> List<Component>,
+    val onOpen: (Player) -> Unit,
+)
+
+data class DeliveryRuleSummary(val minDelaySeconds: Long, val maxDelaySeconds: Long, val reviveFeeRate: Double)
+
 data class DeliveryAppraisal(
     val points: Long,
     val itemCount: Int,
@@ -61,6 +70,16 @@ interface WorldCoreApi {
     fun unregisterAppraiser(id: String)
 
     fun getVanillaDeliveryMaterials(): Set<Material> = emptySet()
+
+    fun getVanillaDeliveryPrices(): Map<Material, Long> = emptyMap()
+
+    fun getDeliveryRuleSummary(): DeliveryRuleSummary? = null
+
+    fun registerDeliverablesGuiProvider(provider: DeliverablesGuiProvider) {}
+
+    fun unregisterDeliverablesGuiProvider(id: String) {}
+
+    fun getDeliverablesGuiProvider(): DeliverablesGuiProvider? = null
 
     fun registerDeliveryObserver(observer: DeliveryObserver) {}
 

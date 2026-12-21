@@ -32,7 +32,7 @@ data class ItemCompletionEvent(
 class WorldWorkaholicService(
     private val database: WorkaholicDatabase,
     private val config: WorkaholicConfig,
-    private val worldCoreVanillaMaterials: Set<Material> = emptySet(),
+    private val worldCoreVanillaPrices: Map<Material, Long> = emptyMap(),
     private val clock: Clock = Clock.systemUTC(),
     private val addGold: (UUID, Long, String) -> Unit = { _, _, _ -> },
     private val unlockAchievement: (UUID, String) -> Unit = { _, _ -> },
@@ -44,7 +44,11 @@ class WorldWorkaholicService(
 
     fun getCatalogList(): List<WorkaholicCatalogEntry> = config.sortedCatalog
 
-    fun isWorldCoreVanillaMaterial(material: Material): Boolean = material in worldCoreVanillaMaterials
+    fun isWorldCoreVanillaMaterial(material: Material): Boolean = material in worldCoreVanillaPrices
+
+    fun getWorldCoreVanillaUnitGold(material: Material): Long? = worldCoreVanillaPrices[material]
+
+    fun getWorldCoreVanillaMaterials(): Set<Material> = worldCoreVanillaPrices.keys
 
     fun getPlayerRecords(playerId: UUID): Map<String, WorkaholicProgressRecord> = database.getPlayerRecords(playerId)
 
@@ -56,7 +60,7 @@ class WorldWorkaholicService(
         }
         val entry =
             config.catalog[item.type]
-                ?: return EligibilityResult.Ineligible("このアイテムは作業厨納品の対象外です。")
+                ?: return EligibilityResult.Ineligible("このアイテムは王国納品図鑑の対象外です。")
 
         val meta = item.itemMeta
         if (meta != null) {
@@ -156,7 +160,7 @@ class WorldWorkaholicService(
     companion object {
         const val APPRAISER_ID = "worldworkaholic:items"
         const val OBSERVER_ID = "worldworkaholic:vanilla_observer"
-        const val SHORTCUT_ID = "worldworkaholic:catalog"
+        const val DELIVERABLES_PROVIDER_ID = "worldworkaholic:deliverables"
 
         const val ACHIEVEMENT_FIRST_COMPLETE = "worldworkaholic:first_complete"
         const val ACHIEVEMENT_COMPLETE_10 = "worldworkaholic:complete_10"
@@ -193,39 +197,39 @@ class WorldWorkaholicService(
             hasEnchants -> "エンチャント付きアイテムは誤納品防止のため対象外です。"
             isDamaged -> "耐久値が減少したアイテムは誤納品防止のため対象外です。"
             hasContainerContents -> "中身が入ったコンテナは消失防止のため対象外です。"
-            else -> "作業厨納品の対象外です。"
+            else -> "王国納品図鑑の対象外です。"
         }
 
         fun defaultAchievements(): List<AchievementDefinition> = listOf(
             AchievementDefinition(
                 id = ACHIEVEMENT_FIRST_COMPLETE,
-                name = "初めての大量納品",
-                description = "いずれかのアイテムで作業厨の目標納品数を達成する",
+                name = "初任務達成",
+                description = "いずれかの品目でパイオニア納品目標を達成する",
             ),
             AchievementDefinition(
                 id = ACHIEVEMENT_COMPLETE_10,
-                name = "駆け出し作業厨",
-                description = "10品目のアイテムで目標納品数を達成する",
+                name = "新米パイオニア",
+                description = "10品目の納品目標を達成する",
             ),
             AchievementDefinition(
                 id = ACHIEVEMENT_COMPLETE_50,
-                name = "熟練作業厨",
-                description = "50品目のアイテムで目標納品数を達成する",
+                name = "熟練パイオニア",
+                description = "50品目の納品目標を達成する",
             ),
             AchievementDefinition(
                 id = ACHIEVEMENT_COMPLETE_100,
-                name = "王国の作業厨",
-                description = "100品目のアイテムで目標納品数を達成する",
+                name = "王国の開拓者",
+                description = "100品目の納品目標を達成する",
             ),
             AchievementDefinition(
                 id = ACHIEVEMENT_RARE_COMPLETE,
-                name = "希少品の納品者",
-                description = "希少(T4)または珍品(T5)のアイテムで目標納品数を達成する",
+                name = "希少品の開拓者",
+                description = "希少(T4)または珍品(T5)の品目で納品目標を達成する",
             ),
             AchievementDefinition(
                 id = ACHIEVEMENT_TOTAL_10000,
                 name = "一万個の軌跡",
-                description = "作業厨対象アイテムを累計10,000個納品する",
+                description = "王国納品図鑑の対象品目を累計10,000個納品する",
             ),
         )
     }

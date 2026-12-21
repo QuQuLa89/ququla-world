@@ -21,6 +21,13 @@ import kotlin.math.roundToInt
 
 class ProfileGui(private val plugin: Plugin, private val service: WorldCoreService) : Listener {
     fun open(player: Player, screen: ProfileScreen = ProfileScreen.Main) {
+        if (screen is ProfileScreen.Deliverables) {
+            val provider = service.getDeliverablesGuiProvider()
+            if (provider != null) {
+                provider.onOpen(player)
+                return
+            }
+        }
         val inventory =
             when (screen) {
                 ProfileScreen.Main -> buildMainInventory(player)
@@ -183,19 +190,28 @@ class ProfileGui(private val plugin: Plugin, private val service: WorldCoreServi
             ),
         )
 
+        val deliverablesProvider = service.getDeliverablesGuiProvider()
         inventory.setItem(
             ProfileGuiState.MAIN_SLOT_DELIVERABLES,
-            createButton(
-                material = Material.CHEST,
-                name = Component.text("納品対象アイテム ($deliverablesCount 種)", NamedTextColor.GREEN),
-                lore =
-                listOf(
-                    Component.text("王国納品用チェストを閉じると自動回収され、", NamedTextColor.GRAY),
-                    Component.text("約 $minDuration 〜 $maxDuration 後に報酬が反映されます。", NamedTextColor.GRAY),
-                    Component.empty(),
-                    Component.text("▶ 左クリック: 対象一覧を開く", NamedTextColor.YELLOW),
-                ),
-            ),
+            if (deliverablesProvider != null) {
+                createButton(
+                    material = Material.CHEST,
+                    name = deliverablesProvider.buttonTitleProvider(player.uniqueId),
+                    lore = deliverablesProvider.buttonLoreProvider(player.uniqueId),
+                )
+            } else {
+                createButton(
+                    material = Material.CHEST,
+                    name = Component.text("王国納品図鑑 ($deliverablesCount 種)", NamedTextColor.GREEN),
+                    lore =
+                    listOf(
+                        Component.text("王国納品用チェストを閉じると自動回収され、", NamedTextColor.GRAY),
+                        Component.text("約 $minDuration 〜 $maxDuration 後に報酬が反映されます。", NamedTextColor.GRAY),
+                        Component.empty(),
+                        Component.text("▶ 左クリック: 王国納品図鑑を開く", NamedTextColor.YELLOW),
+                    ),
+                )
+            },
         )
 
         for ((slot, shortcut) in ProfileGuiState.shortcutSlots(shortcuts.size).zip(shortcuts)) {
@@ -315,7 +331,7 @@ class ProfileGui(private val plugin: Plugin, private val service: WorldCoreServi
             Bukkit.createInventory(
                 holder,
                 ProfileGuiState.LIST_SIZE,
-                noItalic(Component.text("納品対象アイテム (${page + 1}/$totalPages)", NamedTextColor.GREEN)),
+                noItalic(Component.text("王国納品図鑑 (${page + 1}/$totalPages)", NamedTextColor.GREEN)),
             )
         holder.bind(inventory)
 

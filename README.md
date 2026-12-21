@@ -38,7 +38,7 @@ flowchart LR
 | **WorldCarrier** | 中立・友好 MOB のヘッド捕獲運搬と生体納品 | `/carrier` (`/wc`) | `WorldCore` | [world-carrier/README.md](plugins/world-carrier/README.md) |
 | **WorldMeat** | 樽×焚き火による燻製肉・香り×旨味ランク・図鑑 | `/meat` (`/wm`) | `WorldCore` | [world-meat/README.md](plugins/world-meat/README.md) |
 | **WorldMDC** | 一括破壊（鉱石/粘土/原木・葉/瓜類）・広範囲作物収穫 | `/mdc` (`/vein`) | `WorldCore` | [world-mdc/README.md](plugins/world-mdc/README.md) |
-| **WorldWorkaholic** | ほぼ全バニラアイテム納品・難度別目標達成ボーナス・図鑑 | `/workaholic` (`/ww`) | `WorldCore` | [world-workaholic/README.md](plugins/world-workaholic/README.md) |
+| **WorldWorkaholic** | 王国納品図鑑統合・パイオニア開拓任務・達成ボーナス | `/workaholic` (`/ww`) | `WorldCore` | [world-workaholic/README.md](plugins/world-workaholic/README.md) |
 | **WorldBeer** | 蒸留台カスタムGUI・3パラメータ調合・追い足し造酒図鑑 | `/beer` (`/wb`) | `WorldCore` | [world-beer/README.md](plugins/world-beer/README.md) |
 
 ---
@@ -60,7 +60,7 @@ ququla-world/
 │   ├── world-carrier/         # MOBヘッド捕獲運搬・生体納品プラグイン
 │   ├── world-meat/            # 樽×焚き火の燻製肉プラグイン
 │   ├── world-mdc/             # 一括破壊・広範囲作物自動収穫プラグイン
-│   ├── world-workaholic/      # ほぼ全アイテム納品・難度別実績プラグイン
+│   ├── world-workaholic/      # 王国納品図鑑統合・パイオニア開拓任務プラグイン
 │   └── world-beer/            # 蒸留台カスタムGUI・3パラメータ造酒プラグイン
 ├── server/
 │   ├── compose.yaml           # Purpur 26.3 サーバー定義 (port 25565)

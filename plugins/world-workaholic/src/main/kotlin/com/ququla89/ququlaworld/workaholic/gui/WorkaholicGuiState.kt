@@ -3,6 +3,7 @@ package com.ququla89.ququlaworld.workaholic.gui
 import com.ququla89.ququlaworld.workaholic.config.WorkaholicCatalogEntry
 import com.ququla89.ququlaworld.workaholic.config.WorkaholicTier
 import com.ququla89.ququlaworld.workaholic.storage.WorkaholicProgressRecord
+import org.bukkit.Material
 
 enum class WorkaholicGuiSound {
     CLICK,
@@ -22,7 +23,8 @@ enum class StatusFilter(val displayName: String) {
 }
 
 enum class TierFilter(val displayName: String, val tier: WorkaholicTier?) {
-    ALL("全難度", null),
+    ALL("全品目", null),
+    KINGDOM_DESIGNATED("王国指定(高単価)", null),
     COMMON("量産(T1)", WorkaholicTier.COMMON),
     UNCOMMON("一般(T2)", WorkaholicTier.UNCOMMON),
     RARE("中級(T3)", WorkaholicTier.RARE),
@@ -39,6 +41,7 @@ enum class SortMode(val displayName: String) {
     PROGRESS("進捗順"),
     TIER("難度順"),
     NAME("名前順"),
+    PRICE("高単価順"),
     ;
 
     fun next(): SortMode = entries[(ordinal + 1) % entries.size]
@@ -102,10 +105,17 @@ object WorkaholicGuiState {
         catalog: List<WorkaholicCatalogEntry>,
         records: Map<String, WorkaholicProgressRecord>,
         state: WorkaholicGuiViewState,
+        kingdomDesignatedMaterials: Set<Material> = emptySet(),
+        unitGoldProvider: (WorkaholicCatalogEntry) -> Long = { it.unitGold },
     ): List<WorkaholicCatalogEntry> {
         val filtered =
             catalog.filter { entry ->
-                val tierMatch = state.tierFilter.tier == null || entry.tier == state.tierFilter.tier
+                val tierMatch =
+                    when (state.tierFilter) {
+                        TierFilter.ALL -> true
+                        TierFilter.KINGDOM_DESIGNATED -> entry.material in kingdomDesignatedMaterials
+                        else -> entry.tier == state.tierFilter.tier
+                    }
                 if (!tierMatch) return@filter false
                 val record = records[entry.material.name]
                 when (state.statusFilter) {
@@ -139,6 +149,13 @@ object WorkaholicGuiState {
                 )
 
             SortMode.NAME -> filtered.sortedBy { it.material.name }
+
+            SortMode.PRICE ->
+                filtered.sortedWith(
+                    compareByDescending<WorkaholicCatalogEntry> { unitGoldProvider(it) }
+                        .thenByDescending { it.bonusGold }
+                        .thenBy { it.material.name },
+                )
         }
     }
 
