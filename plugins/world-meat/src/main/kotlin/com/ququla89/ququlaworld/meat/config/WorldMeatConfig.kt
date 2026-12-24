@@ -278,6 +278,7 @@ data class WorldMeatConfig(
             WoodDefinition(Material.MANGROVE_LOG, "マングローブ", 64.0, 78.0),
             WoodDefinition(Material.CHERRY_LOG, "サクラ", 85.0, 65.0),
             WoodDefinition(Material.PALE_OAK_LOG, "ペールオーク", 78.0, 74.0),
+            WoodDefinition(Material.POPLAR_LOG, "ポプラ", 76.0, 68.0),
             WoodDefinition(Material.CRIMSON_STEM, "真紅の幹", 76.0, 84.0),
             WoodDefinition(Material.WARPED_STEM, "歪んだ幹", 84.0, 76.0),
             WoodDefinition(Material.BAMBOO_BLOCK, "竹ブロック", 66.0, 58.0),

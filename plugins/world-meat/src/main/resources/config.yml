@@ -114,6 +114,10 @@ woods:
     name: "ペールオーク"
     aroma: 78.0
     umami: 74.0
+  POPLAR_LOG:
+    name: "ポプラ"
+    aroma: 76.0
+    umami: 68.0
   CRIMSON_STEM:
     name: "真紅の幹"
     aroma: 76.0

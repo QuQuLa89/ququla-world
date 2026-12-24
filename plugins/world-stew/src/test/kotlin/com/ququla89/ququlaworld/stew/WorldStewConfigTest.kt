@@ -63,7 +63,7 @@ class WorldStewConfigTest {
         assertEquals(16, config.maxBowls)
         assertEquals(7, config.maxDistinctIngredients)
         assertEquals(1.5, config.overstuffRatio)
-        assertEquals(23, config.ingredients.size)
+        assertEquals(31, config.ingredients.size)
         assertEquals(9, config.specialtyRecipes.size)
         assertEquals("mystery_pot", config.fallbackRecipe.id)
     }

@@ -43,7 +43,7 @@ class WorldMeatConfigTest {
         assertEquals(120L, parsed.durationSeconds)
         assertEquals(7, parsed.meatsById.size)
         assertEquals(7, parsed.meatsByRawMaterial.size)
-        assertEquals(12, parsed.woodsByMaterial.size)
+        assertEquals(13, parsed.woodsByMaterial.size)
         assertEquals(Material.COOKED_BEEF, parsed.meatsById["beef"]?.smokedMaterial)
         assertEquals(85.0, parsed.woodsByMaterial[Material.CHERRY_LOG]?.aroma)
         assertEquals(10, parsed.overSmokedHungerSeconds)
@@ -75,10 +75,10 @@ class WorldMeatConfigTest {
         assertEquals(WorldMeatConfig.DEFAULT_DURATION_SECONDS, parsed.durationSeconds)
         assertEquals(1, parsed.meatsById.size)
         assertEquals("テスト肉1", parsed.meatsById["dup1"]?.displayName)
-        assertEquals(12, parsed.woodsByMaterial.size)
+        assertEquals(13, parsed.woodsByMaterial.size)
 
         val emptyParsed = WorldMeatConfig.from(YamlConfiguration())
         assertEquals(7, emptyParsed.meatsById.size)
-        assertEquals(12, emptyParsed.woodsByMaterial.size)
+        assertEquals(13, emptyParsed.woodsByMaterial.size)
     }
 }

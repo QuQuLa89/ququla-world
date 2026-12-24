@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 class WorldBeerConfigTest {
     @Test
-    fun `bundled config parses cleanly with zero warnings and 20 ingredients 10 recipes`() {
+    fun `bundled config parses cleanly with zero warnings and 37 ingredients 10 recipes`() {
         val resource = requireNotNull(javaClass.getResourceAsStream("/config.yml")) { "config.yml missing" }
         val yaml = InputStreamReader(resource, StandardCharsets.UTF_8).use { YamlConfiguration.loadConfiguration(it) }
 
@@ -43,7 +43,7 @@ class WorldBeerConfigTest {
         assertEquals(120L, parsed.durationSeconds)
         assertEquals(15L, parsed.addIngredientExtendSeconds)
         assertEquals(9, parsed.maxBottlesPerBatch)
-        assertEquals(20, parsed.ingredientsByMaterial.size)
+        assertEquals(37, parsed.ingredientsByMaterial.size)
         assertEquals(10, parsed.recipesById.size)
         assertEquals("house_brew", parsed.fallbackRecipe.id)
         assertTrue(parsed.ingredientsByMaterial.containsKey(Material.OAK_LEAVES))
@@ -73,7 +73,7 @@ class WorldBeerConfigTest {
         assertEquals(WorldBeerConfig.DEFAULT_DURATION_SECONDS, parsed.durationSeconds)
         assertEquals(WorldBeerConfig.DEFAULT_EXTEND_SECONDS, parsed.addIngredientExtendSeconds)
         assertEquals(WorldBeerConfig.DEFAULT_MAX_BOTTLES, parsed.maxBottlesPerBatch)
-        assertEquals(20, parsed.ingredientsByMaterial.size)
+        assertEquals(37, parsed.ingredientsByMaterial.size)
         assertEquals(10, parsed.recipesById.size)
     }
 }

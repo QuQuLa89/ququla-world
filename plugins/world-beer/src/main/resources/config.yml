@@ -118,6 +118,91 @@ ingredients:
     abv: 12.0
     body: 17.0
     sweet: 2.0
+  PALE_OAK_LEAVES:
+    name: "ペールオークの葉"
+    abv: 5.5
+    body: 13.5
+    sweet: 4.0
+  RED_POPLAR_LEAVES:
+    name: "赤いポプラの葉"
+    abv: 7.0
+    body: 11.5
+    sweet: 7.5
+  ORANGE_POPLAR_LEAVES:
+    name: "橙色のポプラの葉"
+    abv: 6.5
+    body: 11.0
+    sweet: 8.5
+  YELLOW_POPLAR_LEAVES:
+    name: "黄色いポプラの葉"
+    abv: 6.0
+    body: 10.5
+    sweet: 9.0
+  FLOWERING_AZALEA_LEAVES:
+    name: "開花したツツジの葉"
+    abv: 5.5
+    body: 11.0
+    sweet: 10.5
+  DARK_OAK_LEAVES:
+    name: "ダークオークの葉"
+    abv: 7.5
+    body: 15.5
+    sweet: 2.5
+  JUNGLE_LEAVES:
+    name: "ジャングルの葉"
+    abv: 6.5
+    body: 13.0
+    sweet: 4.5
+  ACACIA_LEAVES:
+    name: "アカシアの葉"
+    abv: 6.0
+    body: 12.0
+    sweet: 5.0
+  MANGROVE_LEAVES:
+    name: "マングローブの葉"
+    abv: 7.0
+    body: 14.0
+    sweet: 3.5
+  GOLDEN_DANDELION:
+    name: "金のタンポポ"
+    abv: 5.0
+    body: 9.0
+    sweet: 16.0
+  OPEN_EYEBLOSSOM:
+    name: "開いたヒトミソウ"
+    abv: 11.5
+    body: 13.0
+    sweet: 4.5
+  CLOSED_EYEBLOSSOM:
+    name: "閉じたヒトミソウ"
+    abv: 9.0
+    body: 14.5
+    sweet: 3.5
+  WILDFLOWERS:
+    name: "野花"
+    abv: 5.5
+    body: 8.5
+    sweet: 11.5
+  CACTUS_FLOWER:
+    name: "サボテンの花"
+    abv: 8.5
+    body: 7.5
+    sweet: 13.0
+  PINK_PETALS:
+    name: "ピンクの花びら"
+    abv: 5.5
+    body: 8.0
+    sweet: 12.5
+  TORCHFLOWER:
+    name: "トーチフラワー"
+    abv: 13.0
+    body: 11.0
+    sweet: 6.5
+  SHELF_MUSHROOM:
+    name: "サルノコシカケ"
+    abv: 10.5
+    body: 18.0
+    sweet: 2.0
 
 # 酒種レシピ（9種＋フォールバック1種）。base-points は基本納品ゴールド（G）です。
 # priority の高い順に条件判定し、最初に一致した酒種を採用します。
