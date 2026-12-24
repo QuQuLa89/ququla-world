@@ -27,8 +27,14 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
         if (!craftedBeerItem.isCraftedBeer(event.item)) return
+        if (event.player.isSneaking) return
         event.isCancelled = true
-        notifyProtected(event.player)
+        event.player.sendMessage(
+            Component.text(
+                "このお酒を消費するにはスニークしながら飲んでください（納品・コレクション誤消費防止）。",
+                NamedTextColor.RED,
+            ),
+        )
     }
 
     @EventHandler(priority = EventPriority.HIGH)

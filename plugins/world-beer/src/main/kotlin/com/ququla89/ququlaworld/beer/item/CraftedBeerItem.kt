@@ -25,6 +25,7 @@ data class CraftedBeerMeta(
     val sweet: Double,
     val rank: BeerRank,
     val ingredientSummary: String,
+    val overBrewed: Boolean = false,
 )
 
 class CraftedBeerItem(plugin: Plugin) {
@@ -34,6 +35,7 @@ class CraftedBeerItem(plugin: Plugin) {
     private val keySweet = NamespacedKey(plugin, KEY_SWEET)
     private val keyRank = NamespacedKey(plugin, KEY_RANK)
     private val keyIngredients = NamespacedKey(plugin, KEY_INGREDIENTS_SUMMARY)
+    private val keyOverBrewed = NamespacedKey(plugin, KEY_OVER_BREWED)
 
     fun create(recipe: BeerRecipeDefinition, amount: Int, outcome: BrewingOutcome): ItemStack {
         val item = ItemStack(Material.POTION, amount.coerceIn(1, MAX_STACK_SIZE))
@@ -75,7 +77,7 @@ class CraftedBeerItem(plugin: Plugin) {
         lore.add(noItalic(Component.text("使用素材: ${outcome.params.ingredientSummary}", NamedTextColor.YELLOW)))
         lore.add(noItalic(Component.text("王国納品価値: $unitGold G / 本", NamedTextColor.GOLD)))
         lore.add(Component.empty())
-        lore.add(noItalic(Component.text("コレクション・王国納品用のため消費できません。", NamedTextColor.GRAY)))
+        lore.add(noItalic(Component.text("スニークしながら消費するとバフ効果（通常右クリック保護）。", NamedTextColor.GRAY)))
         meta.lore(lore)
 
         val pdc = meta.persistentDataContainer
@@ -85,6 +87,7 @@ class CraftedBeerItem(plugin: Plugin) {
         pdc.set(keySweet, PersistentDataType.DOUBLE, outcome.params.sweet)
         pdc.set(keyRank, PersistentDataType.STRING, outcome.rank.name)
         pdc.set(keyIngredients, PersistentDataType.STRING, outcome.params.ingredientSummary)
+        pdc.set(keyOverBrewed, PersistentDataType.BYTE, if (outcome.params.overBrewed) 1.toByte() else 0.toByte())
         item.itemMeta = meta
         return item
     }
@@ -100,6 +103,7 @@ class CraftedBeerItem(plugin: Plugin) {
         val sweet = pdc.get(keySweet, PersistentDataType.DOUBLE) ?: return null
         val rank = BeerRank.fromName(pdc.get(keyRank, PersistentDataType.STRING)) ?: return null
         val summary = pdc.get(keyIngredients, PersistentDataType.STRING).orEmpty()
+        val overBrewed = (pdc.get(keyOverBrewed, PersistentDataType.BYTE) ?: 0.toByte()) == 1.toByte()
         return CraftedBeerMeta(
             recipeId = beerId,
             abv = abv,
@@ -107,6 +111,7 @@ class CraftedBeerItem(plugin: Plugin) {
             sweet = sweet,
             rank = rank,
             ingredientSummary = summary,
+            overBrewed = overBrewed,
         )
     }
 
@@ -117,6 +122,7 @@ class CraftedBeerItem(plugin: Plugin) {
         const val KEY_SWEET = "sweet"
         const val KEY_RANK = "rank"
         const val KEY_INGREDIENTS_SUMMARY = "ingredients_summary"
+        const val KEY_OVER_BREWED = "over_brewed"
         const val MAX_STACK_SIZE = 16
 
         fun isVanillaWaterBottle(item: ItemStack?): Boolean {

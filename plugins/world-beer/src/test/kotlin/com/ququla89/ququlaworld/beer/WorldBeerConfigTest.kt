@@ -48,6 +48,15 @@ class WorldBeerConfigTest {
         assertEquals("house_brew", parsed.fallbackRecipe.id)
         assertTrue(parsed.ingredientsByMaterial.containsKey(Material.OAK_LEAVES))
         assertTrue(parsed.ingredientsByMaterial.containsKey(Material.DANDELION))
+        assertEquals(14.0, parsed.highAbvThreshold)
+        assertEquals(6, parsed.highAbvNauseaBaseSeconds)
+        assertEquals(12, parsed.highAbvNauseaMaxSeconds)
+        assertEquals(8, parsed.overBrewedNauseaSeconds)
+        assertEquals(8, parsed.overBrewedHungerSeconds)
+        assertTrue(
+            parsed.recipesById.values.all { it.buffs.isNotEmpty() },
+            "All beer recipes in bundled config must define at least one buff",
+        )
     }
 
     @Test

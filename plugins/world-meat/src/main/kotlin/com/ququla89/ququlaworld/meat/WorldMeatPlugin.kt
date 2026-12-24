@@ -6,6 +6,7 @@ import com.ququla89.ququlaworld.meat.command.MeatCommand
 import com.ququla89.ququlaworld.meat.config.WorldMeatConfig
 import com.ququla89.ququlaworld.meat.gui.MeatCollectionGui
 import com.ququla89.ququlaworld.meat.item.SmokedMeatItem
+import com.ququla89.ququlaworld.meat.listener.SmokedMeatConsumeListener
 import com.ququla89.ququlaworld.meat.listener.SmokedMeatProtectionListener
 import com.ququla89.ququlaworld.meat.listener.SmokerBarrelListener
 import com.ququla89.ququlaworld.meat.service.WorldMeatAppraiser
@@ -92,6 +93,7 @@ class WorldMeatPlugin : JavaPlugin() {
 
         server.pluginManager.registerEvents(barrelListener, this)
         server.pluginManager.registerEvents(SmokedMeatProtectionListener(smokedMeatItem), this)
+        server.pluginManager.registerEvents(SmokedMeatConsumeListener(parsedConfig, smokedMeatItem), this)
         server.pluginManager.registerEvents(collectionGui, this)
 
         tickerTask =

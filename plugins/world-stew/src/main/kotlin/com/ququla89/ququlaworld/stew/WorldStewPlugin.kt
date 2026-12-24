@@ -8,6 +8,7 @@ import com.ququla89.ququlaworld.stew.gui.CauldronGui
 import com.ququla89.ququlaworld.stew.gui.StewCollectionGui
 import com.ququla89.ququlaworld.stew.item.CraftedStewItem
 import com.ququla89.ququlaworld.stew.listener.CauldronListener
+import com.ququla89.ququlaworld.stew.listener.StewConsumeListener
 import com.ququla89.ququlaworld.stew.listener.StewProtectionListener
 import com.ququla89.ququlaworld.stew.service.WorldStewAppraiser
 import com.ququla89.ququlaworld.stew.service.WorldStewService
@@ -112,6 +113,7 @@ class WorldStewPlugin : JavaPlugin() {
         server.pluginManager.registerEvents(collectionGui, this)
         server.pluginManager.registerEvents(cauldronListener, this)
         server.pluginManager.registerEvents(protectionListener, this)
+        server.pluginManager.registerEvents(StewConsumeListener(parsedConfig, craftedStewItem), this)
 
         tickerTask =
             server.scheduler.runTaskTimer(
