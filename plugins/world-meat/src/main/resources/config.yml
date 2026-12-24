@@ -1,42 +1,81 @@
 smoking:
   duration-seconds: 120
 
+consumption:
+  # 燻しすぎ（えぐみあり）の燻製肉を食べたときの空腹（秒）
+  over-smoked-hunger-seconds: 10
+
 meats:
   beef:
     name: "燻製牛肉"
     raw-material: BEEF
     smoked-material: COOKED_BEEF
     base-points: 16
+    buff:
+      effect: strength
+      duration-seconds: 60
+      amplifier: 0
+      max-amplifier: 1
   pork:
     name: "燻製豚肉"
     raw-material: PORKCHOP
     smoked-material: COOKED_PORKCHOP
     base-points: 16
+    buff:
+      effect: resistance
+      duration-seconds: 60
+      amplifier: 0
+      max-amplifier: 1
   chicken:
     name: "燻製鶏肉"
     raw-material: CHICKEN
     smoked-material: COOKED_CHICKEN
     base-points: 12
+    buff:
+      effect: speed
+      duration-seconds: 60
+      amplifier: 0
+      max-amplifier: 1
   mutton:
     name: "燻製羊肉"
     raw-material: MUTTON
     smoked-material: COOKED_MUTTON
     base-points: 14
+    buff:
+      effect: regeneration
+      duration-seconds: 30
+      amplifier: 0
+      max-amplifier: 1
   rabbit:
     name: "燻製ウサギ肉"
     raw-material: RABBIT
     smoked-material: COOKED_RABBIT
     base-points: 22
+    buff:
+      effect: jump_boost
+      duration-seconds: 60
+      amplifier: 0
+      max-amplifier: 1
   cod:
     name: "燻製タラ"
     raw-material: COD
     smoked-material: COOKED_COD
     base-points: 12
+    buff:
+      effect: haste
+      duration-seconds: 60
+      amplifier: 0
+      max-amplifier: 1
   salmon:
     name: "燻製サケ"
     raw-material: SALMON
     smoked-material: COOKED_SALMON
     base-points: 14
+    buff:
+      effect: water_breathing
+      duration-seconds: 90
+      amplifier: 0
+      max-amplifier: 0
 
 woods:
   OAK_LOG:

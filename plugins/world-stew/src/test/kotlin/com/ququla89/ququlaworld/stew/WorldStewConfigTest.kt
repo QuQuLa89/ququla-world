@@ -4,12 +4,52 @@ import com.ququla89.ququlaworld.stew.config.StewFireType
 import com.ququla89.ququlaworld.stew.config.WorldStewConfig
 import org.bukkit.Material
 import org.bukkit.configuration.file.YamlConfiguration
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
+import java.util.logging.Handler
+import java.util.logging.Level
+import java.util.logging.LogRecord
 import java.util.logging.Logger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class WorldStewConfigTest {
+    @Test
+    fun `bundled config parses cleanly with zero warnings and buffs for every recipe`() {
+        val resource = requireNotNull(javaClass.getResourceAsStream("/config.yml")) { "config.yml missing" }
+        val yaml = InputStreamReader(resource, StandardCharsets.UTF_8).use { YamlConfiguration.loadConfiguration(it) }
+
+        val warnings = mutableListOf<String>()
+        val logger =
+            Logger.getAnonymousLogger().apply {
+                useParentHandlers = false
+                addHandler(
+                    object : Handler() {
+                        override fun publish(record: LogRecord) {
+                            if (record.level.intValue() >= Level.WARNING.intValue()) {
+                                warnings.add(record.message)
+                            }
+                        }
+
+                        override fun flush() = Unit
+
+                        override fun close() = Unit
+                    },
+                )
+            }
+
+        val config = WorldStewConfig.from(yaml, logger)
+        assertTrue(warnings.isEmpty(), "Unexpected config warnings: $warnings")
+        assertEquals(10, config.recipes.size)
+        assertEquals(10, config.overStuffedHungerSeconds)
+        assertEquals(8, config.overStuffedSlownessSeconds)
+        assertTrue(
+            config.recipes.all { it.buffs.isNotEmpty() },
+            "All stew recipes in bundled config must define at least one buff",
+        )
+    }
+
     @Test
     fun `empty yaml falls back to defaults and clamps invalid values`() {
         val yaml = YamlConfiguration()

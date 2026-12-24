@@ -27,8 +27,14 @@ class StewProtectionListener(private val craftedStewItem: CraftedStewItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
         if (!craftedStewItem.isCraftedStew(event.item)) return
+        if (event.player.isSneaking) return
         event.isCancelled = true
-        notifyProtected(event.player)
+        event.player.sendMessage(
+            Component.text(
+                "このシチューを消費するにはスニークしながら食べてください（納品・コレクション誤消費防止）。",
+                NamedTextColor.RED,
+            ),
+        )
     }
 
     @EventHandler(priority = EventPriority.HIGH)

@@ -14,6 +14,13 @@ data class IngredientDefinition(
     val sweet: Double,
 )
 
+data class BeerBuffDefinition(
+    val effectKey: String,
+    val baseDurationSeconds: Int,
+    val baseAmplifier: Int = 0,
+    val maxAmplifier: Int = 1,
+)
+
 data class BeerRecipeDefinition(
     val id: String,
     val displayName: String,
@@ -31,6 +38,7 @@ data class BeerRecipeDefinition(
     val idealBody: Double,
     val idealSweet: Double,
     val isFallback: Boolean = false,
+    val buffs: List<BeerBuffDefinition> = emptyList(),
 )
 
 data class WorldBeerConfig(
@@ -41,13 +49,43 @@ data class WorldBeerConfig(
     val recipesById: Map<String, BeerRecipeDefinition>,
     val sortedRecipes: List<BeerRecipeDefinition>,
     val fallbackRecipe: BeerRecipeDefinition,
+    val highAbvThreshold: Double = DEFAULT_HIGH_ABV_THRESHOLD,
+    val highAbvNauseaBaseSeconds: Int = DEFAULT_HIGH_ABV_NAUSEA_BASE_SECONDS,
+    val highAbvNauseaMaxSeconds: Int = DEFAULT_HIGH_ABV_NAUSEA_MAX_SECONDS,
+    val overBrewedNauseaSeconds: Int = DEFAULT_OVER_BREWED_NAUSEA_SECONDS,
+    val overBrewedHungerSeconds: Int = DEFAULT_OVER_BREWED_HUNGER_SECONDS,
 ) {
     companion object {
         const val DEFAULT_DURATION_SECONDS = 120L
         const val DEFAULT_EXTEND_SECONDS = 15L
         const val DEFAULT_MAX_BOTTLES = 9
+        const val DEFAULT_HIGH_ABV_THRESHOLD = 14.0
+        const val DEFAULT_HIGH_ABV_NAUSEA_BASE_SECONDS = 6
+        const val DEFAULT_HIGH_ABV_NAUSEA_MAX_SECONDS = 12
+        const val DEFAULT_OVER_BREWED_NAUSEA_SECONDS = 8
+        const val DEFAULT_OVER_BREWED_HUNGER_SECONDS = 8
         const val MIN_PARAM = 0.0
         const val MAX_PARAM = 20.0
+
+        val ALLOWED_EFFECT_KEYS: Set<String> =
+            setOf(
+                "strength",
+                "fire_resistance",
+                "water_breathing",
+                "dolphins_grace",
+                "night_vision",
+                "regeneration",
+                "resistance",
+                "speed",
+                "jump_boost",
+                "haste",
+                "absorption",
+                "luck",
+                "saturation",
+                "hunger",
+                "slowness",
+                "nausea",
+            )
 
         fun from(
             config: FileConfiguration,
@@ -127,6 +165,23 @@ data class WorldBeerConfig(
                         .thenBy { it.id },
                 )
 
+            val highAbvThreshold =
+                config.getDouble("consumption.high-abv-threshold", DEFAULT_HIGH_ABV_THRESHOLD)
+                    .takeIf { it.isFinite() && it in MIN_PARAM..MAX_PARAM }
+                    ?: DEFAULT_HIGH_ABV_THRESHOLD
+            val highAbvNauseaBaseSeconds =
+                config.getInt("consumption.high-abv-nausea-base-seconds", DEFAULT_HIGH_ABV_NAUSEA_BASE_SECONDS)
+                    .coerceIn(0, 300)
+            val highAbvNauseaMaxSeconds =
+                config.getInt("consumption.high-abv-nausea-max-seconds", DEFAULT_HIGH_ABV_NAUSEA_MAX_SECONDS)
+                    .coerceIn(highAbvNauseaBaseSeconds, 300)
+            val overBrewedNauseaSeconds =
+                config.getInt("consumption.over-brewed-nausea-seconds", DEFAULT_OVER_BREWED_NAUSEA_SECONDS)
+                    .coerceIn(0, 300)
+            val overBrewedHungerSeconds =
+                config.getInt("consumption.over-brewed-hunger-seconds", DEFAULT_OVER_BREWED_HUNGER_SECONDS)
+                    .coerceIn(0, 300)
+
             return WorldBeerConfig(
                 durationSeconds = durationSeconds,
                 addIngredientExtendSeconds = extendSeconds,
@@ -135,6 +190,11 @@ data class WorldBeerConfig(
                 recipesById = recipes,
                 sortedRecipes = sortedRecipes,
                 fallbackRecipe = fallback,
+                highAbvThreshold = highAbvThreshold,
+                highAbvNauseaBaseSeconds = highAbvNauseaBaseSeconds,
+                highAbvNauseaMaxSeconds = highAbvNauseaMaxSeconds,
+                overBrewedNauseaSeconds = overBrewedNauseaSeconds,
+                overBrewedHungerSeconds = overBrewedHungerSeconds,
             )
         }
 
@@ -187,6 +247,7 @@ data class WorldBeerConfig(
                 val idealAbv = entry.getDouble("ideal-abv", 10.0).coerceIn(MIN_PARAM, MAX_PARAM)
                 val idealBody = entry.getDouble("ideal-body", 10.0).coerceIn(MIN_PARAM, MAX_PARAM)
                 val idealSweet = entry.getDouble("ideal-sweet", 10.0).coerceIn(MIN_PARAM, MAX_PARAM)
+                val buffs = parseBuffList(entry.getMapList("buffs"), trimmedId, logger)
 
                 result[trimmedId] =
                     BeerRecipeDefinition(
@@ -206,7 +267,43 @@ data class WorldBeerConfig(
                         idealBody = idealBody,
                         idealSweet = idealSweet,
                         isFallback = isFallback,
+                        buffs = buffs,
                     )
+            }
+            return result
+        }
+
+        private fun parseBuffList(
+            rawList: List<Map<*, *>>,
+            recipeId: String,
+            logger: Logger?,
+        ): List<BeerBuffDefinition> {
+            if (rawList.isEmpty()) return emptyList()
+            val result = mutableListOf<BeerBuffDefinition>()
+            for (entry in rawList) {
+                val rawEffect = (entry["effect"] as? String)?.trim()?.lowercase(Locale.ROOT)
+                if (rawEffect.isNullOrEmpty() || rawEffect !in ALLOWED_EFFECT_KEYS) {
+                    logger?.warning("Skipping invalid buff effect '$rawEffect' for recipe '$recipeId'.")
+                    continue
+                }
+                val durationSeconds = (entry["duration-seconds"] as? Number)?.toInt() ?: 0
+                if (durationSeconds <= 0) {
+                    logger?.warning(
+                        "Skipping invalid buff duration-seconds '$durationSeconds' for recipe '$recipeId'.",
+                    )
+                    continue
+                }
+                val baseAmplifier = ((entry["amplifier"] as? Number)?.toInt() ?: 0).coerceIn(0, 4)
+                val maxAmplifier =
+                    ((entry["max-amplifier"] as? Number)?.toInt() ?: baseAmplifier.coerceAtLeast(1)).coerceIn(0, 4)
+                result.add(
+                    BeerBuffDefinition(
+                        effectKey = rawEffect,
+                        baseDurationSeconds = durationSeconds.coerceAtMost(3_600),
+                        baseAmplifier = baseAmplifier,
+                        maxAmplifier = maxOf(baseAmplifier, maxAmplifier),
+                    ),
+                )
             }
             return result
         }
@@ -272,6 +369,7 @@ data class WorldBeerConfig(
             idealBody = 10.0,
             idealSweet = 10.0,
             isFallback = true,
+            buffs = listOf(BeerBuffDefinition("regeneration", 15, 0, 0)),
         )
 
         fun defaultRecipes(): List<BeerRecipeDefinition> = listOf(
@@ -288,6 +386,11 @@ data class WorldBeerConfig(
                 idealAbv = 18.0,
                 idealBody = 14.0,
                 idealSweet = 2.0,
+                buffs =
+                listOf(
+                    BeerBuffDefinition("strength", 60, 0, 1),
+                    BeerBuffDefinition("fire_resistance", 60, 0, 0),
+                ),
             ),
             BeerRecipeDefinition(
                 "vodka_spirit",
@@ -302,6 +405,7 @@ data class WorldBeerConfig(
                 idealAbv = 16.0,
                 idealBody = 6.0,
                 idealSweet = 2.0,
+                buffs = listOf(BeerBuffDefinition("haste", 75, 0, 1)),
             ),
             BeerRecipeDefinition(
                 "herbal_gin",
@@ -318,6 +422,7 @@ data class WorldBeerConfig(
                 idealAbv = 13.0,
                 idealBody = 12.0,
                 idealSweet = 6.0,
+                buffs = listOf(BeerBuffDefinition("luck", 90, 0, 1)),
             ),
             BeerRecipeDefinition(
                 "honey_mead",
@@ -331,6 +436,7 @@ data class WorldBeerConfig(
                 idealAbv = 8.0,
                 idealBody = 13.0,
                 idealSweet = 17.0,
+                buffs = listOf(BeerBuffDefinition("regeneration", 35, 0, 1)),
             ),
             BeerRecipeDefinition(
                 "sakura_wine",
@@ -348,6 +454,7 @@ data class WorldBeerConfig(
                 idealAbv = 7.5,
                 idealBody = 9.5,
                 idealSweet = 11.5,
+                buffs = listOf(BeerBuffDefinition("night_vision", 90, 0, 0)),
             ),
             BeerRecipeDefinition(
                 "dark_stout",
@@ -361,6 +468,7 @@ data class WorldBeerConfig(
                 idealAbv = 10.0,
                 idealBody = 17.0,
                 idealSweet = 4.0,
+                buffs = listOf(BeerBuffDefinition("resistance", 60, 0, 1)),
             ),
             BeerRecipeDefinition(
                 "berry_cider",
@@ -376,6 +484,7 @@ data class WorldBeerConfig(
                 idealAbv = 10.5,
                 idealBody = 8.5,
                 idealSweet = 14.5,
+                buffs = listOf(BeerBuffDefinition("speed", 75, 0, 1)),
             ),
             BeerRecipeDefinition(
                 "amber_ale",
@@ -392,6 +501,7 @@ data class WorldBeerConfig(
                 idealAbv = 9.5,
                 idealBody = 12.5,
                 idealSweet = 6.0,
+                buffs = listOf(BeerBuffDefinition("absorption", 75, 0, 1)),
             ),
             BeerRecipeDefinition(
                 "dry_lager",
@@ -405,6 +515,7 @@ data class WorldBeerConfig(
                 idealAbv = 12.0,
                 idealBody = 10.0,
                 idealSweet = 2.0,
+                buffs = listOf(BeerBuffDefinition("haste", 60, 0, 1)),
             ),
             defaultFallbackRecipe(),
         )

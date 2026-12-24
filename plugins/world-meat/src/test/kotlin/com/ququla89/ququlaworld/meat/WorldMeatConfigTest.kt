@@ -46,6 +46,11 @@ class WorldMeatConfigTest {
         assertEquals(12, parsed.woodsByMaterial.size)
         assertEquals(Material.COOKED_BEEF, parsed.meatsById["beef"]?.smokedMaterial)
         assertEquals(85.0, parsed.woodsByMaterial[Material.CHERRY_LOG]?.aroma)
+        assertEquals(10, parsed.overSmokedHungerSeconds)
+        assertTrue(
+            parsed.meatsById.values.all { it.buff != null },
+            "All meats in bundled config must define a buff",
+        )
     }
 
     @Test

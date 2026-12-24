@@ -22,6 +22,7 @@ data class CraftedStewMeta(
     val score: Double,
     val fireType: StewFireType,
     val ingredientSummary: String,
+    val overStuffed: Boolean = false,
 )
 
 class CraftedStewItem(plugin: Plugin) {
@@ -30,6 +31,7 @@ class CraftedStewItem(plugin: Plugin) {
     private val keyScore = NamespacedKey(plugin, KEY_SCORE)
     private val keyFireType = NamespacedKey(plugin, KEY_FIRE_TYPE)
     private val keyIngredients = NamespacedKey(plugin, KEY_INGREDIENTS_SUMMARY)
+    private val keyOverStuffed = NamespacedKey(plugin, KEY_OVER_STUFFED)
 
     fun create(recipe: StewRecipeDefinition, amount: Int, outcome: StewOutcome): ItemStack {
         val item = ItemStack(Material.SUSPICIOUS_STEW, amount.coerceIn(1, MAX_STACK_SIZE))
@@ -58,7 +60,7 @@ class CraftedStewItem(plugin: Plugin) {
         lore.add(noItalic(Component.text("使用具材: ${outcome.ingredientSummary}", NamedTextColor.YELLOW)))
         lore.add(noItalic(Component.text("王国納品価値: $unitGold G / 皿", NamedTextColor.GOLD)))
         lore.add(Component.empty())
-        lore.add(noItalic(Component.text("コレクション・王国納品用のため消費できません。", NamedTextColor.GRAY)))
+        lore.add(noItalic(Component.text("スニークしながら消費するとバフ効果（通常右クリック保護）。", NamedTextColor.GRAY)))
         meta.lore(lore)
 
         val pdc = meta.persistentDataContainer
@@ -67,6 +69,7 @@ class CraftedStewItem(plugin: Plugin) {
         pdc.set(keyScore, PersistentDataType.DOUBLE, outcome.score)
         pdc.set(keyFireType, PersistentDataType.STRING, outcome.fireType.name)
         pdc.set(keyIngredients, PersistentDataType.STRING, outcome.ingredientSummary)
+        pdc.set(keyOverStuffed, PersistentDataType.BYTE, if (outcome.overStuffed) 1.toByte() else 0.toByte())
         item.itemMeta = meta
         return item
     }
@@ -82,12 +85,14 @@ class CraftedStewItem(plugin: Plugin) {
         val fireType =
             StewFireType.fromConfigKey(pdc.get(keyFireType, PersistentDataType.STRING)) ?: StewFireType.CAMPFIRE
         val summary = pdc.get(keyIngredients, PersistentDataType.STRING).orEmpty()
+        val overStuffed = (pdc.get(keyOverStuffed, PersistentDataType.BYTE) ?: 0.toByte()) == 1.toByte()
         return CraftedStewMeta(
             recipeId = stewId,
             rank = rank,
             score = score,
             fireType = fireType,
             ingredientSummary = summary,
+            overStuffed = overStuffed,
         )
     }
 
@@ -97,6 +102,7 @@ class CraftedStewItem(plugin: Plugin) {
         const val KEY_SCORE = "score"
         const val KEY_FIRE_TYPE = "fire_type"
         const val KEY_INGREDIENTS_SUMMARY = "ingredients_summary"
+        const val KEY_OVER_STUFFED = "over_stuffed"
         const val MAX_STACK_SIZE = 16
 
         fun isVanillaBowl(item: ItemStack?): Boolean = isPlainVanillaItem(item, Material.BOWL)

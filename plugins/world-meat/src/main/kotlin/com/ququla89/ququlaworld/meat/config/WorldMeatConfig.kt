@@ -2,8 +2,17 @@ package com.ququla89.ququlaworld.meat.config
 
 import com.ququla89.ququlaworld.core.service.WorldCoreService
 import org.bukkit.Material
+import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.FileConfiguration
+import java.util.Locale
 import java.util.logging.Logger
+
+data class MeatBuffDefinition(
+    val effectKey: String,
+    val baseDurationSeconds: Int,
+    val baseAmplifier: Int = 0,
+    val maxAmplifier: Int = 1,
+)
 
 data class MeatDefinition(
     val id: String,
@@ -11,18 +20,41 @@ data class MeatDefinition(
     val rawMaterial: Material,
     val smokedMaterial: Material,
     val basePoints: Long,
+    val buff: MeatBuffDefinition? = null,
 )
 
 data class WoodDefinition(val material: Material, val displayName: String, val aroma: Double, val umami: Double)
 
 data class WorldMeatConfig(
     val durationSeconds: Long,
+    val overSmokedHungerSeconds: Int = DEFAULT_OVER_SMOKED_HUNGER_SECONDS,
     val meatsById: Map<String, MeatDefinition>,
     val meatsByRawMaterial: Map<Material, MeatDefinition>,
     val woodsByMaterial: Map<Material, WoodDefinition>,
 ) {
     companion object {
         const val DEFAULT_DURATION_SECONDS = 120L
+        const val DEFAULT_OVER_SMOKED_HUNGER_SECONDS = 10
+
+        val ALLOWED_EFFECT_KEYS: Set<String> =
+            setOf(
+                "strength",
+                "fire_resistance",
+                "water_breathing",
+                "dolphins_grace",
+                "night_vision",
+                "regeneration",
+                "resistance",
+                "speed",
+                "jump_boost",
+                "haste",
+                "absorption",
+                "luck",
+                "saturation",
+                "hunger",
+                "slowness",
+                "nausea",
+            )
 
         fun from(
             config: FileConfiguration,
@@ -38,6 +70,23 @@ data class WorldMeatConfig(
                         "Invalid smoking.duration-seconds '$rawDuration'; falling back to $DEFAULT_DURATION_SECONDS.",
                     )
                     DEFAULT_DURATION_SECONDS
+                }
+
+            val rawOverSmokedHunger =
+                if (config.contains("consumption.over-smoked-hunger-seconds")) {
+                    config.getInt("consumption.over-smoked-hunger-seconds")
+                } else {
+                    DEFAULT_OVER_SMOKED_HUNGER_SECONDS
+                }
+            val overSmokedHungerSeconds =
+                if (rawOverSmokedHunger >= 0) {
+                    rawOverSmokedHunger.coerceAtMost(300)
+                } else {
+                    logger?.warning(
+                        "Invalid consumption.over-smoked-hunger-seconds '$rawOverSmokedHunger'; " +
+                            "falling back to $DEFAULT_OVER_SMOKED_HUNGER_SECONDS.",
+                    )
+                    DEFAULT_OVER_SMOKED_HUNGER_SECONDS
                 }
 
             val parsedMeats = LinkedHashMap<String, MeatDefinition>()
@@ -70,6 +119,7 @@ data class WorldMeatConfig(
                         logger?.warning("Invalid base-points '$rawBasePoints' for meat '$id'; skipping.")
                         continue
                     }
+                    val buff = parseBuff(section.getConfigurationSection("buff"), id, logger)
                     val definition =
                         MeatDefinition(
                             id = id,
@@ -77,6 +127,7 @@ data class WorldMeatConfig(
                             rawMaterial = rawMaterial,
                             smokedMaterial = smokedMaterial,
                             basePoints = rawBasePoints,
+                            buff = buff,
                         )
                     parsedMeats[id] = definition
                     parsedMeatsByRaw[rawMaterial] = definition
@@ -127,20 +178,94 @@ data class WorldMeatConfig(
             val finalWoods = if (parsedWoods.isNotEmpty()) parsedWoods else defaultWoods()
             return WorldMeatConfig(
                 durationSeconds = durationSeconds,
+                overSmokedHungerSeconds = overSmokedHungerSeconds,
                 meatsById = finalMeatsById,
                 meatsByRawMaterial = finalMeatsByRaw,
                 woodsByMaterial = finalWoods,
             )
         }
 
+        private fun parseBuff(section: ConfigurationSection?, meatId: String, logger: Logger?): MeatBuffDefinition? {
+            if (section == null) return null
+            val rawEffect = section.getString("effect")?.trim()?.lowercase(Locale.ROOT)
+            if (rawEffect.isNullOrEmpty() || rawEffect !in ALLOWED_EFFECT_KEYS) {
+                logger?.warning("Invalid buff.effect '$rawEffect' for meat '$meatId'; skipping buff.")
+                return null
+            }
+            val durationSeconds = section.getInt("duration-seconds", 0)
+            if (durationSeconds <= 0) {
+                logger?.warning(
+                    "Invalid buff.duration-seconds '$durationSeconds' for meat '$meatId'; skipping buff.",
+                )
+                return null
+            }
+            val baseAmplifier = section.getInt("amplifier", 0).coerceIn(0, 4)
+            val maxAmplifier = section.getInt("max-amplifier", baseAmplifier.coerceAtLeast(1)).coerceIn(0, 4)
+            return MeatBuffDefinition(
+                effectKey = rawEffect,
+                baseDurationSeconds = durationSeconds.coerceAtMost(3_600),
+                baseAmplifier = baseAmplifier,
+                maxAmplifier = maxOf(baseAmplifier, maxAmplifier),
+            )
+        }
+
         fun defaultMeats(): Map<String, MeatDefinition> = listOf(
-            MeatDefinition("beef", "燻製牛肉", Material.BEEF, Material.COOKED_BEEF, 16L),
-            MeatDefinition("pork", "燻製豚肉", Material.PORKCHOP, Material.COOKED_PORKCHOP, 16L),
-            MeatDefinition("chicken", "燻製鶏肉", Material.CHICKEN, Material.COOKED_CHICKEN, 12L),
-            MeatDefinition("mutton", "燻製羊肉", Material.MUTTON, Material.COOKED_MUTTON, 14L),
-            MeatDefinition("rabbit", "燻製ウサギ肉", Material.RABBIT, Material.COOKED_RABBIT, 22L),
-            MeatDefinition("cod", "燻製タラ", Material.COD, Material.COOKED_COD, 12L),
-            MeatDefinition("salmon", "燻製サケ", Material.SALMON, Material.COOKED_SALMON, 14L),
+            MeatDefinition(
+                "beef",
+                "燻製牛肉",
+                Material.BEEF,
+                Material.COOKED_BEEF,
+                16L,
+                MeatBuffDefinition("strength", 60, 0, 1),
+            ),
+            MeatDefinition(
+                "pork",
+                "燻製豚肉",
+                Material.PORKCHOP,
+                Material.COOKED_PORKCHOP,
+                16L,
+                MeatBuffDefinition("resistance", 60, 0, 1),
+            ),
+            MeatDefinition(
+                "chicken",
+                "燻製鶏肉",
+                Material.CHICKEN,
+                Material.COOKED_CHICKEN,
+                12L,
+                MeatBuffDefinition("speed", 60, 0, 1),
+            ),
+            MeatDefinition(
+                "mutton",
+                "燻製羊肉",
+                Material.MUTTON,
+                Material.COOKED_MUTTON,
+                14L,
+                MeatBuffDefinition("regeneration", 30, 0, 1),
+            ),
+            MeatDefinition(
+                "rabbit",
+                "燻製ウサギ肉",
+                Material.RABBIT,
+                Material.COOKED_RABBIT,
+                22L,
+                MeatBuffDefinition("jump_boost", 60, 0, 1),
+            ),
+            MeatDefinition(
+                "cod",
+                "燻製タラ",
+                Material.COD,
+                Material.COOKED_COD,
+                12L,
+                MeatBuffDefinition("haste", 60, 0, 1),
+            ),
+            MeatDefinition(
+                "salmon",
+                "燻製サケ",
+                Material.SALMON,
+                Material.COOKED_SALMON,
+                14L,
+                MeatBuffDefinition("water_breathing", 90, 0, 0),
+            ),
         ).associateByTo(LinkedHashMap()) { it.id }
 
         fun defaultWoods(): Map<Material, WoodDefinition> = listOf(

@@ -5,6 +5,7 @@ import com.ququla89.ququlaworld.beer.config.WorldBeerConfig
 import com.ququla89.ququlaworld.beer.gui.BeerCollectionGui
 import com.ququla89.ququlaworld.beer.gui.StillGui
 import com.ququla89.ququlaworld.beer.item.CraftedBeerItem
+import com.ququla89.ququlaworld.beer.listener.BeerConsumeListener
 import com.ququla89.ququlaworld.beer.listener.BeerProtectionListener
 import com.ququla89.ququlaworld.beer.listener.BrewingStillListener
 import com.ququla89.ququlaworld.beer.service.WorldBeerAppraiser
@@ -102,6 +103,7 @@ class WorldBeerPlugin : JavaPlugin() {
 
         server.pluginManager.registerEvents(stillListener, this)
         server.pluginManager.registerEvents(BeerProtectionListener(craftedBeerItem), this)
+        server.pluginManager.registerEvents(BeerConsumeListener(parsedConfig, craftedBeerItem), this)
         server.pluginManager.registerEvents(stillGui, this)
         server.pluginManager.registerEvents(collectionGui, this)
 

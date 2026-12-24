@@ -6,6 +6,16 @@ brewing:
   # 1バッチに投入できる水入りビンの最大本数
   max-bottles-per-batch: 9
 
+consumption:
+  # この度数（ABV）以上のお酒を飲むと吐き気（酔い）が付与されます
+  high-abv-threshold: 14.0
+  # 高ABVの吐き気秒数（下限・上限）
+  high-abv-nausea-base-seconds: 6
+  high-abv-nausea-max-seconds: 12
+  # 入れすぎ（えぐみあり）のお酒を飲んだときの吐き気・空腹（秒）
+  over-brewed-nausea-seconds: 8
+  over-brewed-hunger-seconds: 8
+
 # 造酒素材（20種）。各パラメータは 0.0〜20.0 の範囲です。
 ingredients:
   WHEAT:
@@ -124,6 +134,15 @@ recipes:
     ideal-abv: 18.0
     ideal-body: 14.0
     ideal-sweet: 2.0
+    buffs:
+      - effect: strength
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 1
+      - effect: fire_resistance
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 0
   vodka_spirit:
     name: "極寒クリアスピリッツ"
     hint: "強烈な強さながらすっきり軽快、甘みの少ない澄んだ酒"
@@ -136,6 +155,11 @@ recipes:
     ideal-abv: 16.0
     ideal-body: 6.0
     ideal-sweet: 2.0
+    buffs:
+      - effect: haste
+        duration-seconds: 75
+        amplifier: 0
+        max-amplifier: 1
   herbal_gin:
     name: "野草のボタニカルジン"
     hint: "しっかりした強さに葉や花のほどよい厚みと微かな甘み"
@@ -150,6 +174,11 @@ recipes:
     ideal-abv: 13.0
     ideal-body: 12.0
     ideal-sweet: 6.0
+    buffs:
+      - effect: luck
+        duration-seconds: 90
+        amplifier: 0
+        max-amplifier: 1
   honey_mead:
     name: "黄金ハニーミード"
     hint: "とろけるような濃厚甘口と芳醇な厚みのある蜜酒"
@@ -161,6 +190,11 @@ recipes:
     ideal-abv: 8.0
     ideal-body: 13.0
     ideal-sweet: 17.0
+    buffs:
+      - effect: regeneration
+        duration-seconds: 35
+        amplifier: 0
+        max-amplifier: 1
   sakura_wine:
     name: "桜花ロゼワイン"
     hint: "軽やかな飲み口と華やかな甘みが調和した花の酒"
@@ -176,6 +210,11 @@ recipes:
     ideal-abv: 7.5
     ideal-body: 9.5
     ideal-sweet: 11.5
+    buffs:
+      - effect: night_vision
+        duration-seconds: 90
+        amplifier: 0
+        max-amplifier: 0
   dark_stout:
     name: "深森ダークスタウト"
     hint: "重厚で濃密なコクが主役、甘さ控えめの黒ビール"
@@ -187,6 +226,11 @@ recipes:
     ideal-abv: 10.0
     ideal-body: 17.0
     ideal-sweet: 4.0
+    buffs:
+      - effect: resistance
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 1
   berry_cider:
     name: "森の実ベリーシードル"
     hint: "軽快な喉ごしに果実の甘酸っぱさが広がる一杯"
@@ -200,6 +244,11 @@ recipes:
     ideal-abv: 10.5
     ideal-body: 8.5
     ideal-sweet: 14.5
+    buffs:
+      - effect: speed
+        duration-seconds: 75
+        amplifier: 0
+        max-amplifier: 1
   amber_ale:
     name: "琥珀の芳醇エール"
     hint: "ほどよい強さと深いコク、ほのかな甘みのバランス酒"
@@ -214,6 +263,11 @@ recipes:
     ideal-abv: 9.5
     ideal-body: 12.5
     ideal-sweet: 6.0
+    buffs:
+      - effect: absorption
+        duration-seconds: 75
+        amplifier: 0
+        max-amplifier: 1
   dry_lager:
     name: "王都ドライラガー"
     hint: "しっかりした強さとキレのある辛口の王道ビール"
@@ -225,6 +279,11 @@ recipes:
     ideal-abv: 12.0
     ideal-body: 10.0
     ideal-sweet: 2.0
+    buffs:
+      - effect: haste
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 1
   house_brew:
     name: "試作の雑酒"
     hint: "どの名酒の条件にも当てはまらなかった実験的な一杯"
@@ -235,3 +294,8 @@ recipes:
     ideal-abv: 10.0
     ideal-body: 10.0
     ideal-sweet: 10.0
+    buffs:
+      - effect: regeneration
+        duration-seconds: 15
+        amplifier: 0
+        max-amplifier: 0

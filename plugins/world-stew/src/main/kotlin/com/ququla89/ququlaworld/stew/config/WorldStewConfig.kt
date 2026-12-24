@@ -2,7 +2,15 @@ package com.ququla89.ququlaworld.stew.config
 
 import org.bukkit.Material
 import org.bukkit.configuration.file.FileConfiguration
+import java.util.Locale
 import java.util.logging.Logger
+
+data class StewBuffDefinition(
+    val effectKey: String,
+    val baseDurationSeconds: Int,
+    val baseAmplifier: Int = 0,
+    val maxAmplifier: Int = 1,
+)
 
 enum class StewIngredientCategory(val displayName: String) {
     MEAT("肉類"),
@@ -48,6 +56,7 @@ data class StewRecipeDefinition(
     val preferredFire: StewFireType,
     val hint: String,
     val isFallback: Boolean = false,
+    val buffs: List<StewBuffDefinition> = emptyList(),
 )
 
 data class WorldStewConfig(
@@ -57,6 +66,8 @@ data class WorldStewConfig(
     val overstuffRatio: Double,
     val ingredients: Map<Material, StewIngredientProfile>,
     val recipes: List<StewRecipeDefinition>,
+    val overStuffedHungerSeconds: Int = DEFAULT_OVER_STUFFED_HUNGER_SECONDS,
+    val overStuffedSlownessSeconds: Int = DEFAULT_OVER_STUFFED_SLOWNESS_SECONDS,
 ) {
     val specialtyRecipes: List<StewRecipeDefinition> = recipes.filterNot { it.isFallback }
     val fallbackRecipe: StewRecipeDefinition =
@@ -71,6 +82,28 @@ data class WorldStewConfig(
         private const val DEFAULT_MAX_BOWLS = 8
         private const val DEFAULT_MAX_DISTINCT = 7
         private const val DEFAULT_OVERSTUFF_RATIO = 8.0
+        const val DEFAULT_OVER_STUFFED_HUNGER_SECONDS = 10
+        const val DEFAULT_OVER_STUFFED_SLOWNESS_SECONDS = 8
+
+        val ALLOWED_EFFECT_KEYS: Set<String> =
+            setOf(
+                "strength",
+                "fire_resistance",
+                "water_breathing",
+                "dolphins_grace",
+                "night_vision",
+                "regeneration",
+                "resistance",
+                "speed",
+                "jump_boost",
+                "haste",
+                "absorption",
+                "luck",
+                "saturation",
+                "hunger",
+                "slowness",
+                "nausea",
+            )
 
         fun from(
             config: FileConfiguration,
@@ -91,6 +124,16 @@ data class WorldStewConfig(
                 "cooking.overstuff-ratio",
                 DEFAULT_OVERSTUFF_RATIO,
             ).coerceIn(1.5, 64.0)
+            val overStuffedHungerSeconds =
+                config.getInt(
+                    "consumption.over-stuffed-hunger-seconds",
+                    DEFAULT_OVER_STUFFED_HUNGER_SECONDS,
+                ).coerceIn(0, 300)
+            val overStuffedSlownessSeconds =
+                config.getInt(
+                    "consumption.over-stuffed-slowness-seconds",
+                    DEFAULT_OVER_STUFFED_SLOWNESS_SECONDS,
+                ).coerceIn(0, 300)
 
             val ingredients = linkedMapOf<Material, StewIngredientProfile>()
             val ingredientsSection = config.getConfigurationSection("ingredients")
@@ -149,6 +192,7 @@ data class WorldStewConfig(
                         section.getStringList("required-categories")
                             .mapNotNull { StewIngredientCategory.fromConfigKey(it) }
                             .toSet()
+                    val buffs = parseBuffList(section.getMapList("buffs"), id, logger)
 
                     recipes.add(
                         StewRecipeDefinition(
@@ -162,6 +206,7 @@ data class WorldStewConfig(
                             preferredFire = preferredFire,
                             hint = hint,
                             isFallback = isFallback,
+                            buffs = buffs,
                         ),
                     )
                 }
@@ -184,7 +229,44 @@ data class WorldStewConfig(
                 overstuffRatio = overstuffRatio,
                 ingredients = effectiveIngredients,
                 recipes = effectiveRecipes,
+                overStuffedHungerSeconds = overStuffedHungerSeconds,
+                overStuffedSlownessSeconds = overStuffedSlownessSeconds,
             )
+        }
+
+        private fun parseBuffList(
+            rawList: List<Map<*, *>>,
+            recipeId: String,
+            logger: Logger?,
+        ): List<StewBuffDefinition> {
+            if (rawList.isEmpty()) return emptyList()
+            val result = mutableListOf<StewBuffDefinition>()
+            for (entry in rawList) {
+                val rawEffect = (entry["effect"] as? String)?.trim()?.lowercase(Locale.ROOT)
+                if (rawEffect.isNullOrEmpty() || rawEffect !in ALLOWED_EFFECT_KEYS) {
+                    logger?.warning("WorldStew: Recipe '$recipeId' has invalid buff effect '$rawEffect'; skipping.")
+                    continue
+                }
+                val durationSeconds = (entry["duration-seconds"] as? Number)?.toInt() ?: 0
+                if (durationSeconds <= 0) {
+                    logger?.warning(
+                        "WorldStew: Recipe '$recipeId' has invalid buff duration-seconds '$durationSeconds'; skipping.",
+                    )
+                    continue
+                }
+                val baseAmplifier = ((entry["amplifier"] as? Number)?.toInt() ?: 0).coerceIn(0, 4)
+                val maxAmplifier =
+                    ((entry["max-amplifier"] as? Number)?.toInt() ?: baseAmplifier.coerceAtLeast(1)).coerceIn(0, 4)
+                result.add(
+                    StewBuffDefinition(
+                        effectKey = rawEffect,
+                        baseDurationSeconds = durationSeconds.coerceAtMost(3_600),
+                        baseAmplifier = baseAmplifier,
+                        maxAmplifier = maxOf(baseAmplifier, maxAmplifier),
+                    ),
+                )
+            }
+            return result
         }
 
         fun defaultIngredients(): Map<Material, StewIngredientProfile> = linkedMapOf(
@@ -232,6 +314,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.SOUL_CAMPFIRE,
                 hint = "ネザー素材と肉類を合わせた、魂の焚き火向きの刺激的な鍋",
+                buffs = listOf(StewBuffDefinition("fire_resistance", 90, 0, 0)),
             ),
             StewRecipeDefinition(
                 id = "royal_bouillabaisse",
@@ -243,6 +326,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "タラとサケに野菜を添え、じっくり煮込んだ海の幸のスープ",
+                buffs = listOf(StewBuffDefinition("dolphins_grace", 60, 0, 0)),
             ),
             StewRecipeDefinition(
                 id = "hunters_rabbit_stew",
@@ -254,6 +338,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "ウサギ肉・ニンジン・ジャガイモが織りなす定番の狩人鍋",
+                buffs = listOf(StewBuffDefinition("speed", 75, 0, 1)),
             ),
             StewRecipeDefinition(
                 id = "crimson_borscht",
@@ -265,6 +350,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.SOUL_CAMPFIRE,
                 hint = "ビートルートと牛肉を強火で煮詰めた深紅の一皿",
+                buffs = listOf(StewBuffDefinition("strength", 75, 0, 1)),
             ),
             StewRecipeDefinition(
                 id = "autumn_pumpkin_potage",
@@ -276,6 +362,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "カボチャに隠し味を加え、まろやかに仕上げた黄金のスープ",
+                buffs = listOf(StewBuffDefinition("absorption", 90, 0, 1)),
             ),
             StewRecipeDefinition(
                 id = "forest_mushroom_cream",
@@ -287,6 +374,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "二色の森キノコにさらにもう一品を合わせた芳醇な煮込み",
+                buffs = listOf(StewBuffDefinition("regeneration", 40, 0, 1)),
             ),
             StewRecipeDefinition(
                 id = "seaside_kelp_chowder",
@@ -298,6 +386,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 2,
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "コンブとジャガイモが溶け合う素朴で優しい磯のスープ",
+                buffs = listOf(StewBuffDefinition("water_breathing", 120, 0, 0)),
             ),
             StewRecipeDefinition(
                 id = "herbal_flower_broth",
@@ -309,6 +398,7 @@ data class WorldStewConfig(
                 minDistinctIngredients = 2,
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "タンポポとアリウムを煮出した香り豊かな澄んだスープ",
+                buffs = listOf(StewBuffDefinition("luck", 120, 0, 1)),
             ),
             StewRecipeDefinition(
                 id = "hearty_pioneer_pot",
@@ -320,6 +410,11 @@ data class WorldStewConfig(
                 minDistinctIngredients = 3,
                 preferredFire = StewFireType.SOUL_CAMPFIRE,
                 hint = "肉と野菜をたっぷり放り込んだ力強い開拓者の鍋",
+                buffs =
+                listOf(
+                    StewBuffDefinition("resistance", 60, 0, 1),
+                    StewBuffDefinition("saturation", 1, 0, 1),
+                ),
             ),
             StewRecipeDefinition(
                 id = "mystery_pot",
@@ -332,6 +427,7 @@ data class WorldStewConfig(
                 preferredFire = StewFireType.CAMPFIRE,
                 hint = "どの名物レシピにも当てはまらなかった謎多き一皿",
                 isFallback = true,
+                buffs = listOf(StewBuffDefinition("night_vision", 60, 0, 0)),
             ),
         )
     }

@@ -8,6 +8,11 @@ cooking:
   # 1皿あたりの具材総数がこの値を超えると「入れすぎ」判定で品質が減衰します
   overstuff-ratio: 8.0
 
+consumption:
+  # 煮詰まり（入れすぎ）のシチューを食べたときの空腹・鈍足（秒）
+  over-stuffed-hunger-seconds: 10
+  over-stuffed-slowness-seconds: 8
+
 # 具材カテゴリ: MEAT / SEAFOOD / VEGETABLE / MUSHROOM / NETHER / SPICE
 # 煮込み中はスコア数値を出さず、香りや火加減の定性ヒントのみ表示します。
 ingredients:
@@ -118,6 +123,11 @@ recipes:
     min-distinct: 3
     preferred-fire: SOUL_CAMPFIRE
     hint: "ネザー素材と肉類を合わせた、魂の焚き火向きの刺激的な鍋"
+    buffs:
+      - effect: fire_resistance
+        duration-seconds: 90
+        amplifier: 0
+        max-amplifier: 0
   royal_bouillabaisse:
     display-name: "王都のブイヤベース"
     base-gold: 28
@@ -130,6 +140,11 @@ recipes:
     min-distinct: 3
     preferred-fire: CAMPFIRE
     hint: "タラとサケに野菜を添え、じっくり煮込んだ海の幸のスープ"
+    buffs:
+      - effect: dolphins_grace
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 0
   hunters_rabbit_stew:
     display-name: "狩人の特製ウサギシチュー"
     base-gold: 26
@@ -142,6 +157,11 @@ recipes:
     min-distinct: 3
     preferred-fire: CAMPFIRE
     hint: "ウサギ肉・ニンジン・ジャガイモが織りなす定番の狩人鍋"
+    buffs:
+      - effect: speed
+        duration-seconds: 75
+        amplifier: 0
+        max-amplifier: 1
   crimson_borscht:
     display-name: "深紅の王室ボルシチ"
     base-gold: 24
@@ -153,6 +173,11 @@ recipes:
     min-distinct: 3
     preferred-fire: SOUL_CAMPFIRE
     hint: "ビートルートと牛肉を強火で煮詰めた深紅の一皿"
+    buffs:
+      - effect: strength
+        duration-seconds: 75
+        amplifier: 0
+        max-amplifier: 1
   autumn_pumpkin_potage:
     display-name: "黄金カボチャのポタージュ"
     base-gold: 22
@@ -164,6 +189,11 @@ recipes:
     min-distinct: 3
     preferred-fire: CAMPFIRE
     hint: "カボチャに隠し味を加え、まろやかに仕上げた黄金のスープ"
+    buffs:
+      - effect: absorption
+        duration-seconds: 90
+        amplifier: 0
+        max-amplifier: 1
   forest_mushroom_cream:
     display-name: "深森のきのこクリーム煮"
     base-gold: 22
@@ -175,6 +205,11 @@ recipes:
     min-distinct: 3
     preferred-fire: CAMPFIRE
     hint: "二色の森キノコにさらにもう一品を合わせた芳醇な煮込み"
+    buffs:
+      - effect: regeneration
+        duration-seconds: 40
+        amplifier: 0
+        max-amplifier: 1
   seaside_kelp_chowder:
     display-name: "潮風のコンブチャウダー"
     base-gold: 20
@@ -186,6 +221,11 @@ recipes:
     min-distinct: 2
     preferred-fire: CAMPFIRE
     hint: "コンブとジャガイモが溶け合う素朴で優しい磯のスープ"
+    buffs:
+      - effect: water_breathing
+        duration-seconds: 120
+        amplifier: 0
+        max-amplifier: 0
   herbal_flower_broth:
     display-name: "野花の薬草コンソメ"
     base-gold: 20
@@ -197,6 +237,11 @@ recipes:
     min-distinct: 2
     preferred-fire: CAMPFIRE
     hint: "タンポポとアリウムを煮出した香り豊かな澄んだスープ"
+    buffs:
+      - effect: luck
+        duration-seconds: 120
+        amplifier: 0
+        max-amplifier: 1
   hearty_pioneer_pot:
     display-name: "開拓者の具だくさん鍋"
     base-gold: 18
@@ -208,6 +253,15 @@ recipes:
     min-distinct: 3
     preferred-fire: SOUL_CAMPFIRE
     hint: "肉と野菜をたっぷり放り込んだ力強い開拓者の鍋"
+    buffs:
+      - effect: resistance
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 1
+      - effect: saturation
+        duration-seconds: 1
+        amplifier: 0
+        max-amplifier: 1
   mystery_pot:
     display-name: "闇鍋シチュー"
     base-gold: 10
@@ -215,3 +269,8 @@ recipes:
     fallback: true
     preferred-fire: CAMPFIRE
     hint: "どの名物レシピにも当てはまらなかった謎多き一皿"
+    buffs:
+      - effect: night_vision
+        duration-seconds: 60
+        amplifier: 0
+        max-amplifier: 0
