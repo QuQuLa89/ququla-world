@@ -356,6 +356,23 @@ data class WorldBeerConfig(
             IngredientDefinition(Material.SUGAR, "砂糖", 11.0, 2.0, 18.0),
             IngredientDefinition(Material.COCOA_BEANS, "カカオ豆", 8.0, 19.0, 6.0),
             IngredientDefinition(Material.BROWN_MUSHROOM, "茶色のキノコ", 12.0, 17.0, 2.0),
+            IngredientDefinition(Material.PALE_OAK_LEAVES, "ペールオークの葉", 5.5, 13.5, 4.0),
+            IngredientDefinition(Material.RED_POPLAR_LEAVES, "赤いポプラの葉", 7.0, 11.5, 7.5),
+            IngredientDefinition(Material.ORANGE_POPLAR_LEAVES, "橙色のポプラの葉", 6.5, 11.0, 8.5),
+            IngredientDefinition(Material.YELLOW_POPLAR_LEAVES, "黄色いポプラの葉", 6.0, 10.5, 9.0),
+            IngredientDefinition(Material.FLOWERING_AZALEA_LEAVES, "開花したツツジの葉", 5.5, 11.0, 10.5),
+            IngredientDefinition(Material.DARK_OAK_LEAVES, "ダークオークの葉", 7.5, 15.5, 2.5),
+            IngredientDefinition(Material.JUNGLE_LEAVES, "ジャングルの葉", 6.5, 13.0, 4.5),
+            IngredientDefinition(Material.ACACIA_LEAVES, "アカシアの葉", 6.0, 12.0, 5.0),
+            IngredientDefinition(Material.MANGROVE_LEAVES, "マングローブの葉", 7.0, 14.0, 3.5),
+            IngredientDefinition(Material.GOLDEN_DANDELION, "金のタンポポ", 5.0, 9.0, 16.0),
+            IngredientDefinition(Material.OPEN_EYEBLOSSOM, "開いたヒトミソウ", 11.5, 13.0, 4.5),
+            IngredientDefinition(Material.CLOSED_EYEBLOSSOM, "閉じたヒトミソウ", 9.0, 14.5, 3.5),
+            IngredientDefinition(Material.WILDFLOWERS, "野花", 5.5, 8.5, 11.5),
+            IngredientDefinition(Material.CACTUS_FLOWER, "サボテンの花", 8.5, 7.5, 13.0),
+            IngredientDefinition(Material.PINK_PETALS, "ピンクの花びら", 5.5, 8.0, 12.5),
+            IngredientDefinition(Material.TORCHFLOWER, "トーチフラワー", 13.0, 11.0, 6.5),
+            IngredientDefinition(Material.SHELF_MUSHROOM, "サルノコシカケ", 10.5, 18.0, 2.0),
         )
 
         fun defaultFallbackRecipe(): BeerRecipeDefinition = BeerRecipeDefinition(

@@ -301,6 +301,22 @@ data class WorldStewConfig(
             Material.SUGAR to StewIngredientProfile(Material.SUGAR, "砂糖", StewIngredientCategory.SPICE, 2.0),
             Material.SWEET_BERRIES to
                 StewIngredientProfile(Material.SWEET_BERRIES, "スイートベリー", StewIngredientCategory.SPICE, 3.0),
+            Material.SHELF_MUSHROOM to
+                StewIngredientProfile(Material.SHELF_MUSHROOM, "サルノコシカケ", StewIngredientCategory.MUSHROOM, 4.0),
+            Material.GOLDEN_DANDELION to
+                StewIngredientProfile(Material.GOLDEN_DANDELION, "金のタンポポ", StewIngredientCategory.SPICE, 4.5),
+            Material.WILDFLOWERS to
+                StewIngredientProfile(Material.WILDFLOWERS, "野花", StewIngredientCategory.SPICE, 3.0),
+            Material.CACTUS_FLOWER to
+                StewIngredientProfile(Material.CACTUS_FLOWER, "サボテンの花", StewIngredientCategory.SPICE, 3.5),
+            Material.OPEN_EYEBLOSSOM to
+                StewIngredientProfile(Material.OPEN_EYEBLOSSOM, "開いたヒトミソウ", StewIngredientCategory.SPICE, 3.5),
+            Material.CLOSED_EYEBLOSSOM to
+                StewIngredientProfile(Material.CLOSED_EYEBLOSSOM, "閉じたヒトミソウ", StewIngredientCategory.SPICE, 3.0),
+            Material.PINK_PETALS to
+                StewIngredientProfile(Material.PINK_PETALS, "ピンクの花びら", StewIngredientCategory.SPICE, 2.5),
+            Material.TORCHFLOWER to
+                StewIngredientProfile(Material.TORCHFLOWER, "トーチフラワー", StewIngredientCategory.SPICE, 4.0),
         )
 
         fun defaultRecipes(): List<StewRecipeDefinition> = listOf(

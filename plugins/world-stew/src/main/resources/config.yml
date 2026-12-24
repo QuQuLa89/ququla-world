@@ -108,6 +108,38 @@ ingredients:
     display-name: "スイートベリー"
     category: SPICE
     flavor-power: 3.0
+  SHELF_MUSHROOM:
+    display-name: "サルノコシカケ"
+    category: MUSHROOM
+    flavor-power: 4.0
+  GOLDEN_DANDELION:
+    display-name: "金のタンポポ"
+    category: SPICE
+    flavor-power: 4.5
+  WILDFLOWERS:
+    display-name: "野花"
+    category: SPICE
+    flavor-power: 3.0
+  CACTUS_FLOWER:
+    display-name: "サボテンの花"
+    category: SPICE
+    flavor-power: 3.5
+  OPEN_EYEBLOSSOM:
+    display-name: "開いたヒトミソウ"
+    category: SPICE
+    flavor-power: 3.5
+  CLOSED_EYEBLOSSOM:
+    display-name: "閉じたヒトミソウ"
+    category: SPICE
+    flavor-power: 3.0
+  PINK_PETALS:
+    display-name: "ピンクの花びら"
+    category: SPICE
+    flavor-power: 2.5
+  TORCHFLOWER:
+    display-name: "トーチフラワー"
+    category: SPICE
+    flavor-power: 4.0
 
 # priority が高い順に具材条件を判定し、どれも満たさない場合は fallback（闇鍋シチュー）になります。
 # ランク倍率: 並 1.0x / 上 1.5x / 特上 2.5x / 極上 4.0x
