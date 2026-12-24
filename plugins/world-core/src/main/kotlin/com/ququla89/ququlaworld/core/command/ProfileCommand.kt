@@ -25,21 +25,46 @@ class ProfileCommand(private val service: WorldCoreService, private val profileG
             return
         }
 
-        if (args.size == 1 && args[0].equals("text", ignoreCase = true)) {
-            settleAndNotify(player)
-            sendTextProfile(player)
-            return
+        if (args.size == 1) {
+            when (args[0].lowercase()) {
+                "text" -> {
+                    settleAndNotify(player)
+                    sendTextProfile(player)
+                    return
+                }
+
+                "rank", "nobility" -> {
+                    settleAndNotify(player)
+                    profileGui.open(player, ProfileScreen.Nobility(false))
+                    return
+                }
+
+                "medal", "medals" -> {
+                    settleAndNotify(player)
+                    profileGui.open(player, ProfileScreen.Medals(0, null))
+                    return
+                }
+
+                "donate", "donation" -> {
+                    settleAndNotify(player)
+                    profileGui.open(player, ProfileScreen.Donation(null))
+                    return
+                }
+            }
         }
 
         player.sendMessage(
-            Component.text("使い方: /profile [text] （短縮: /pf [text]）", NamedTextColor.YELLOW),
+            Component.text(
+                "使い方: /profile [text|rank|medal|donate] （短縮: /pf [text|rank|medal|donate]）",
+                NamedTextColor.YELLOW,
+            ),
         )
     }
 
     override fun suggest(commandSourceStack: CommandSourceStack, args: Array<String>): Collection<String> {
         if (args.size <= 1) {
             val prefix = args.firstOrNull().orEmpty()
-            return listOf("text").filter { it.startsWith(prefix, ignoreCase = true) }
+            return listOf("text", "rank", "medal", "donate").filter { it.startsWith(prefix, ignoreCase = true) }
         }
         return emptyList()
     }
@@ -59,9 +84,26 @@ class ProfileCommand(private val service: WorldCoreService, private val profileG
         val definitions = service.getAchievementDefinitions()
         val now = service.currentEpochSeconds()
 
+        val badge = service.getDisplayBadge(player.uniqueId)
+        val totalDonated = service.getPlayerTotalDonated(player.uniqueId)
+        val fund = service.getKingdomFundStatus()
+
         player.sendMessage(Component.text("=== ${player.name} の王国プロフィール ===", NamedTextColor.GOLD))
+        player.sendMessage(Component.text("爵位: ${badge.rank.name}", badge.rank.textColor))
+        val medalText = badge.equippedMedal?.let { "${it.symbol} ${it.name}" } ?: "未装備"
+        player.sendMessage(Component.text("装備中の勲章: $medalText", badge.equippedMedal?.textColor ?: NamedTextColor.GRAY))
         player.sendMessage(Component.text("所持ゴールド: ${profile.points} G", NamedTextColor.YELLOW))
+        player.sendMessage(Component.text("累計寄付額: $totalDonated G", NamedTextColor.GREEN))
         player.sendMessage(Component.text("累計納品数: ${profile.totalDeliveredItems} 個", NamedTextColor.AQUA))
+        if (fund.isEventActive) {
+            val eventRem = WorldCoreService.formatRemainingDuration(fund.eventRemainingSeconds)
+            player.sendMessage(
+                Component.text(
+                    "開催中イベント: ${fund.eventName}（残り $eventRem）",
+                    NamedTextColor.GOLD,
+                ),
+            )
+        }
 
         if (profile.pendingDeliveriesCount > 0) {
             val nextSec = profile.nextDeliveryAtEpochSec

@@ -13,6 +13,52 @@ data class PendingSummary(val count: Int, val totalPoints: Long, val nextDeliver
 
 data class SettledBatch(val playerId: UUID, val totalPoints: Long, val deliveryCount: Int, val newBalance: Long)
 
+data class PlayerNobilityRecord(
+    val rankLevel: Int,
+    val equippedMedalId: String?,
+    val totalDonated: Long,
+    val lastKnownName: String,
+)
+
+data class KingdomFundRecord(
+    val currentPool: Long,
+    val lifetimeTotal: Long,
+    val activeEventId: String?,
+    val eventEndsAtEpochSec: Long,
+)
+
+data class DonorRankingEntry(val playerId: UUID, val playerName: String, val totalDonated: Long)
+
+sealed interface RankUpgradeDbResult {
+    data class Success(val newRankLevel: Int, val newBalance: Long) : RankUpgradeDbResult
+
+    data class InsufficientPoints(val currentBalance: Long, val required: Long) : RankUpgradeDbResult
+
+    data class RankMismatch(val currentLevel: Int) : RankUpgradeDbResult
+}
+
+sealed interface MedalPurchaseDbResult {
+    data class Success(val medalId: String, val newBalance: Long) : MedalPurchaseDbResult
+
+    data class InsufficientPoints(val currentBalance: Long, val required: Long) : MedalPurchaseDbResult
+
+    data object AlreadyOwned : MedalPurchaseDbResult
+}
+
+sealed interface DonationDbResult {
+    data class Success(
+        val donatedAmount: Long,
+        val newBalance: Long,
+        val playerTotalDonated: Long,
+        val currentPool: Long,
+        val lifetimeTotal: Long,
+        val eventTriggeredCount: Int,
+        val eventEndsAtEpochSec: Long,
+    ) : DonationDbResult
+
+    data class InsufficientPoints(val currentBalance: Long, val required: Long) : DonationDbResult
+}
+
 class WorldCoreDatabase(dbFile: File) : Closeable {
     private val lock = Any()
     private val connection: Connection
@@ -87,6 +133,40 @@ class WorldCoreDatabase(dbFile: File) : Closeable {
                 );
                 """.trimIndent(),
             )
+            stmt.execute(
+                """
+                CREATE TABLE IF NOT EXISTS player_nobility (
+                    player_uuid TEXT PRIMARY KEY,
+                    rank_level INTEGER NOT NULL DEFAULT 0,
+                    equipped_medal_id TEXT,
+                    total_donated INTEGER NOT NULL DEFAULT 0,
+                    last_known_name TEXT NOT NULL DEFAULT '',
+                    updated_at INTEGER NOT NULL DEFAULT 0
+                );
+                """.trimIndent(),
+            )
+            stmt.execute(
+                """
+                CREATE TABLE IF NOT EXISTS player_medals (
+                    player_uuid TEXT NOT NULL,
+                    medal_id TEXT NOT NULL,
+                    purchased_at INTEGER NOT NULL,
+                    PRIMARY KEY (player_uuid, medal_id)
+                );
+                """.trimIndent(),
+            )
+            stmt.execute(
+                """
+                CREATE TABLE IF NOT EXISTS kingdom_fund (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    current_pool INTEGER NOT NULL DEFAULT 0,
+                    lifetime_total INTEGER NOT NULL DEFAULT 0,
+                    active_event_id TEXT,
+                    event_ends_at INTEGER NOT NULL DEFAULT 0
+                );
+                """.trimIndent(),
+            )
+            stmt.execute("INSERT OR IGNORE INTO kingdom_fund (id) VALUES (1);")
         }
     }
 
@@ -436,6 +516,329 @@ class WorldCoreDatabase(dbFile: File) : Closeable {
             }
     }
 
+    fun updatePlayerName(playerId: UUID, playerName: String, nowEpochSec: Long) {
+        synchronized(lock) {
+            inTransaction {
+                ensurePlayerInternal(playerId)
+                ensureNobilityInternal(playerId, playerName, nowEpochSec)
+                connection
+                    .prepareStatement(
+                        "UPDATE player_nobility SET last_known_name = ?, updated_at = ? WHERE player_uuid = ?",
+                    ).use { ps ->
+                        ps.setString(1, playerName)
+                        ps.setLong(2, nowEpochSec)
+                        ps.setString(3, playerId.toString())
+                        ps.executeUpdate()
+                    }
+            }
+        }
+    }
+
+    fun getPlayerNobility(playerId: UUID): PlayerNobilityRecord = synchronized(lock) {
+        connection
+            .prepareStatement(
+                """
+                    SELECT rank_level, equipped_medal_id, total_donated, last_known_name
+                    FROM player_nobility
+                    WHERE player_uuid = ?
+                """.trimIndent(),
+            ).use { ps ->
+                ps.setString(1, playerId.toString())
+                ps.executeQuery().use { rs ->
+                    if (rs.next()) {
+                        PlayerNobilityRecord(
+                            rankLevel = rs.getInt("rank_level"),
+                            equippedMedalId = rs.getString("equipped_medal_id"),
+                            totalDonated = rs.getLong("total_donated"),
+                            lastKnownName = rs.getString("last_known_name").orEmpty(),
+                        )
+                    } else {
+                        PlayerNobilityRecord(0, null, 0L, "")
+                    }
+                }
+            }
+    }
+
+    fun upgradeNobilityRank(
+        playerId: UUID,
+        expectedCurrentLevel: Int,
+        nextLevel: Int,
+        cost: Long,
+        playerName: String,
+        nowEpochSec: Long,
+    ): RankUpgradeDbResult = synchronized(lock) {
+        require(cost >= 0L) { "cost must be non-negative: $cost" }
+        inTransaction {
+            ensurePlayerInternal(playerId)
+            ensureNobilityInternal(playerId, playerName, nowEpochSec)
+            val currentLevel =
+                connection
+                    .prepareStatement("SELECT rank_level FROM player_nobility WHERE player_uuid = ?")
+                    .use { ps ->
+                        ps.setString(1, playerId.toString())
+                        ps.executeQuery().use { rs -> if (rs.next()) rs.getInt("rank_level") else 0 }
+                    }
+            if (currentLevel != expectedCurrentLevel) {
+                return@inTransaction RankUpgradeDbResult.RankMismatch(currentLevel)
+            }
+            val currentBalance = getPointsInternal(playerId)
+            if (currentBalance < cost) {
+                return@inTransaction RankUpgradeDbResult.InsufficientPoints(currentBalance, cost)
+            }
+            if (cost > 0L) {
+                connection.prepareStatement("UPDATE players SET points = points - ? WHERE uuid = ?").use { ps ->
+                    ps.setLong(1, cost)
+                    ps.setString(2, playerId.toString())
+                    ps.executeUpdate()
+                }
+            }
+            connection
+                .prepareStatement(
+                    """
+                        UPDATE player_nobility
+                        SET rank_level = ?, last_known_name = ?, updated_at = ?
+                        WHERE player_uuid = ?
+                    """.trimIndent(),
+                ).use { ps ->
+                    ps.setInt(1, nextLevel)
+                    ps.setString(2, playerName)
+                    ps.setLong(3, nowEpochSec)
+                    ps.setString(4, playerId.toString())
+                    ps.executeUpdate()
+                }
+            RankUpgradeDbResult.Success(nextLevel, getPointsInternal(playerId))
+        }
+    }
+
+    fun getOwnedMedals(playerId: UUID): Set<String> = synchronized(lock) {
+        val result = linkedSetOf<String>()
+        connection
+            .prepareStatement(
+                "SELECT medal_id FROM player_medals WHERE player_uuid = ? ORDER BY purchased_at ASC",
+            ).use { ps ->
+                ps.setString(1, playerId.toString())
+                ps.executeQuery().use { rs ->
+                    while (rs.next()) {
+                        result.add(rs.getString("medal_id"))
+                    }
+                }
+            }
+        result
+    }
+
+    fun purchaseMedal(
+        playerId: UUID,
+        medalId: String,
+        cost: Long,
+        playerName: String,
+        nowEpochSec: Long,
+    ): MedalPurchaseDbResult = synchronized(lock) {
+        require(cost >= 0L) { "cost must be non-negative: $cost" }
+        inTransaction {
+            ensurePlayerInternal(playerId)
+            ensureNobilityInternal(playerId, playerName, nowEpochSec)
+            val alreadyOwned =
+                connection
+                    .prepareStatement(
+                        "SELECT 1 FROM player_medals WHERE player_uuid = ? AND medal_id = ? LIMIT 1",
+                    ).use { ps ->
+                        ps.setString(1, playerId.toString())
+                        ps.setString(2, medalId)
+                        ps.executeQuery().use { rs -> rs.next() }
+                    }
+            if (alreadyOwned) {
+                return@inTransaction MedalPurchaseDbResult.AlreadyOwned
+            }
+            val currentBalance = getPointsInternal(playerId)
+            if (currentBalance < cost) {
+                return@inTransaction MedalPurchaseDbResult.InsufficientPoints(currentBalance, cost)
+            }
+            if (cost > 0L) {
+                connection.prepareStatement("UPDATE players SET points = points - ? WHERE uuid = ?").use { ps ->
+                    ps.setLong(1, cost)
+                    ps.setString(2, playerId.toString())
+                    ps.executeUpdate()
+                }
+            }
+            connection
+                .prepareStatement(
+                    """
+                        INSERT INTO player_medals (player_uuid, medal_id, purchased_at)
+                        VALUES (?, ?, ?)
+                    """.trimIndent(),
+                ).use { ps ->
+                    ps.setString(1, playerId.toString())
+                    ps.setString(2, medalId)
+                    ps.setLong(3, nowEpochSec)
+                    ps.executeUpdate()
+                }
+            MedalPurchaseDbResult.Success(medalId, getPointsInternal(playerId))
+        }
+    }
+
+    fun setEquippedMedal(playerId: UUID, medalId: String?, nowEpochSec: Long): Boolean = synchronized(lock) {
+        inTransaction {
+            ensurePlayerInternal(playerId)
+            ensureNobilityInternal(playerId, "", nowEpochSec)
+            if (medalId != null) {
+                val owned =
+                    connection
+                        .prepareStatement(
+                            "SELECT 1 FROM player_medals WHERE player_uuid = ? AND medal_id = ? LIMIT 1",
+                        ).use { ps ->
+                            ps.setString(1, playerId.toString())
+                            ps.setString(2, medalId)
+                            ps.executeQuery().use { rs -> rs.next() }
+                        }
+                if (!owned) {
+                    return@inTransaction false
+                }
+            }
+            connection
+                .prepareStatement(
+                    "UPDATE player_nobility SET equipped_medal_id = ?, updated_at = ? WHERE player_uuid = ?",
+                ).use { ps ->
+                    if (medalId != null) {
+                        ps.setString(1, medalId)
+                    } else {
+                        ps.setNull(1, java.sql.Types.VARCHAR)
+                    }
+                    ps.setLong(2, nowEpochSec)
+                    ps.setString(3, playerId.toString())
+                    ps.executeUpdate()
+                }
+            true
+        }
+    }
+
+    fun getKingdomFund(): KingdomFundRecord = synchronized(lock) {
+        getKingdomFundInternal()
+    }
+
+    fun donateToKingdom(
+        playerId: UUID,
+        playerName: String,
+        amount: Long,
+        goalPoints: Long,
+        eventDurationSeconds: Long,
+        eventId: String,
+        nowEpochSec: Long,
+    ): DonationDbResult = synchronized(lock) {
+        require(amount > 0L) { "amount must be positive: $amount" }
+        require(goalPoints > 0L) { "goalPoints must be positive: $goalPoints" }
+        inTransaction {
+            ensurePlayerInternal(playerId)
+            ensureNobilityInternal(playerId, playerName, nowEpochSec)
+            val currentBalance = getPointsInternal(playerId)
+            if (currentBalance < amount) {
+                return@inTransaction DonationDbResult.InsufficientPoints(currentBalance, amount)
+            }
+            connection.prepareStatement("UPDATE players SET points = points - ? WHERE uuid = ?").use { ps ->
+                ps.setLong(1, amount)
+                ps.setString(2, playerId.toString())
+                ps.executeUpdate()
+            }
+            connection
+                .prepareStatement(
+                    """
+                        UPDATE player_nobility
+                        SET total_donated = total_donated + ?, last_known_name = ?, updated_at = ?
+                        WHERE player_uuid = ?
+                    """.trimIndent(),
+                ).use { ps ->
+                    ps.setLong(1, amount)
+                    ps.setString(2, playerName)
+                    ps.setLong(3, nowEpochSec)
+                    ps.setString(4, playerId.toString())
+                    ps.executeUpdate()
+                }
+            val playerTotalDonated =
+                connection
+                    .prepareStatement("SELECT total_donated FROM player_nobility WHERE player_uuid = ?")
+                    .use { ps ->
+                        ps.setString(1, playerId.toString())
+                        ps.executeQuery().use { rs -> if (rs.next()) rs.getLong("total_donated") else amount }
+                    }
+
+            val fund = getKingdomFundInternal()
+            val addedPool = fund.currentPool + amount
+            val triggers = (addedPool / goalPoints).toInt()
+            val newPool = addedPool % goalPoints
+            val newLifetime = fund.lifetimeTotal + amount
+            val baseEnd = if (fund.eventEndsAtEpochSec > nowEpochSec) fund.eventEndsAtEpochSec else nowEpochSec
+            val newEventEndsAt =
+                if (triggers > 0) {
+                    baseEnd + triggers.toLong() * eventDurationSeconds
+                } else {
+                    fund.eventEndsAtEpochSec
+                }
+            val newActiveEventId =
+                if (newEventEndsAt > nowEpochSec) {
+                    eventId
+                } else {
+                    null
+                }
+
+            connection
+                .prepareStatement(
+                    """
+                        UPDATE kingdom_fund
+                        SET current_pool = ?, lifetime_total = ?, active_event_id = ?, event_ends_at = ?
+                        WHERE id = 1
+                    """.trimIndent(),
+                ).use { ps ->
+                    ps.setLong(1, newPool)
+                    ps.setLong(2, newLifetime)
+                    if (newActiveEventId != null) {
+                        ps.setString(3, newActiveEventId)
+                    } else {
+                        ps.setNull(3, java.sql.Types.VARCHAR)
+                    }
+                    ps.setLong(4, newEventEndsAt)
+                    ps.executeUpdate()
+                }
+
+            DonationDbResult.Success(
+                donatedAmount = amount,
+                newBalance = getPointsInternal(playerId),
+                playerTotalDonated = playerTotalDonated,
+                currentPool = newPool,
+                lifetimeTotal = newLifetime,
+                eventTriggeredCount = triggers,
+                eventEndsAtEpochSec = newEventEndsAt,
+            )
+        }
+    }
+
+    fun getTopDonors(limit: Int): List<DonorRankingEntry> = synchronized(lock) {
+        if (limit <= 0) return@synchronized emptyList()
+        val result = mutableListOf<DonorRankingEntry>()
+        connection
+            .prepareStatement(
+                """
+                    SELECT player_uuid, last_known_name, total_donated
+                    FROM player_nobility
+                    WHERE total_donated > 0
+                    ORDER BY total_donated DESC, updated_at ASC
+                    LIMIT ?
+                """.trimIndent(),
+            ).use { ps ->
+                ps.setInt(1, limit)
+                ps.executeQuery().use { rs ->
+                    while (rs.next()) {
+                        result.add(
+                            DonorRankingEntry(
+                                playerId = UUID.fromString(rs.getString("player_uuid")),
+                                playerName = rs.getString("last_known_name").orEmpty().ifBlank { "王国市民" },
+                                totalDonated = rs.getLong("total_donated"),
+                            ),
+                        )
+                    }
+                }
+            }
+        result
+    }
+
     override fun close() {
         synchronized(lock) {
             if (!connection.isClosed) {
@@ -449,6 +852,48 @@ class WorldCoreDatabase(dbFile: File) : Closeable {
             ps.setString(1, playerId.toString())
             ps.executeUpdate()
         }
+    }
+
+    private fun ensureNobilityInternal(playerId: UUID, playerName: String, nowEpochSec: Long) {
+        connection
+            .prepareStatement(
+                """
+                    INSERT OR IGNORE INTO player_nobility (player_uuid, rank_level, equipped_medal_id, total_donated, last_known_name, updated_at)
+                    VALUES (?, 0, NULL, 0, ?, ?)
+                """.trimIndent(),
+            ).use { ps ->
+                ps.setString(1, playerId.toString())
+                ps.setString(2, playerName)
+                ps.setLong(3, nowEpochSec)
+                ps.executeUpdate()
+            }
+    }
+
+    private fun getKingdomFundInternal(): KingdomFundRecord {
+        connection.prepareStatement("INSERT OR IGNORE INTO kingdom_fund (id) VALUES (1)").use { ps ->
+            ps.executeUpdate()
+        }
+        return connection
+            .prepareStatement(
+                """
+                    SELECT current_pool, lifetime_total, active_event_id, event_ends_at
+                    FROM kingdom_fund
+                    WHERE id = 1
+                """.trimIndent(),
+            ).use { ps ->
+                ps.executeQuery().use { rs ->
+                    if (rs.next()) {
+                        KingdomFundRecord(
+                            currentPool = rs.getLong("current_pool"),
+                            lifetimeTotal = rs.getLong("lifetime_total"),
+                            activeEventId = rs.getString("active_event_id"),
+                            eventEndsAtEpochSec = rs.getLong("event_ends_at"),
+                        )
+                    } else {
+                        KingdomFundRecord(0L, 0L, null, 0L)
+                    }
+                }
+            }
     }
 
     private fun getPointsInternal(playerId: UUID): Long =

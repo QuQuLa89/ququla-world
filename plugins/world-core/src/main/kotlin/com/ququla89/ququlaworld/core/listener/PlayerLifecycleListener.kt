@@ -9,14 +9,18 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.player.PlayerJoinEvent
+import java.util.Locale
 
 class PlayerLifecycleListener(
     private val service: WorldCoreService,
     private val deliveryChestItem: DeliveryChestItem,
+    private val chatDisplayListener: ChatDisplayListener? = null,
 ) : Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     fun onPlayerJoin(event: PlayerJoinEvent) {
         val player = event.player
+        service.recordPlayerJoin(player.uniqueId, player.name)
+        chatDisplayListener?.applyTabListName(player)
         if (service.claimStarterChestGrant(player.uniqueId)) {
             val starterChests = deliveryChestItem.create(2)
             val leftovers = player.inventory.addItem(starterChests)
@@ -47,9 +51,17 @@ class PlayerLifecycleListener(
         val player = event.player
         val result = service.applyReviveFee(player.uniqueId)
         if (result.feeDeducted > 0L) {
+            val discountNote =
+                if (result.discountRate > 0.0) {
+                    val percentText = String.format(Locale.ROOT, "%.1f", result.discountRate * 100.0)
+                    val rankPrefix = result.rankName?.let { "$it " }.orEmpty()
+                    "（${rankPrefix}爵位特典: -$percentText% 適用）"
+                } else {
+                    ""
+                }
             player.sendMessage(
                 Component.text(
-                    "蘇生代として ${result.feeDeducted} G が差し引かれました。（残り: ${result.newBalance} G）",
+                    "蘇生代として ${result.feeDeducted} G が差し引かれました。（残り: ${result.newBalance} G）$discountNote",
                     NamedTextColor.RED,
                 ),
             )

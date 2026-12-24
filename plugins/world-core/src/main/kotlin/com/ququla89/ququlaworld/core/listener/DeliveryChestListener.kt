@@ -192,10 +192,17 @@ class DeliveryChestListener(
             )
         }
         val durationText = WorldCoreService.formatRemainingDuration(submission.delaySeconds)
+        val bonusText =
+            if (submission.bonusPoints > 0L) {
+                val eventName = service.getConfig().donation.eventName
+                " / ${eventName}ボーナス +${submission.bonusPoints} G 込み！"
+            } else {
+                ""
+            }
         player.sendMessage(
             Component.text(
                 "王国へ ${submission.totalItems} 個のアイテムを納品しました！" +
-                    "（予定報酬: +${submission.totalPoints} G / 反映まで: 約 $durationText）",
+                    "（予定報酬: +${submission.totalPoints} G$bonusText / 反映まで: 約 $durationText）",
                 NamedTextColor.GREEN,
             ),
         )

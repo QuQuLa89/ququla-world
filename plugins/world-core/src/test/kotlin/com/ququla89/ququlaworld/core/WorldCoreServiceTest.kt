@@ -6,10 +6,13 @@ import com.ququla89.ququlaworld.core.api.DeliveryAppraiser
 import com.ququla89.ququlaworld.core.api.DeliveryObserver
 import com.ququla89.ququlaworld.core.api.ProfileShortcut
 import com.ququla89.ququlaworld.core.config.WorldCoreConfig
+import com.ququla89.ququlaworld.core.listener.ChatDisplayListener
 import com.ququla89.ququlaworld.core.listener.DeliveryChestListener
+import com.ququla89.ququlaworld.core.service.PlayerDisplayBadge
 import com.ququla89.ququlaworld.core.service.WorldCoreService
 import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Material
 import org.bukkit.block.BlockFace
 import org.bukkit.block.data.type.Chest
@@ -483,5 +486,80 @@ class WorldCoreServiceTest {
             service.unregisterDeliverablesGuiProvider("workaholic:deliverables")
             assertNull(service.getDeliverablesGuiProvider())
         }
+    }
+
+    @Test
+    fun `nobility rank discount lowers revive fee and active event boosts delivery points by 10 percent`() {
+        val playerId = UUID.randomUUID()
+        val fixedClock = Clock.fixed(Instant.ofEpochSecond(50_000L), ZoneOffset.UTC)
+        WorldCoreDatabase(tempDir.resolve("svc-nobility-event.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig(reviveFeeRate = 0.10), clock = fixedClock)
+            service.addPoints(playerId, 100_000L, "seed")
+
+            // 平民(0) -> 郷士(1) -> 騎士(2) 割引 -0.5% => 9.5%
+            assertTrue(
+                service.upgradeNobilityRank(
+                    playerId,
+                    "QuQuLa89",
+                ) is com.ququla89.ququlaworld.core.service.RankUpgradeResult.Success,
+            )
+            assertTrue(
+                service.upgradeNobilityRank(
+                    playerId,
+                    "QuQuLa89",
+                ) is com.ququla89.ququlaworld.core.service.RankUpgradeResult.Success,
+            )
+            val beforeBalance = service.getPoints(playerId)
+            val feeRes = service.applyReviveFee(playerId)
+            assertEquals(0.005, feeRes.discountRate)
+            assertEquals("騎士", feeRes.rankName)
+            assertEquals(kotlin.math.floor(beforeBalance * 0.095).toLong(), feeRes.feeDeducted)
+
+            // 寄付目標 50,000 G 達成でイベント発動 -> 納品報酬 +10%
+            val donateRes = service.donateToKingdom(playerId, "QuQuLa89", 50_000L)
+            assertTrue(donateRes is com.ququla89.ququlaworld.core.service.DonationResult.Success)
+            assertTrue(service.getKingdomFundStatus().isEventActive)
+
+            val submission =
+                service.submitDelivery(
+                    playerId,
+                    listOfNotNull(service.appraiseVanilla(Material.DIAMOND, 2)), // 100 G base
+                )
+            assertNotNull(submission)
+            assertEquals(10L, submission.bonusPoints)
+            assertEquals(110L, submission.totalPoints)
+        }
+    }
+
+    @Test
+    fun `formatPlayerDisplayName formats commoner rank and medal combinations cleanly`() {
+        val plain = PlainTextComponentSerializer.plainText()
+        val ranks = WorldCoreConfig.defaultNobilityRanks()
+        val medals = WorldCoreConfig.defaultMedals()
+
+        assertEquals(
+            "QuQuLa89",
+            plain.serialize(
+                ChatDisplayListener.formatPlayerDisplayName("QuQuLa89", PlayerDisplayBadge(ranks[0], null)),
+            ),
+        )
+        assertEquals(
+            "[伯爵] QuQuLa89",
+            plain.serialize(
+                ChatDisplayListener.formatPlayerDisplayName("QuQuLa89", PlayerDisplayBadge(ranks[5], null)),
+            ),
+        )
+        assertEquals(
+            "★ QuQuLa89",
+            plain.serialize(
+                ChatDisplayListener.formatPlayerDisplayName("QuQuLa89", PlayerDisplayBadge(ranks[0], medals[2])),
+            ),
+        )
+        assertEquals(
+            "[伯爵] ★ QuQuLa89",
+            plain.serialize(
+                ChatDisplayListener.formatPlayerDisplayName("QuQuLa89", PlayerDisplayBadge(ranks[5], medals[2])),
+            ),
+        )
     }
 }
