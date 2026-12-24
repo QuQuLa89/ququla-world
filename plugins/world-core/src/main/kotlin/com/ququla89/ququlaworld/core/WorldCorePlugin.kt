@@ -6,6 +6,7 @@ import com.ququla89.ququlaworld.core.command.DeliveryChestCommand
 import com.ququla89.ququlaworld.core.command.ProfileCommand
 import com.ququla89.ququlaworld.core.config.WorldCoreConfig
 import com.ququla89.ququlaworld.core.gui.ProfileGui
+import com.ququla89.ququlaworld.core.listener.ChatDisplayListener
 import com.ququla89.ququlaworld.core.listener.DeliveryChestListener
 import com.ququla89.ququlaworld.core.listener.PlayerLifecycleListener
 import com.ququla89.ququlaworld.core.service.WorldCoreService
@@ -42,7 +43,13 @@ class WorldCorePlugin : JavaPlugin() {
                 },
             )
         val deliveryChestItem = DeliveryChestItem(this)
-        val profileGui = ProfileGui(this, coreService)
+        val chatDisplayListener = ChatDisplayListener(coreService)
+        val profileGui =
+            ProfileGui(
+                plugin = this,
+                service = coreService,
+                onBadgeChanged = { player -> chatDisplayListener.applyTabListName(player) },
+            )
         coreService.setProfileGuiOpener { profileGui.open(it) }
 
         server.servicesManager.register(
@@ -69,7 +76,11 @@ class WorldCorePlugin : JavaPlugin() {
         }
 
         server.pluginManager.registerEvents(DeliveryChestListener(coreService, deliveryChestItem, logger), this)
-        server.pluginManager.registerEvents(PlayerLifecycleListener(coreService, deliveryChestItem), this)
+        server.pluginManager.registerEvents(
+            PlayerLifecycleListener(coreService, deliveryChestItem, chatDisplayListener),
+            this,
+        )
+        server.pluginManager.registerEvents(chatDisplayListener, this)
         server.pluginManager.registerEvents(profileGui, this)
 
         val intervalTicks = parsedConfig.checkIntervalSeconds * TICKS_PER_SECOND

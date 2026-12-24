@@ -122,45 +122,161 @@ class ProfileGuiStateTest {
 
         assertEquals(ProfileGuiState.MAIN_EXTENDED_SIZE, ProfileGuiState.mainSize(1))
         assertEquals(ProfileGuiState.MAIN_EXTENDED_SLOT_CLOSE, ProfileGuiState.mainCloseSlot(1))
-        assertEquals(listOf(22), ProfileGuiState.shortcutSlots(1))
-        assertEquals(listOf(21, 23), ProfileGuiState.shortcutSlots(2))
-        assertEquals(listOf(20, 22, 24), ProfileGuiState.shortcutSlots(3))
-        assertEquals(listOf(19, 21, 23, 25), ProfileGuiState.shortcutSlots(4))
-        assertEquals(listOf(20, 21, 22, 23, 24), ProfileGuiState.shortcutSlots(5))
-        assertEquals(listOf(19, 20, 21, 23, 24, 25), ProfileGuiState.shortcutSlots(6))
-        assertEquals(listOf(19, 20, 21, 22, 23, 24, 25), ProfileGuiState.shortcutSlots(7))
-        assertEquals(listOf(19, 20, 21, 22, 23, 24, 25), ProfileGuiState.shortcutSlots(9))
+        assertEquals(listOf(31), ProfileGuiState.shortcutSlots(1))
+        assertEquals(listOf(30, 32), ProfileGuiState.shortcutSlots(2))
+        assertEquals(listOf(29, 31, 33), ProfileGuiState.shortcutSlots(3))
+        assertEquals(listOf(28, 30, 32, 34), ProfileGuiState.shortcutSlots(4))
+        assertEquals(listOf(29, 30, 31, 32, 33), ProfileGuiState.shortcutSlots(5))
+        assertEquals(listOf(28, 29, 30, 32, 33, 34), ProfileGuiState.shortcutSlots(6))
+        assertEquals(listOf(28, 29, 30, 31, 32, 33, 34), ProfileGuiState.shortcutSlots(7))
+        assertEquals(listOf(28, 29, 30, 31, 32, 33, 34), ProfileGuiState.shortcutSlots(9))
 
-        // With 1 shortcut: slot 22 triggers shortcut 0, slot 31 closes, slot 36 ignores
+        // With 1 shortcut: slot 31 triggers shortcut 0, slot 40 closes, slot 45 ignores
         assertEquals(
             GuiAction.TriggerShortcut(0, GuiSound.CLICK),
-            ProfileGuiState.resolveClick(ProfileScreen.Main, 22, 0, shortcutCount = 1),
-        )
-        assertEquals(
-            GuiAction.Close,
             ProfileGuiState.resolveClick(ProfileScreen.Main, 31, 0, shortcutCount = 1),
         )
         assertEquals(
+            GuiAction.Close,
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 40, 0, shortcutCount = 1),
+        )
+        assertEquals(
             GuiAction.Ignore,
-            ProfileGuiState.resolveClick(ProfileScreen.Main, 36, 0, shortcutCount = 1),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 45, 0, shortcutCount = 1),
         )
 
-        // With 3 shortcuts: slots 20, 22, 24 map to indices 0, 1, 2
+        // With 3 shortcuts: slots 29, 31, 33 map to indices 0, 1, 2
         assertEquals(
             GuiAction.TriggerShortcut(0, GuiSound.CLICK),
-            ProfileGuiState.resolveClick(ProfileScreen.Main, 20, 0, shortcutCount = 3),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 29, 0, shortcutCount = 3),
         )
         assertEquals(
             GuiAction.TriggerShortcut(1, GuiSound.CLICK),
-            ProfileGuiState.resolveClick(ProfileScreen.Main, 22, 0, shortcutCount = 3),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 31, 0, shortcutCount = 3),
         )
         assertEquals(
             GuiAction.TriggerShortcut(2, GuiSound.CLICK),
-            ProfileGuiState.resolveClick(ProfileScreen.Main, 24, 0, shortcutCount = 3),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 33, 0, shortcutCount = 3),
         )
         assertEquals(
             GuiAction.Ignore,
-            ProfileGuiState.resolveClick(ProfileScreen.Main, 21, 0, shortcutCount = 3),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, 30, 0, shortcutCount = 3),
+        )
+    }
+
+    @Test
+    fun `main screen opens nobility medals and donation screens with two-step confirmations`() {
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Nobility(false)),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, ProfileGuiState.MAIN_SLOT_NOBILITY, 0),
+        )
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Medals(0, null)),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, ProfileGuiState.MAIN_SLOT_MEDALS, 0),
+        )
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Donation(null)),
+            ProfileGuiState.resolveClick(ProfileScreen.Main, ProfileGuiState.MAIN_SLOT_DONATION, 0),
+        )
+
+        // Nobility two-step confirm & cancel
+        assertEquals(
+            GuiAction.Deny,
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Nobility(false),
+                ProfileGuiState.NOBILITY_SLOT_UPGRADE,
+                8,
+                canUpgradeNobility = false,
+            ),
+        )
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Nobility(true)),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Nobility(false),
+                ProfileGuiState.NOBILITY_SLOT_UPGRADE,
+                8,
+                canUpgradeNobility = true,
+            ),
+        )
+        assertEquals(
+            GuiAction.UpgradeNobility,
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Nobility(true),
+                ProfileGuiState.NOBILITY_SLOT_UPGRADE,
+                8,
+                canUpgradeNobility = true,
+            ),
+        )
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Nobility(false)),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Nobility(true),
+                0,
+                8,
+                canUpgradeNobility = true,
+            ),
+        )
+
+        // Medals two-step purchase, equip, unequip
+        val medals = listOf("m1", "m2")
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Medals(0, "m1")),
+            ProfileGuiState.resolveClick(ProfileScreen.Medals(0, null), 0, 2, medalIdsOnPage = medals),
+        )
+        assertEquals(
+            GuiAction.PurchaseMedal("m1"),
+            ProfileGuiState.resolveClick(ProfileScreen.Medals(0, "m1"), 0, 2, medalIdsOnPage = medals),
+        )
+        assertEquals(
+            GuiAction.EquipMedal("m1"),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Medals(0, null),
+                0,
+                2,
+                medalIdsOnPage = medals,
+                ownedMedals = setOf("m1"),
+            ),
+        )
+        assertEquals(
+            GuiAction.EquipMedal(null),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Medals(0, null),
+                ProfileGuiState.LIST_SLOT_UNEQUIP_MEDAL,
+                2,
+                medalIdsOnPage = medals,
+                ownedMedals = setOf("m1"),
+                equippedMedalId = "m1",
+            ),
+        )
+
+        // Donation two-step confirm & cancel
+        val presets = listOf(100L, 500L, 1_000L, 5_000L)
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Donation(500L)),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Donation(null),
+                ProfileGuiState.DONATION_PRESET_SLOTS[1],
+                4,
+                donationPresetAmounts = presets,
+            ),
+        )
+        assertEquals(
+            GuiAction.Donate(500L),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Donation(500L),
+                ProfileGuiState.DONATION_PRESET_SLOTS[1],
+                4,
+                donationPresetAmounts = presets,
+            ),
+        )
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Donation(null)),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Donation(500L),
+                0,
+                4,
+                donationPresetAmounts = presets,
+            ),
         )
     }
 }

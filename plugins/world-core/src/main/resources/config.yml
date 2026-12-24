@@ -18,3 +18,106 @@ delivery:
     DIAMOND: 50
 revive:
   fee-rate: 0.10
+nobility:
+  ranks:
+    - level: 0
+      id: commoner
+      name: 平民
+      cost: 0
+      color: gray
+      revive-fee-discount: 0.0
+    - level: 1
+      id: squire
+      name: 郷士
+      cost: 500
+      color: gray
+      revive-fee-discount: 0.0
+    - level: 2
+      id: knight
+      name: 騎士
+      cost: 2000
+      color: white
+      revive-fee-discount: 0.005
+    - level: 3
+      id: baron
+      name: 男爵
+      cost: 6000
+      color: aqua
+      revive-fee-discount: 0.010
+    - level: 4
+      id: viscount
+      name: 子爵
+      cost: 15000
+      color: blue
+      revive-fee-discount: 0.015
+    - level: 5
+      id: count
+      name: 伯爵
+      cost: 35000
+      color: light_purple
+      revive-fee-discount: 0.020
+    - level: 6
+      id: marquis
+      name: 侯爵
+      cost: 80000
+      color: gold
+      revive-fee-discount: 0.025
+    - level: 7
+      id: duke
+      name: 公爵
+      cost: 200000
+      color: red
+      revive-fee-discount: 0.030
+medals:
+  bronze_crest:
+    name: 銅の徽章
+    symbol: "✦"
+    color: gold
+    icon: COPPER_INGOT
+    cost: 1000
+    description: 王国市民としての誇りを示す銅の徽章
+  silver_lion:
+    name: 銀の獅子章
+    symbol: "❖"
+    color: white
+    icon: IRON_INGOT
+    cost: 5000
+    description: 王国の発展に貢献した者に贈られる銀章
+  golden_crown:
+    name: 黄金の王冠章
+    symbol: "★"
+    color: gold
+    icon: GOLD_INGOT
+    cost: 20000
+    description: 王室が認めた格式高き黄金の勲章
+  emerald_laurel:
+    name: 翠玉の月桂章
+    symbol: "✿"
+    color: green
+    icon: EMERALD
+    cost: 50000
+    description: 大地の恵みと豊穣を象徴する翠玉の勲章
+  diamond_star:
+    name: 金剛の星章
+    symbol: "✧"
+    color: aqua
+    icon: DIAMOND
+    cost: 100000
+    description: 不朽の功績を称える最高位の星章
+  royal_patron:
+    name: 王室大庇護章
+    symbol: "♛"
+    color: light_purple
+    icon: NETHER_STAR
+    cost: 250000
+    description: 王国の歴史に名を刻む伝説の王室勲章
+donation:
+  goal-points: 50000
+  event-duration-seconds: 7200
+  delivery-bonus-rate: 0.10
+  event-name: 王国大感謝祭
+  preset-amounts:
+    - 100
+    - 500
+    - 1000
+    - 5000
