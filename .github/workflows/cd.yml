@@ -1,18 +1,16 @@
 name: CD
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "plugins/**"
-      - "!plugins/**/*.md"
-      - "server/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - ".github/workflows/cd.yml"
+  schedule:
+    # 毎日 04:00 JST (19:00 UTC) にリフレッシュ再起動と最新 main の反映を行う
+    - cron: "0 19 * * *"
   workflow_dispatch:
+    inputs:
+      notify_seconds:
+        description: "再起動前のゲーム内チャット予告秒数 (0 で即時再起動)"
+        required: false
+        default: "60"
+        type: string
 
 permissions:
   contents: read
@@ -66,4 +64,6 @@ jobs:
           path: ./staged-plugins
 
       - name: Deploy JARs and restart Purpur server
+        env:
+          RESTART_NOTICE_SECONDS: ${{ inputs.notify_seconds || '60' }}
         run: bash ./server/scripts/deploy-and-restart.sh ./staged-plugins

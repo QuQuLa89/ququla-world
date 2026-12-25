@@ -53,7 +53,7 @@ flowchart LR
 ququla-world/
 ├── .github/workflows/
 │   ├── ci.yml                 # PR・push時のクラウド検証 (ubuntu-latest固定)
-│   └── cd.yml                 # main反映・手動実行時のビルドと配備 (self-hosted)
+│   └── cd.yml                 # 毎日 04:00 JST 定期・手動実行時のビルドと配備 (self-hosted)
 ├── gradle/
 │   └── libs.versions.toml     # Kotlin / Paper API / Shadow / ktlint のバージョン管理
 ├── plugins/
@@ -92,7 +92,7 @@ Self-hosted Runner を自宅サーバーに接続したままリポジトリを 
 | 境界・対策 | 設定内容 | 目的 |
 | :--- | :--- | :--- |
 | **Runner の分離** | `ci.yml` は `ubuntu-latest` 固定、`cd.yml` の `deploy` のみ `self-hosted` | Fork PR の検証コードを自宅サーバーで絶対に実行させないため |
-| **実行トリガー制限** | `cd.yml` は `main` への `push` と `workflow_dispatch` のみ許可 | `pull_request` / `pull_request_target` 経由の乗っ取りを遮断するため |
+| **実行トリガー制限** | `cd.yml` は `schedule`（毎日 04:00 JST / 19:00 UTC）と `workflow_dispatch` のみ許可 | `pull_request` / `pull_request_target` 経由の乗っ取りを遮断しつつ、日中の連続マージでの再起動を防ぐため |
 | **機密情報の隔離** | `RCON_PASSWORD` 等はホスト側 `.env`（`chmod 600`）へ初回自動生成 | パスワードや環境変数を Git や Actions の公開ログに出さないため |
 
 ---
@@ -114,6 +114,7 @@ Self-hosted Runner を自宅サーバーに接続したままリポジトリを 
 - `deploy-and-restart.sh` は Runner の作業領域（`_work`）ではなく、ホスト側の永続ディレクトリ（既定: `$HOME/ququla-world-runtime`）へワールドと設定を保存します。
 - デプロイ時は `data/plugins/*.jar` と `data/plugins/.paper-remapped` のみを削除して新しい `.jar` を配置するため、各プラグインの設定フォルダやワールドデータは保持されます。
 - ポート `25565` を使用する他コンテナが稼働中の場合は、デプロイ前に自動で停止してポート競合を防ぎます。
+- コンテナが稼働中の場合は、停止前に RCON（`rcon-cli`）でゲーム内チャットへ再起動予告（既定 60 秒前: `あと1分でサーバーを再起動します。`）を送信してから再起動します（手動実行時は `notify_seconds: "0"` で即時再起動可能）。
 - ビルド時に生成されたプラグイン `.jar` が 0 件の場合はエラーで停止し、稼働中のプラグインを削除しません。
 
 ### ライセンス

@@ -46,8 +46,27 @@ if [[ ! -f "$RUNTIME_DIR/.env" ]]; then
 fi
 
 COMPOSE_ARGS=(-f "$RUNTIME_DIR/compose.yaml" --env-file "$RUNTIME_DIR/.env")
+NOTICE_SECONDS="${RESTART_NOTICE_SECONDS:-60}"
+
+if ! [[ "$NOTICE_SECONDS" =~ ^[0-9]+$ ]]; then
+  echo "Error: RESTART_NOTICE_SECONDS must be a non-negative integer: $NOTICE_SECONDS" >&2
+  exit 1
+fi
 
 if docker ps -q -f "name=^/ququla-world$" | grep -q .; then
+  if (( NOTICE_SECONDS > 0 )); then
+    if (( NOTICE_SECONDS == 60 )); then
+      NOTICE_MSG="あと1分でサーバーを再起動します。"
+    else
+      NOTICE_MSG="あと${NOTICE_SECONDS}秒でサーバーを再起動します。"
+    fi
+    echo "Sending restart notice via RCON (${NOTICE_SECONDS}s countdown)..."
+    docker exec ququla-world rcon-cli "say ${NOTICE_MSG}" >/dev/null 2>&1 \
+      || echo "Warning: failed to send restart notice via RCON; continuing."
+    sleep "$NOTICE_SECONDS"
+  fi
+  docker exec ququla-world rcon-cli "say サーバーを再起動します。" >/dev/null 2>&1 \
+    || echo "Warning: failed to send final restart message via RCON; continuing."
   echo "Stopping existing ququla-world container..."
   docker compose "${COMPOSE_ARGS[@]}" stop
 fi
