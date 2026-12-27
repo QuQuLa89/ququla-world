@@ -21,7 +21,12 @@ import com.ququla89.ququlaworld.core.storage.SettledBatch
 import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
 import org.bukkit.Material
 import org.bukkit.entity.Player
+import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.BlockStateMeta
+import org.bukkit.inventory.meta.BundleMeta
+import org.bukkit.inventory.meta.Damageable
+import org.bukkit.inventory.meta.ItemMeta
 import java.time.Clock
 import java.util.Collections
 import java.util.UUID
@@ -472,20 +477,24 @@ class WorldCoreService(
     fun appraiseItem(playerId: UUID, item: ItemStack): DeliveryAppraisal? =
         appraiseItemWithSource(playerId, item)?.appraisal
 
-    fun appraiseItemWithSource(playerId: UUID, item: ItemStack): MatchedAppraisal? =
-        appraiseWithSource(item.type, item.amount) { appraiser ->
-            appraiser.appraise(playerId, item)
-        }
+    fun appraiseItemWithSource(playerId: UUID, item: ItemStack): MatchedAppraisal? = appraiseWithSource(
+        material = item.type,
+        amount = item.amount,
+        allowVanillaFallback = { isPlainVanillaItem(item) },
+    ) { appraiser ->
+        appraiser.appraise(playerId, item)
+    }
 
     internal fun appraiseWith(
         material: Material,
         amount: Int,
         customEvaluator: (DeliveryAppraiser) -> DeliveryAppraisal?,
-    ): DeliveryAppraisal? = appraiseWithSource(material, amount, customEvaluator)?.appraisal
+    ): DeliveryAppraisal? = appraiseWithSource(material, amount, customEvaluator = customEvaluator)?.appraisal
 
     internal fun appraiseWithSource(
         material: Material,
         amount: Int,
+        allowVanillaFallback: () -> Boolean = { true },
         customEvaluator: (DeliveryAppraiser) -> DeliveryAppraisal?,
     ): MatchedAppraisal? {
         if (isAirMaterial(material) || amount <= 0) return null
@@ -499,6 +508,7 @@ class WorldCoreService(
                 }
             }
         }
+        if (!allowVanillaFallback()) return null
         val vanilla = appraiseVanilla(material, amount) ?: return null
         return MatchedAppraisal(appraisal = vanilla, appraiser = null)
     }
@@ -603,6 +613,33 @@ class WorldCoreService(
 
         fun isAirMaterial(material: Material): Boolean =
             material == Material.AIR || material == Material.CAVE_AIR || material == Material.VOID_AIR
+
+        fun isPlainVanillaItem(item: ItemStack): Boolean {
+            if (!item.hasItemMeta()) return true
+            return !hasNonVanillaMeta(item.itemMeta)
+        }
+
+        fun hasNonVanillaMeta(meta: ItemMeta?): Boolean {
+            if (meta == null) return false
+            if (!meta.persistentDataContainer.isEmpty) return true
+            if (meta.hasDisplayName()) return true
+            if (meta.hasLore()) return true
+            if (meta.hasEnchants()) return true
+            if (meta is Damageable && meta.hasDamage()) return true
+            if (hasNonEmptyContainerContents(meta)) return true
+            return false
+        }
+
+        private fun hasNonEmptyContainerContents(meta: ItemMeta): Boolean {
+            if (meta is BundleMeta && meta.hasItems()) {
+                return true
+            }
+            if (meta is BlockStateMeta && meta.hasBlockState()) {
+                val holder = meta.blockState as? InventoryHolder ?: return false
+                return holder.inventory.contents.any { it != null && !isAirMaterial(it.type) && it.amount > 0 }
+            }
+            return false
+        }
 
         fun calculateReviveFee(currentPoints: Long, feeRate: Double): Long {
             if (currentPoints <= 0L || feeRate <= 0.0 || feeRate.isNaN()) return 0L

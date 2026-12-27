@@ -10,6 +10,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockCookEvent
+import org.bukkit.event.block.BlockDispenseEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.inventory.BrewEvent
 import org.bukkit.event.inventory.ClickType
@@ -17,16 +18,21 @@ import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
-import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.TradeSelectEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
+import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.ItemStack
 
-class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Listener {
+class BeerProtectionListener(
+    craftedBeerItem: CraftedBeerItem,
+    private val isCraftedBeer: (ItemStack?) -> Boolean = craftedBeerItem::isCraftedBeer,
+    private val inventoryTypeNameOf: (Inventory) -> String = { it.type.name },
+) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
-        if (!craftedBeerItem.isCraftedBeer(event.item)) return
+        if (!isCraftedBeer(event.item)) return
         if (event.player.isSneaking) return
         event.isCancelled = true
         event.player.sendMessage(
@@ -39,14 +45,14 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onPrepareCraft(event: PrepareItemCraftEvent) {
-        if (event.inventory.matrix.any { craftedBeerItem.isCraftedBeer(it) }) {
+        if (event.inventory.matrix.any { isCraftedBeer(it) }) {
             event.inventory.result = null
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onCraft(event: CraftItemEvent) {
-        if (event.inventory.matrix.any { craftedBeerItem.isCraftedBeer(it) }) {
+        if (event.inventory.matrix.any { isCraftedBeer(it) }) {
             event.isCancelled = true
             (event.whoClicked as? Player)?.let { notifyProtected(it) }
         }
@@ -54,14 +60,21 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockCook(event: BlockCookEvent) {
-        if (craftedBeerItem.isCraftedBeer(event.source)) {
+        if (isCraftedBeer(event.source)) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onBlockDispense(event: BlockDispenseEvent) {
+        if (isCraftedBeer(event.item)) {
             event.isCancelled = true
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBrew(event: BrewEvent) {
-        if (craftedBeerItem.isCraftedBeer(event.contents.ingredient)) {
+        if (isCraftedBeer(event.contents.ingredient)) {
             event.isCancelled = true
         }
     }
@@ -71,7 +84,7 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
         if (event.action != Action.RIGHT_CLICK_BLOCK) return
         val block = event.clickedBlock ?: return
         if (block.type !in PROTECTED_BLOCKS) return
-        if (!craftedBeerItem.isCraftedBeer(event.item)) return
+        if (!isCraftedBeer(event.item)) return
         event.isCancelled = true
         notifyProtected(event.player)
     }
@@ -79,16 +92,17 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryClick(event: InventoryClickEvent) {
         val topInventory = event.view.topInventory
-        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
+        val topTypeName = inventoryTypeNameOf(topInventory)
+        if (topTypeName !in PROTECTED_INVENTORY_TYPE_NAMES) return
 
         val topSize = topInventory.size
         val rawSlot = event.rawSlot
         val merchantResultBlocked =
-            topInventory.type == InventoryType.MERCHANT &&
+            topTypeName == "MERCHANT" &&
                 rawSlot == MERCHANT_RESULT_SLOT &&
                 (
-                    craftedBeerItem.isCraftedBeer(topInventory.getItem(0)) ||
-                        craftedBeerItem.isCraftedBeer(topInventory.getItem(1))
+                    isCraftedBeer(topInventory.getItem(0)) ||
+                        isCraftedBeer(topInventory.getItem(1))
                     )
         val blocked =
             merchantResultBlocked ||
@@ -105,11 +119,11 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
                         } else {
                             null
                         }
-                    craftedBeerItem.isCraftedBeer(event.cursor) ||
-                        craftedBeerItem.isCraftedBeer(hotbarItem) ||
-                        craftedBeerItem.isCraftedBeer(offhandItem)
+                    isCraftedBeer(event.cursor) ||
+                        isCraftedBeer(hotbarItem) ||
+                        isCraftedBeer(offhandItem)
                 } else {
-                    event.isShiftClick && craftedBeerItem.isCraftedBeer(event.currentItem)
+                    event.isShiftClick && isCraftedBeer(event.currentItem)
                 }
 
         if (blocked) {
@@ -126,12 +140,12 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
 
         val hasMatchingInPlayerInv =
             event.whoClicked.inventory.contents.any { item ->
-                item != null && item.type in ingredientTypes && craftedBeerItem.isCraftedBeer(item)
+                item != null && item.type in ingredientTypes && isCraftedBeer(item)
             }
         val hasMatchingInMerchant =
             (0..1).any { slot ->
                 val item = event.inventory.getItem(slot)
-                item != null && item.type in ingredientTypes && craftedBeerItem.isCraftedBeer(item)
+                item != null && item.type in ingredientTypes && isCraftedBeer(item)
             }
         if (hasMatchingInPlayerInv || hasMatchingInMerchant) {
             event.isCancelled = true
@@ -142,8 +156,8 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryDrag(event: InventoryDragEvent) {
         val topInventory = event.view.topInventory
-        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
-        if (!craftedBeerItem.isCraftedBeer(event.oldCursor)) return
+        if (inventoryTypeNameOf(topInventory) !in PROTECTED_INVENTORY_TYPE_NAMES) return
+        if (!isCraftedBeer(event.oldCursor)) return
         val topSize = topInventory.size
         if (event.rawSlots.any { it < topSize }) {
             event.isCancelled = true
@@ -153,7 +167,7 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
-        if (event.destination.type in PROTECTED_INVENTORY_TYPES && craftedBeerItem.isCraftedBeer(event.item)) {
+        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES && isCraftedBeer(event.item)) {
             event.isCancelled = true
         }
     }
@@ -161,7 +175,7 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onEntityPickup(event: EntityPickupItemEvent) {
         if (event.entity is Player) return
-        if (craftedBeerItem.isCraftedBeer(event.item.itemStack)) {
+        if (isCraftedBeer(event.item.itemStack)) {
             event.isCancelled = true
         }
     }
@@ -178,15 +192,23 @@ class BeerProtectionListener(private val craftedBeerItem: CraftedBeerItem) : Lis
     companion object {
         private const val MERCHANT_RESULT_SLOT = 2
 
-        private val PROTECTED_BLOCKS = setOf(Material.COMPOSTER)
-
-        private val PROTECTED_INVENTORY_TYPES =
+        private val PROTECTED_BLOCKS =
             setOf(
-                InventoryType.FURNACE,
-                InventoryType.SMOKER,
-                InventoryType.BLAST_FURNACE,
-                InventoryType.BREWING,
-                InventoryType.MERCHANT,
+                Material.COMPOSTER,
+                Material.DIRT,
+                Material.COARSE_DIRT,
+                Material.ROOTED_DIRT,
+                Material.CAULDRON,
+                Material.WATER_CAULDRON,
+            )
+
+        private val PROTECTED_INVENTORY_TYPE_NAMES =
+            setOf(
+                "FURNACE",
+                "SMOKER",
+                "BLAST_FURNACE",
+                "BREWING",
+                "MERCHANT",
             )
     }
 }

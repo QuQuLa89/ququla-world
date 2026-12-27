@@ -27,6 +27,7 @@ import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
+import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
 import org.bukkit.block.data.type.Chest as ChestBlockData
@@ -160,7 +161,8 @@ class DeliveryChestListener(
     fun onInventoryClose(event: InventoryCloseEvent) {
         val player = event.player as? Player ?: return
         val inventory = event.inventory
-        if (!isDeliveryChestInventory(inventory)) return
+        val ownerId = resolveDeliveryChestOwner(inventory) ?: return
+        if (ownerId != player.uniqueId) return
 
         val itemsBySlot = linkedMapOf<Int, ItemStack>()
         for (slot in 0 until inventory.size) {
@@ -208,17 +210,18 @@ class DeliveryChestListener(
         )
     }
 
-    private fun isDeliveryChestInventory(inventory: Inventory): Boolean = when (val holder = inventory.holder) {
-        is Chest -> service.isDeliveryChest(holder.block.toChestPos())
+    private fun isDeliveryChestInventory(inventory: Inventory): Boolean = resolveDeliveryChestOwner(inventory) != null
+
+    internal fun resolveDeliveryChestOwner(inventory: Inventory): UUID? = when (val holder = inventory.holder) {
+        is Chest -> service.getChestOwner(holder.block.toChestPos())
 
         is DoubleChest -> {
             val left = (holder.leftSide as? Chest)?.block?.toChestPos()
             val right = (holder.rightSide as? Chest)?.block?.toChestPos()
-            (left != null && service.isDeliveryChest(left)) ||
-                (right != null && service.isDeliveryChest(right))
+            left?.let { service.getChestOwner(it) } ?: right?.let { service.getChestOwner(it) }
         }
 
-        else -> false
+        else -> null
     }
 
     private fun findConnectedChestPartner(placed: Block, placedData: ChestBlockData): Block? {
@@ -316,7 +319,7 @@ class DeliveryChestListener(
 
         internal fun runDeliveredCallbacks(
             callbacks: List<PendingCallback<ItemStack>>,
-            playerId: java.util.UUID,
+            playerId: UUID,
             logger: Logger?,
         ) {
             for (callback in callbacks) {

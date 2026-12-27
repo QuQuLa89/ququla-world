@@ -44,6 +44,7 @@ class CauldronGui(
     },
 ) : Listener {
     private val activeViewers = ConcurrentHashMap<CauldronPos, UUID>()
+    private val switchingView = ConcurrentHashMap.newKeySet<UUID>()
 
     fun open(player: Player, block: Block, discardArmed: Boolean = false) {
         val pos = block.toCauldronPos()
@@ -64,10 +65,16 @@ class CauldronGui(
                 )
                 return
             }
+            activeViewers.remove(pos, currentViewer)
         }
         activeViewers[pos] = player.uniqueId
         val inventory = inventoryProvider?.invoke(block, discardArmed) ?: buildInventory(block, discardArmed)
-        player.openInventory(inventory)
+        switchingView.add(player.uniqueId)
+        try {
+            player.openInventory(inventory)
+        } finally {
+            switchingView.remove(player.uniqueId)
+        }
     }
 
     fun clearAllViewersForPos(pos: CauldronPos) {
@@ -82,13 +89,17 @@ class CauldronGui(
     @EventHandler(priority = EventPriority.HIGH)
     fun onInventoryClose(event: InventoryCloseEvent) {
         val holder = event.view.topInventory.holder as? CauldronGuiHolder ?: return
-        activeViewers.remove(holder.pos, event.player.uniqueId)
+        val playerId = event.player.uniqueId
+        if (!switchingView.contains(playerId)) {
+            activeViewers.remove(holder.pos, playerId)
+        }
     }
 
     @EventHandler
     fun onPlayerQuit(event: PlayerQuitEvent) {
         val playerId = event.player.uniqueId
         activeViewers.entries.removeIf { it.value == playerId }
+        switchingView.remove(playerId)
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -567,7 +578,7 @@ class CauldronGui(
         plugin.server.scheduler.runTask(
             plugin,
             Runnable {
-                if (player.isOnline) {
+                if (player.isOnline && player.openInventory.topInventory.holder is CauldronGuiHolder) {
                     open(player, block, discardArmed)
                 }
             },

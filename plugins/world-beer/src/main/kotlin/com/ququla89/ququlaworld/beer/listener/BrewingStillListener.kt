@@ -81,7 +81,11 @@ class BrewingStillListener(
         val block = event.block
         if (block.type != Material.BREWING_STAND) return
         val pos = block.toStillPos()
-        val batch = service.getStill(pos) ?: return
+        val batch = service.getStill(pos)
+        if (batch == null) {
+            stillGui.clearAllViewersForPos(pos)
+            return
+        }
 
         val player = event.player
         if (!canAccessStill(batch, player)) {
@@ -155,6 +159,7 @@ class BrewingStillListener(
 
             val block = world.getBlockAt(pos.x, pos.y, pos.z)
             if (block.type != Material.BREWING_STAND) {
+                stillGui.clearAllViewersForPos(pos)
                 service.cancelOrDiscard(pos)
                 clearReadyNotification(pos)
                 continue
