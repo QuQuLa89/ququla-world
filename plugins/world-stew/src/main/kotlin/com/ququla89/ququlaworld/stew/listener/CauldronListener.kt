@@ -4,6 +4,7 @@ import com.ququla89.ququlaworld.stew.gui.CauldronGui
 import com.ququla89.ququlaworld.stew.gui.CauldronGui.Companion.toCauldronPos
 import com.ququla89.ququlaworld.stew.item.CraftedStewItem
 import com.ququla89.ququlaworld.stew.service.WorldStewService
+import com.ququla89.ququlaworld.stew.storage.CauldronBatch
 import com.ququla89.ququlaworld.stew.storage.CauldronBatchStatus
 import com.ququla89.ququlaworld.stew.storage.CauldronPos
 import net.kyori.adventure.text.Component
@@ -15,12 +16,14 @@ import org.bukkit.Server
 import org.bukkit.Sound
 import org.bukkit.block.Block
 import org.bukkit.block.data.Levelled
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockExplodeEvent
+import org.bukkit.event.block.CauldronLevelChangeEvent
 import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.event.player.PlayerInteractEvent
@@ -42,22 +45,24 @@ class CauldronListener(
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onPlayerInteract(event: PlayerInteractEvent) {
-        if (event.hand != EquipmentSlot.HAND) return
         if (event.action != Action.RIGHT_CLICK_BLOCK) return
         val block = event.clickedBlock ?: return
         if (!CauldronGui.isCauldronBlock(block.type)) return
 
         val pos = block.toCauldronPos()
-        val hasBatch = service.hasActiveCauldron(pos)
-        val hasLitFire = CauldronGui.detectLitFireBelow(block) != null
-        if (!hasBatch && !hasLitFire) return
+        val batch = service.getCauldron(pos)
+        if (batch != null) {
+            event.isCancelled = true
+            if (event.hand != EquipmentSlot.HAND) return
 
-        val player = event.player
-        val heldItem = event.item
-        val cauldronWaterLevel = CauldronGui.getCauldronWaterLevel(block)
-        if (hasBatch) {
+            val player = event.player
+            if (!canAccessCauldron(batch, player)) {
+                player.sendMessage(
+                    Component.text("他のプレイヤーが使用中の大釜は操作できません。", NamedTextColor.RED),
+                )
+                return
+            }
             if (player.isSneaking) {
-                event.isCancelled = true
                 player.sendMessage(
                     Component.text(
                         "この大釜はシチュー調理で使用中です。空の大釜ならスニーク＋右クリックで通常操作できます。",
@@ -66,10 +71,17 @@ class CauldronListener(
                 )
                 return
             }
-            event.isCancelled = true
             cauldronGui.open(player, block)
             return
         }
+
+        if (event.hand != EquipmentSlot.HAND) return
+        val hasLitFire = CauldronGui.detectLitFireBelow(block) != null
+        if (!hasLitFire) return
+
+        val player = event.player
+        val heldItem = event.item
+        val cauldronWaterLevel = CauldronGui.getCauldronWaterLevel(block)
 
         when (
             resolveUnusedCauldronAction(
@@ -102,7 +114,7 @@ class CauldronListener(
         }
     }
 
-    private fun fillCauldronFromWaterBucket(block: Block, player: org.bukkit.entity.Player, heldItem: ItemStack?) {
+    private fun fillCauldronFromWaterBucket(block: Block, player: Player, heldItem: ItemStack?) {
         block.type = Material.WATER_CAULDRON
         val levelled = block.blockData as? Levelled
         if (levelled != null) {
@@ -147,7 +159,7 @@ class CauldronListener(
         val pos = block.toCauldronPos()
         val batch = service.getCauldron(pos) ?: return
         val player = event.player
-        if (batch.ownerId != player.uniqueId && !player.hasPermission(ADMIN_PERMISSION)) {
+        if (!canAccessCauldron(batch, player)) {
             event.isCancelled = true
             player.sendMessage(
                 Component.text("他のプレイヤーが使用中の大釜を破壊できません。", NamedTextColor.RED),
@@ -189,6 +201,13 @@ class CauldronListener(
             player.sendMessage(Component.text("仕込み準備中の大釜を壊したため、投入アイテムをドロップしました。", NamedTextColor.YELLOW))
         } else {
             player.sendMessage(Component.text("煮込み中の大釜を破壊したため、シチューは破棄されました。", NamedTextColor.RED))
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onCauldronLevelChange(event: CauldronLevelChangeEvent) {
+        if (service.hasActiveCauldron(event.block.toCauldronPos())) {
+            event.isCancelled = true
         }
     }
 
@@ -280,6 +299,9 @@ class CauldronListener(
 
     companion object {
         const val ADMIN_PERMISSION = "worldstew.admin"
+
+        fun canAccessCauldron(batch: CauldronBatch, player: Player): Boolean =
+            batch.ownerId == player.uniqueId || player.hasPermission(ADMIN_PERMISSION)
 
         fun resolveUnusedCauldronAction(
             isSneaking: Boolean,

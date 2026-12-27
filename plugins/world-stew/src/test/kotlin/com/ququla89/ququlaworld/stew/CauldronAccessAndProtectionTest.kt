@@ -1,0 +1,430 @@
+package com.ququla89.ququlaworld.stew
+
+import com.ququla89.ququlaworld.core.api.WorldCoreApi
+import com.ququla89.ququlaworld.stew.config.StewFireType
+import com.ququla89.ququlaworld.stew.config.WorldStewConfig
+import com.ququla89.ququlaworld.stew.gui.CauldronGui
+import com.ququla89.ququlaworld.stew.gui.StewCollectionGui
+import com.ququla89.ququlaworld.stew.item.CraftedStewItem
+import com.ququla89.ququlaworld.stew.listener.CauldronListener
+import com.ququla89.ququlaworld.stew.service.WorldStewService
+import com.ququla89.ququlaworld.stew.storage.CauldronPos
+import com.ququla89.ququlaworld.stew.storage.StewDatabase
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.Location
+import org.bukkit.Material
+import org.bukkit.Server
+import org.bukkit.World
+import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
+import org.bukkit.block.BlockState
+import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.entity.Player
+import org.bukkit.event.block.Action
+import org.bukkit.event.block.CauldronLevelChangeEvent
+import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.Inventory
+import org.bukkit.plugin.Plugin
+import org.junit.jupiter.api.io.TempDir
+import java.lang.reflect.Proxy
+import java.nio.file.Path
+import java.util.UUID
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class CauldronAccessAndProtectionTest {
+    @TempDir
+    lateinit var tempDir: Path
+
+    @Test
+    fun `onPlayerInteract allows owner and admin but denies third party on active cauldron`() {
+        val ownerId = UUID.randomUUID()
+        val adminId = UUID.randomUUID()
+        val intruderId = UUID.randomUUID()
+        val pos = CauldronPos("world", 12, 65, 24)
+
+        StewDatabase(tempDir.resolve("stew-access-interact.db").toFile()).use { db ->
+            val service = WorldStewService(db, WorldStewConfig.from(YamlConfiguration()))
+            service.addBowls(pos, ownerId, StewFireType.CAMPFIRE, 1)
+
+            val server = createFakeServer()
+            val plugin = createFakePlugin("WorldStew", server)
+            val craftedStewItem = CraftedStewItem(plugin)
+            val collectionGui = StewCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val fakeInventory = createFakeInventory()
+            val cauldronGui =
+                CauldronGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedStewItem = craftedStewItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { _, _ -> fakeInventory },
+                    denySoundPlayer = {},
+                )
+            val listener = CauldronListener(service, cauldronGui, craftedStewItem, server)
+            val world = createFakeWorld(pos.world)
+            val block = createFakeBlock(world, pos.x, pos.y, pos.z, Material.WATER_CAULDRON)
+
+            val owner = FakePlayerHandle(ownerId, world)
+            val ownerEvent =
+                PlayerInteractEvent(
+                    owner.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    block,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(ownerEvent)
+            assertTrue(ownerEvent.isCancelled)
+            assertEquals(1, owner.openedInventories)
+            assertTrue(owner.messages.isEmpty())
+            cauldronGui.clearAllViewersForPos(pos)
+
+            val admin = FakePlayerHandle(adminId, world, permissions = setOf(CauldronListener.ADMIN_PERMISSION))
+            val adminEvent =
+                PlayerInteractEvent(
+                    admin.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    block,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(adminEvent)
+            assertTrue(adminEvent.isCancelled)
+            assertEquals(1, admin.openedInventories)
+            assertTrue(admin.messages.isEmpty())
+            cauldronGui.clearAllViewersForPos(pos)
+
+            val intruder = FakePlayerHandle(intruderId, world)
+            val intruderEvent =
+                PlayerInteractEvent(
+                    intruder.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    block,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(intruderEvent)
+            assertTrue(intruderEvent.isCancelled)
+            assertEquals(0, intruder.openedInventories)
+            assertTrue(intruder.messages.any { it.contains("他のプレイヤーが使用中の大釜") })
+
+            val sneakingIntruder = FakePlayerHandle(intruderId, world, sneaking = true)
+            val sneakEvent =
+                PlayerInteractEvent(
+                    sneakingIntruder.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    block,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(sneakEvent)
+            assertTrue(sneakEvent.isCancelled)
+            assertEquals(0, sneakingIntruder.openedInventories)
+            assertTrue(sneakingIntruder.messages.any { it.contains("他のプレイヤーが使用中の大釜") })
+        }
+    }
+
+    @Test
+    fun `CauldronGui open allows owner and admin but denies third party`() {
+        val ownerId = UUID.randomUUID()
+        val adminId = UUID.randomUUID()
+        val intruderId = UUID.randomUUID()
+        val pos = CauldronPos("world", 32, 65, 44)
+
+        StewDatabase(tempDir.resolve("stew-access-gui.db").toFile()).use { db ->
+            val service = WorldStewService(db, WorldStewConfig.from(YamlConfiguration()))
+            service.addBowls(pos, ownerId, StewFireType.CAMPFIRE, 1)
+
+            val server = createFakeServer()
+            val plugin = createFakePlugin("WorldStew", server)
+            val craftedStewItem = CraftedStewItem(plugin)
+            val collectionGui = StewCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val fakeInventory = createFakeInventory()
+            val cauldronGui =
+                CauldronGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedStewItem = craftedStewItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { _, _ -> fakeInventory },
+                    denySoundPlayer = {},
+                )
+            val world = createFakeWorld(pos.world)
+            val block = createFakeBlock(world, pos.x, pos.y, pos.z, Material.WATER_CAULDRON)
+
+            val owner = FakePlayerHandle(ownerId, world)
+            cauldronGui.open(owner.player, block)
+            assertEquals(1, owner.openedInventories)
+            assertTrue(owner.messages.isEmpty())
+            cauldronGui.clearAllViewersForPos(pos)
+
+            val admin = FakePlayerHandle(adminId, world, permissions = setOf(CauldronListener.ADMIN_PERMISSION))
+            cauldronGui.open(admin.player, block)
+            assertEquals(1, admin.openedInventories)
+            assertTrue(admin.messages.isEmpty())
+            cauldronGui.clearAllViewersForPos(pos)
+
+            val intruder = FakePlayerHandle(intruderId, world)
+            cauldronGui.open(intruder.player, block)
+            assertEquals(0, intruder.openedInventories)
+            assertTrue(intruder.messages.any { it.contains("他のプレイヤーが使用中の大釜") })
+        }
+    }
+
+    @Test
+    fun `active cauldron cancels off-hand interact and external CauldronLevelChangeEvent`() {
+        val ownerId = UUID.randomUUID()
+        val intruderId = UUID.randomUUID()
+        val activePos = CauldronPos("world", 50, 70, 60)
+        val unusedPos = CauldronPos("world", 52, 70, 60)
+
+        StewDatabase(tempDir.resolve("stew-protection.db").toFile()).use { db ->
+            val service = WorldStewService(db, WorldStewConfig.from(YamlConfiguration()))
+            service.addBowls(activePos, ownerId, StewFireType.CAMPFIRE, 1)
+
+            val server = createFakeServer()
+            val plugin = createFakePlugin("WorldStew", server)
+            val craftedStewItem = CraftedStewItem(plugin)
+            val collectionGui = StewCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val fakeInventory = createFakeInventory()
+            val cauldronGui =
+                CauldronGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedStewItem = craftedStewItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { _, _ -> fakeInventory },
+                    denySoundPlayer = {},
+                )
+            val listener = CauldronListener(service, cauldronGui, craftedStewItem, server)
+            val world = createFakeWorld(activePos.world)
+            val activeBlock = createFakeBlock(world, activePos.x, activePos.y, activePos.z, Material.WATER_CAULDRON)
+            val unusedBlock = createFakeBlock(world, unusedPos.x, unusedPos.y, unusedPos.z, Material.CAULDRON)
+            val intruder = FakePlayerHandle(intruderId, world)
+            val owner = FakePlayerHandle(ownerId, world)
+
+            val offHandIntruderEvent =
+                PlayerInteractEvent(
+                    intruder.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    activeBlock,
+                    BlockFace.UP,
+                    EquipmentSlot.OFF_HAND,
+                )
+            listener.onPlayerInteract(offHandIntruderEvent)
+            assertTrue(offHandIntruderEvent.isCancelled)
+            assertEquals(0, intruder.openedInventories)
+
+            val offHandOwnerEvent =
+                PlayerInteractEvent(
+                    owner.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    activeBlock,
+                    BlockFace.UP,
+                    EquipmentSlot.OFF_HAND,
+                )
+            listener.onPlayerInteract(offHandOwnerEvent)
+            assertTrue(offHandOwnerEvent.isCancelled)
+            assertEquals(0, owner.openedInventories)
+
+            val offHandUnusedEvent =
+                PlayerInteractEvent(
+                    intruder.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    unusedBlock,
+                    BlockFace.UP,
+                    EquipmentSlot.OFF_HAND,
+                )
+            listener.onPlayerInteract(offHandUnusedEvent)
+            assertFalse(offHandUnusedEvent.isCancelled)
+
+            val newState = createFakeBlockState()
+            val reasons =
+                listOf(
+                    CauldronLevelChangeEvent.ChangeReason.BUCKET_EMPTY,
+                    CauldronLevelChangeEvent.ChangeReason.BUCKET_FILL,
+                    CauldronLevelChangeEvent.ChangeReason.BOTTLE_FILL,
+                    CauldronLevelChangeEvent.ChangeReason.EVAPORATE,
+                    CauldronLevelChangeEvent.ChangeReason.NATURAL_FILL,
+                )
+            for (reason in reasons) {
+                val activeChangeEvent = CauldronLevelChangeEvent(activeBlock, intruder.player, reason, newState)
+                listener.onCauldronLevelChange(activeChangeEvent)
+                assertTrue(activeChangeEvent.isCancelled, "Expected active cauldron change ($reason) to be cancelled")
+            }
+
+            val unusedChangeEvent =
+                CauldronLevelChangeEvent(
+                    unusedBlock,
+                    intruder.player,
+                    CauldronLevelChangeEvent.ChangeReason.BUCKET_EMPTY,
+                    newState,
+                )
+            listener.onCauldronLevelChange(unusedChangeEvent)
+            assertFalse(unusedChangeEvent.isCancelled)
+        }
+    }
+
+    private inner class FakePlayerHandle(
+        private val uuid: UUID,
+        private val world: World,
+        private val permissions: Set<String> = emptySet(),
+        private val sneaking: Boolean = false,
+    ) {
+        var openedInventories: Int = 0
+            private set
+        val messages: MutableList<String> = mutableListOf()
+
+        val player: Player =
+            Proxy.newProxyInstance(
+                Player::class.java.classLoader,
+                arrayOf(Player::class.java),
+            ) { proxy, method, args ->
+                when (method.name) {
+                    "getUniqueId" -> uuid
+                    "hasPermission" -> (args?.firstOrNull() as? String)?.let { it in permissions } == true
+                    "isSneaking" -> sneaking
+                    "isOnline" -> true
+                    "getLocation" -> Location(world, 0.0, 64.0, 0.0)
+                    "openInventory" -> recordOpenInventory()
+                    "sendMessage" -> recordMessage(args?.firstOrNull())
+                    "playSound" -> null
+                    "equals" -> proxy === args?.firstOrNull()
+                    "hashCode" -> System.identityHashCode(proxy)
+                    "toString" -> "FakePlayer($uuid)"
+                    else -> defaultReturnValue(method.returnType)
+                }
+            } as Player
+
+        private fun recordOpenInventory(): Any? {
+            openedInventories += 1
+            return null
+        }
+
+        private fun recordMessage(arg: Any?): Any? {
+            val component = arg as? Component
+            if (component != null) {
+                messages.add(PlainTextComponentSerializer.plainText().serialize(component))
+            }
+            return null
+        }
+    }
+
+    private fun createFakeServer(): Server = Proxy.newProxyInstance(
+        Server::class.java.classLoader,
+        arrayOf(Server::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "getPlayer" -> null
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakeServer"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as Server
+
+    private fun createFakePlugin(name: String, server: Server): Plugin = Proxy.newProxyInstance(
+        Plugin::class.java.classLoader,
+        arrayOf(Plugin::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "getName" -> name
+            "namespace" -> name.lowercase()
+            "getServer" -> server
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakePlugin($name)"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as Plugin
+
+    private fun createFakeWorldCoreApi(): WorldCoreApi = Proxy.newProxyInstance(
+        WorldCoreApi::class.java.classLoader,
+        arrayOf(WorldCoreApi::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakeWorldCoreApi"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as WorldCoreApi
+
+    private fun createFakeWorld(name: String): World = Proxy.newProxyInstance(
+        World::class.java.classLoader,
+        arrayOf(World::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "getName" -> name
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakeWorld($name)"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as World
+
+    private fun createFakeBlock(world: World, x: Int, y: Int, z: Int, type: Material): Block = Proxy.newProxyInstance(
+        Block::class.java.classLoader,
+        arrayOf(Block::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "getWorld" -> world
+            "getX" -> x
+            "getY" -> y
+            "getZ" -> z
+            "getType" -> type
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakeBlock($type@$x,$y,$z)"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as Block
+
+    private fun createFakeBlockState(): BlockState = Proxy.newProxyInstance(
+        BlockState::class.java.classLoader,
+        arrayOf(BlockState::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakeBlockState"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as BlockState
+
+    private fun createFakeInventory(): Inventory = Proxy.newProxyInstance(
+        Inventory::class.java.classLoader,
+        arrayOf(Inventory::class.java),
+    ) { proxy, method, args ->
+        when (method.name) {
+            "equals" -> proxy === args?.firstOrNull()
+            "hashCode" -> System.identityHashCode(proxy)
+            "toString" -> "FakeInventory"
+            else -> defaultReturnValue(method.returnType)
+        }
+    } as Inventory
+
+    private fun defaultReturnValue(returnType: Class<*>): Any? = when (returnType) {
+        Boolean::class.javaPrimitiveType -> false
+        Int::class.javaPrimitiveType -> 0
+        Long::class.javaPrimitiveType -> 0L
+        Double::class.javaPrimitiveType -> 0.0
+        Float::class.javaPrimitiveType -> 0f
+        Short::class.javaPrimitiveType -> 0.toShort()
+        Byte::class.javaPrimitiveType -> 0.toByte()
+        Char::class.javaPrimitiveType -> '\u0000'
+        else -> null
+    }
+}

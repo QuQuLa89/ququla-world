@@ -3,6 +3,7 @@ package com.ququla89.ququlaworld.beer.listener
 import com.ququla89.ququlaworld.beer.gui.StillGui
 import com.ququla89.ququlaworld.beer.item.CraftedBeerItem
 import com.ququla89.ququlaworld.beer.service.WorldBeerService
+import com.ququla89.ququlaworld.beer.storage.StillBatch
 import com.ququla89.ququlaworld.beer.storage.StillBatchStatus
 import com.ququla89.ququlaworld.beer.storage.StillPos
 import net.kyori.adventure.text.Component
@@ -12,6 +13,7 @@ import org.bukkit.Particle
 import org.bukkit.Server
 import org.bukkit.Sound
 import org.bukkit.block.Block
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -48,8 +50,17 @@ class BrewingStillListener(
 
         val player = event.player
         val pos = block.toStillPos()
+        val batch = service.getStill(pos)
+        if (batch != null && !canAccessStill(batch, player)) {
+            event.isCancelled = true
+            player.sendMessage(
+                Component.text("他のプレイヤーが使用中の蒸留台は操作できません。", NamedTextColor.RED),
+            )
+            return
+        }
+
         if (player.isSneaking) {
-            if (service.hasActiveStill(pos)) {
+            if (batch != null) {
                 event.isCancelled = true
                 player.sendMessage(
                     Component.text(
@@ -73,7 +84,7 @@ class BrewingStillListener(
         val batch = service.getStill(pos) ?: return
 
         val player = event.player
-        if (batch.ownerId != player.uniqueId && !player.hasPermission(ADMIN_PERMISSION)) {
+        if (!canAccessStill(batch, player)) {
             event.isCancelled = true
             player.sendMessage(
                 Component.text("他のプレイヤーが使用中の蒸留台を破壊できません。", NamedTextColor.RED),
@@ -195,5 +206,8 @@ class BrewingStillListener(
 
     companion object {
         const val ADMIN_PERMISSION = "worldbeer.admin"
+
+        fun canAccessStill(batch: StillBatch, player: Player): Boolean =
+            batch.ownerId == player.uniqueId || player.hasPermission(ADMIN_PERMISSION)
     }
 }
