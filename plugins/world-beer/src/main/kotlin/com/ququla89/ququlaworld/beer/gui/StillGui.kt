@@ -92,7 +92,13 @@ class StillGui(
     }
 
     fun clearAllViewersForPos(pos: StillPos) {
-        activeViewers.remove(pos)
+        val viewerId = activeViewers.remove(pos) ?: return
+        val viewer = plugin.server.getPlayer(viewerId) ?: return
+        if (!viewer.isOnline) return
+        val holder = viewer.openInventory.topInventory.holder as? StillGuiHolder ?: return
+        if (holder.pos == pos) {
+            viewer.closeInventory()
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -102,6 +108,13 @@ class StillGui(
 
         val player = event.whoClicked as? Player ?: return
         val pos = holder.pos
+        val world = plugin.server.getWorld(pos.world)
+        val block = world?.getBlockAt(pos.x, pos.y, pos.z)
+        if (block == null || block.type != Material.BREWING_STAND) {
+            activeViewers.remove(pos, player.uniqueId)
+            player.closeInventory()
+            return
+        }
         val batch = service.getStill(pos)
         val now = service.currentEpochSeconds()
         val isReady = batch != null && service.isReady(batch, now)

@@ -19,17 +19,22 @@ import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
-import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.TradeSelectEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.ItemStack
 
-class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Listener {
+class SeedProtectionListener(
+    craftedSeedItem: CraftedSeedItem,
+    private val isCraftedSeed: (ItemStack?) -> Boolean = craftedSeedItem::isCraftedSeed,
+    private val inventoryTypeNameOf: (Inventory) -> String = { it.type.name },
+) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockPlace(event: BlockPlaceEvent) {
-        if (!craftedSeedItem.isCraftedSeed(event.itemInHand)) return
+        if (!isCraftedSeed(event.itemInHand)) return
         event.isCancelled = true
         notifyProtected(event.player)
     }
@@ -43,7 +48,7 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
             } else {
                 event.player.inventory.itemInMainHand
             }
-        if (!craftedSeedItem.isCraftedSeed(heldItem)) return
+        if (!isCraftedSeed(heldItem)) return
         event.isCancelled = true
         notifyProtected(event.player)
     }
@@ -53,21 +58,21 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
         if (event.action != Action.RIGHT_CLICK_BLOCK) return
         val block = event.clickedBlock ?: return
         if (block.type != Material.COMPOSTER) return
-        if (!craftedSeedItem.isCraftedSeed(event.item)) return
+        if (!isCraftedSeed(event.item)) return
         event.isCancelled = true
         notifyProtected(event.player)
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onPrepareCraft(event: PrepareItemCraftEvent) {
-        if (event.inventory.matrix.any { craftedSeedItem.isCraftedSeed(it) }) {
+        if (event.inventory.matrix.any { isCraftedSeed(it) }) {
             event.inventory.result = null
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onCraft(event: CraftItemEvent) {
-        if (event.inventory.matrix.any { craftedSeedItem.isCraftedSeed(it) }) {
+        if (event.inventory.matrix.any { isCraftedSeed(it) }) {
             event.isCancelled = true
             (event.whoClicked as? Player)?.let { notifyProtected(it) }
         }
@@ -75,14 +80,14 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockCook(event: BlockCookEvent) {
-        if (craftedSeedItem.isCraftedSeed(event.source)) {
+        if (isCraftedSeed(event.source)) {
             event.isCancelled = true
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBrew(event: BrewEvent) {
-        if (craftedSeedItem.isCraftedSeed(event.contents.ingredient)) {
+        if (isCraftedSeed(event.contents.ingredient)) {
             event.isCancelled = true
         }
     }
@@ -90,16 +95,17 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryClick(event: InventoryClickEvent) {
         val topInventory = event.view.topInventory
-        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
+        val topTypeName = inventoryTypeNameOf(topInventory)
+        if (topTypeName !in PROTECTED_INVENTORY_TYPE_NAMES) return
 
         val topSize = topInventory.size
         val rawSlot = event.rawSlot
         val merchantResultBlocked =
-            topInventory.type == InventoryType.MERCHANT &&
+            topTypeName == "MERCHANT" &&
                 rawSlot == MERCHANT_RESULT_SLOT &&
                 (
-                    craftedSeedItem.isCraftedSeed(topInventory.getItem(0)) ||
-                        craftedSeedItem.isCraftedSeed(topInventory.getItem(1))
+                    isCraftedSeed(topInventory.getItem(0)) ||
+                        isCraftedSeed(topInventory.getItem(1))
                     )
         val blocked =
             merchantResultBlocked ||
@@ -116,11 +122,11 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
                         } else {
                             null
                         }
-                    craftedSeedItem.isCraftedSeed(event.cursor) ||
-                        craftedSeedItem.isCraftedSeed(hotbarItem) ||
-                        craftedSeedItem.isCraftedSeed(offhandItem)
+                    isCraftedSeed(event.cursor) ||
+                        isCraftedSeed(hotbarItem) ||
+                        isCraftedSeed(offhandItem)
                 } else {
-                    event.isShiftClick && craftedSeedItem.isCraftedSeed(event.currentItem)
+                    event.isShiftClick && isCraftedSeed(event.currentItem)
                 }
 
         if (blocked) {
@@ -142,12 +148,12 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
 
         val hasMatchingInPlayerInv =
             event.whoClicked.inventory.contents.any { item ->
-                item != null && item.type in ingredientTypes && craftedSeedItem.isCraftedSeed(item)
+                item != null && item.type in ingredientTypes && isCraftedSeed(item)
             }
         val hasMatchingInMerchant =
             (0..1).any { slot ->
                 val item = event.inventory.getItem(slot)
-                item != null && item.type in ingredientTypes && craftedSeedItem.isCraftedSeed(item)
+                item != null && item.type in ingredientTypes && isCraftedSeed(item)
             }
         if (hasMatchingInPlayerInv || hasMatchingInMerchant) {
             event.isCancelled = true
@@ -158,8 +164,8 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryDrag(event: InventoryDragEvent) {
         val topInventory = event.view.topInventory
-        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
-        if (!craftedSeedItem.isCraftedSeed(event.oldCursor)) return
+        if (inventoryTypeNameOf(topInventory) !in PROTECTED_INVENTORY_TYPE_NAMES) return
+        if (!isCraftedSeed(event.oldCursor)) return
         val topSize = topInventory.size
         if (event.rawSlots.any { it < topSize }) {
             event.isCancelled = true
@@ -169,7 +175,7 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
-        if (event.destination.type in PROTECTED_INVENTORY_TYPES && craftedSeedItem.isCraftedSeed(event.item)) {
+        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES && isCraftedSeed(event.item)) {
             event.isCancelled = true
         }
     }
@@ -177,7 +183,7 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onEntityPickup(event: EntityPickupItemEvent) {
         if (event.entity is Player) return
-        if (craftedSeedItem.isCraftedSeed(event.item.itemStack)) {
+        if (isCraftedSeed(event.item.itemStack)) {
             event.isCancelled = true
         }
     }
@@ -194,13 +200,14 @@ class SeedProtectionListener(private val craftedSeedItem: CraftedSeedItem) : Lis
     companion object {
         private const val MERCHANT_RESULT_SLOT = 2
 
-        private val PROTECTED_INVENTORY_TYPES =
+        private val PROTECTED_INVENTORY_TYPE_NAMES =
             setOf(
-                InventoryType.FURNACE,
-                InventoryType.SMOKER,
-                InventoryType.BLAST_FURNACE,
-                InventoryType.BREWING,
-                InventoryType.MERCHANT,
+                "FURNACE",
+                "SMOKER",
+                "BLAST_FURNACE",
+                "BREWING",
+                "MERCHANT",
+                "COMPOSTER",
             )
     }
 }

@@ -12,6 +12,7 @@ import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.block.Block
 import org.bukkit.block.data.type.Leaves
+import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
@@ -20,7 +21,12 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.Damageable
 import java.util.UUID
 
-class VeinBreakListener(private val service: WorldMdcService) : Listener {
+class VeinBreakListener(
+    private val service: WorldMdcService,
+    private val callBlockBreakEvent: (BlockBreakEvent) -> Unit = { event ->
+        event.player.server.pluginManager.callEvent(event)
+    },
+) : Listener {
     private val activeBreakers = HashSet<UUID>()
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -126,7 +132,7 @@ class VeinBreakListener(private val service: WorldMdcService) : Listener {
         var brokenFoliage = 0
         if (mode == MdcMode.CUT && (config.breakLeaves || config.breakNetherWarts)) {
             val allLogPositions = listOf(originPos) + brokenPositions
-            val foliage = breakSurroundingFoliage(world, originMaterial, allLogPositions, config)
+            val foliage = breakSurroundingFoliage(player, world, originMaterial, allLogPositions, config)
             brokenFoliage = foliage.first
             foliageLabel = foliage.second
         }
@@ -190,7 +196,8 @@ class VeinBreakListener(private val service: WorldMdcService) : Listener {
         }
     }
 
-    private fun breakSurroundingFoliage(
+    internal fun breakSurroundingFoliage(
+        player: Player,
         world: org.bukkit.World,
         originLog: Material,
         allLogPositions: List<BlockPos>,
@@ -216,6 +223,7 @@ class VeinBreakListener(private val service: WorldMdcService) : Listener {
                 if (leafBlock.type !in naturalLeafTypes) continue
                 val leavesData = leafBlock.blockData as? Leaves ?: continue
                 if (leavesData.isPersistent) continue
+                if (!canBreakSurroundingBlock(leafBlock, player)) continue
                 if (leafBlock.breakNaturally()) {
                     count++
                 }
@@ -237,11 +245,25 @@ class VeinBreakListener(private val service: WorldMdcService) : Listener {
         for (pos in wartPositions) {
             val wartBlock = world.getBlockAt(pos.x, pos.y, pos.z)
             if (wartBlock.type != wartType) continue
+            if (!canBreakSurroundingBlock(wartBlock, player)) continue
             if (wartBlock.breakNaturally()) {
                 count++
             }
         }
         return count to "ワートブロック"
+    }
+
+    private fun canBreakSurroundingBlock(block: Block, player: Player): Boolean {
+        val added = activeBreakers.add(player.uniqueId)
+        try {
+            val breakEvent = BlockBreakEvent(block, player)
+            callBlockBreakEvent(breakEvent)
+            return !breakEvent.isCancelled
+        } finally {
+            if (added) {
+                activeBreakers.remove(player.uniqueId)
+            }
+        }
     }
 
     private fun canContinueWithTool(tool: ItemStack, preserveTool: Boolean): Boolean {

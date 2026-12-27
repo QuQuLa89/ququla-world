@@ -4,6 +4,7 @@ import com.ququla89.ququlaworld.core.api.WorldCoreApi
 import com.ququla89.ququlaworld.stew.config.StewFireType
 import com.ququla89.ququlaworld.stew.config.WorldStewConfig
 import com.ququla89.ququlaworld.stew.gui.CauldronGui
+import com.ququla89.ququlaworld.stew.gui.CauldronGuiHolder
 import com.ququla89.ququlaworld.stew.gui.StewCollectionGui
 import com.ququla89.ququlaworld.stew.item.CraftedStewItem
 import com.ququla89.ququlaworld.stew.listener.CauldronListener
@@ -23,9 +24,12 @@ import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.CauldronLevelChangeEvent
+import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.InventoryHolder
+import org.bukkit.inventory.InventoryView
 import org.bukkit.plugin.Plugin
 import org.junit.jupiter.api.io.TempDir
 import java.lang.reflect.Proxy
@@ -33,6 +37,7 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -277,14 +282,134 @@ class CauldronAccessAndProtectionTest {
         }
     }
 
+    @Test
+    fun `CauldronGui open keeps viewer lock during synchronous InventoryCloseEvent on reopen`() {
+        val ownerId = UUID.randomUUID()
+        val adminId = UUID.randomUUID()
+        val pos = CauldronPos("world", 70, 65, 80)
+
+        StewDatabase(tempDir.resolve("stew-switching-view.db").toFile()).use { db ->
+            val service = WorldStewService(db, WorldStewConfig.from(YamlConfiguration()))
+            service.addBowls(pos, ownerId, StewFireType.CAMPFIRE, 1)
+
+            val playersById = mutableMapOf<UUID, Player>()
+            val server = createFakeServer(playersById)
+            val plugin = createFakePlugin("WorldStew", server)
+            val craftedStewItem = CraftedStewItem(plugin)
+            val collectionGui = StewCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val cauldronGui =
+                CauldronGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedStewItem = craftedStewItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { block, armed ->
+                        val blockPos = CauldronPos(block.world.name, block.x, block.y, block.z)
+                        createFakeInventory(CauldronGuiHolder(blockPos, armed))
+                    },
+                    denySoundPlayer = {},
+                )
+            val world = createFakeWorld(pos.world)
+            val block = createFakeBlock(world, pos.x, pos.y, pos.z, Material.WATER_CAULDRON)
+
+            lateinit var owner: FakePlayerHandle
+            owner =
+                FakePlayerHandle(
+                    uuid = ownerId,
+                    world = world,
+                    onOpenInventory = { previousTop ->
+                        if (previousTop.holder is CauldronGuiHolder) {
+                            val closeView = createFakeInventoryView(owner.player, previousTop)
+                            cauldronGui.onInventoryClose(InventoryCloseEvent(closeView))
+                        }
+                    },
+                )
+            val admin = FakePlayerHandle(adminId, world, permissions = setOf(CauldronListener.ADMIN_PERMISSION))
+            playersById[ownerId] = owner.player
+            playersById[adminId] = admin.player
+
+            // Initial open + reopen triggering synchronous InventoryCloseEvent
+            cauldronGui.open(owner.player, block)
+            cauldronGui.open(owner.player, block, discardArmed = true)
+            assertEquals(2, owner.openedInventories)
+
+            // Viewer lock must still be active, blocking another player
+            cauldronGui.open(admin.player, block)
+            assertEquals(0, admin.openedInventories)
+            assertTrue(admin.messages.any { it.contains("他のプレイヤーがこの大釜を操作中です") })
+
+            // Normal close outside switchingView releases the lock
+            val finalCloseView = createFakeInventoryView(owner.player, createFakeInventory(CauldronGuiHolder(pos)))
+            cauldronGui.onInventoryClose(InventoryCloseEvent(finalCloseView))
+
+            cauldronGui.open(admin.player, block)
+            assertEquals(1, admin.openedInventories)
+        }
+    }
+
+    @Test
+    fun `CauldronGui open cleans up switchingView guard when openInventory throws`() {
+        val ownerId = UUID.randomUUID()
+        val adminId = UUID.randomUUID()
+        val pos = CauldronPos("world", 75, 65, 85)
+
+        StewDatabase(tempDir.resolve("stew-switching-throw.db").toFile()).use { db ->
+            val service = WorldStewService(db, WorldStewConfig.from(YamlConfiguration()))
+            service.addBowls(pos, ownerId, StewFireType.CAMPFIRE, 1)
+
+            val playersById = mutableMapOf<UUID, Player>()
+            val server = createFakeServer(playersById)
+            val plugin = createFakePlugin("WorldStew", server)
+            val craftedStewItem = CraftedStewItem(plugin)
+            val collectionGui = StewCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val cauldronGui =
+                CauldronGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedStewItem = craftedStewItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { block, armed ->
+                        val blockPos = CauldronPos(block.world.name, block.x, block.y, block.z)
+                        createFakeInventory(CauldronGuiHolder(blockPos, armed))
+                    },
+                    denySoundPlayer = {},
+                )
+            val world = createFakeWorld(pos.world)
+            val block = createFakeBlock(world, pos.x, pos.y, pos.z, Material.WATER_CAULDRON)
+
+            val owner =
+                FakePlayerHandle(
+                    uuid = ownerId,
+                    world = world,
+                    onOpenInventory = { error("simulated open failure") },
+                )
+            val admin = FakePlayerHandle(adminId, world, permissions = setOf(CauldronListener.ADMIN_PERMISSION))
+            playersById[ownerId] = owner.player
+            playersById[adminId] = admin.player
+
+            assertFailsWith<IllegalStateException> {
+                cauldronGui.open(owner.player, block)
+            }
+
+            // switchingView must be cleaned up by finally so subsequent close releases lock
+            val closeView = createFakeInventoryView(owner.player, createFakeInventory(CauldronGuiHolder(pos)))
+            cauldronGui.onInventoryClose(InventoryCloseEvent(closeView))
+
+            cauldronGui.open(admin.player, block)
+            assertEquals(1, admin.openedInventories)
+        }
+    }
+
     private inner class FakePlayerHandle(
         private val uuid: UUID,
         private val world: World,
         private val permissions: Set<String> = emptySet(),
         private val sneaking: Boolean = false,
+        private val onOpenInventory: (Inventory) -> Unit = {},
     ) {
         var openedInventories: Int = 0
             private set
+        private var currentTopInventory: Inventory = createFakeInventory()
         val messages: MutableList<String> = mutableListOf()
 
         val player: Player =
@@ -298,7 +423,8 @@ class CauldronAccessAndProtectionTest {
                     "isSneaking" -> sneaking
                     "isOnline" -> true
                     "getLocation" -> Location(world, 0.0, 64.0, 0.0)
-                    "openInventory" -> recordOpenInventory()
+                    "openInventory" -> recordOpenInventory(args?.firstOrNull() as? Inventory)
+                    "getOpenInventory" -> createFakeInventoryView(proxy as Player, currentTopInventory)
                     "sendMessage" -> recordMessage(args?.firstOrNull())
                     "playSound" -> null
                     "equals" -> proxy === args?.firstOrNull()
@@ -308,8 +434,13 @@ class CauldronAccessAndProtectionTest {
                 }
             } as Player
 
-        private fun recordOpenInventory(): Any? {
+        private fun recordOpenInventory(inventory: Inventory?): Any? {
+            val previousTop = currentTopInventory
+            onOpenInventory(previousTop)
             openedInventories += 1
+            if (inventory != null) {
+                currentTopInventory = inventory
+            }
             return null
         }
 
@@ -322,12 +453,12 @@ class CauldronAccessAndProtectionTest {
         }
     }
 
-    private fun createFakeServer(): Server = Proxy.newProxyInstance(
+    private fun createFakeServer(playersById: Map<UUID, Player> = emptyMap()): Server = Proxy.newProxyInstance(
         Server::class.java.classLoader,
         arrayOf(Server::class.java),
     ) { proxy, method, args ->
         when (method.name) {
-            "getPlayer" -> null
+            "getPlayer" -> (args?.firstOrNull() as? UUID)?.let { playersById[it] }
             "equals" -> proxy === args?.firstOrNull()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "FakeServer"
@@ -404,17 +535,33 @@ class CauldronAccessAndProtectionTest {
         }
     } as BlockState
 
-    private fun createFakeInventory(): Inventory = Proxy.newProxyInstance(
+    private fun createFakeInventory(holder: InventoryHolder? = null): Inventory = Proxy.newProxyInstance(
         Inventory::class.java.classLoader,
         arrayOf(Inventory::class.java),
     ) { proxy, method, args ->
         when (method.name) {
+            "getHolder" -> holder
             "equals" -> proxy === args?.firstOrNull()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "FakeInventory"
             else -> defaultReturnValue(method.returnType)
         }
     } as Inventory
+
+    private fun createFakeInventoryView(player: Player, topInventory: Inventory): InventoryView =
+        Proxy.newProxyInstance(
+            InventoryView::class.java.classLoader,
+            arrayOf(InventoryView::class.java),
+        ) { proxy, method, args ->
+            when (method.name) {
+                "getTopInventory" -> topInventory
+                "getPlayer" -> player
+                "equals" -> proxy === args?.firstOrNull()
+                "hashCode" -> System.identityHashCode(proxy)
+                "toString" -> "FakeInventoryView"
+                else -> defaultReturnValue(method.returnType)
+            }
+        } as InventoryView
 
     private fun defaultReturnValue(returnType: Class<*>): Any? = when (returnType) {
         Boolean::class.javaPrimitiveType -> false
