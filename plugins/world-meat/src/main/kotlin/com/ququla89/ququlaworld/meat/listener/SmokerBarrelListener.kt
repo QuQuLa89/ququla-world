@@ -34,6 +34,13 @@ import org.bukkit.event.inventory.InventoryOpenEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
+import java.util.UUID
+
+internal enum class DueJobResolution {
+    COMPLETED,
+    RESET,
+    CANCELLED,
+}
 
 private data class BarrelContentsScan(
     val meatCountsByMaterial: Map<Material, Int>,
@@ -59,7 +66,43 @@ class SmokerBarrelListener(
         val campfire = detectLitCampfire(barrel.block)
         val now = service.currentEpochSeconds()
         if (now >= job.readyAtEpochSec) {
-            completeSmoking(barrel, job, notifyPlayer = player)
+            val scan = scanBarrel(barrel.inventory)
+            val resolution =
+                resolveDueJob(
+                    service = service,
+                    job = job,
+                    actorId = player?.uniqueId ?: job.ownerId,
+                    campfire = campfire,
+                    meatCounts = scan.meatCountsByMaterial,
+                    woodCounts = scan.woodCountsByMaterial,
+                    allowReset = true,
+                    onComplete = { executeCompletion(barrel, job, scan, notifyPlayer = player) },
+                )
+            when (resolution) {
+                DueJobResolution.COMPLETED -> Unit
+
+                DueJobResolution.RESET -> {
+                    val updatedJob = service.getJob(pos)
+                    val remaining = ((updatedJob?.readyAtEpochSec ?: now) - now).coerceAtLeast(0L)
+                    val durationText = WorldCoreService.formatRemainingDuration(remaining)
+                    player?.sendMessage(
+                        Component.text(
+                            "中身または火種が変更されていたため燻製タイマーをリセットしました！（完成まで: 約 $durationText）",
+                            NamedTextColor.YELLOW,
+                        ),
+                    )
+                }
+
+                DueJobResolution.CANCELLED -> {
+                    val reason =
+                        if (campfire != job.campfireKind) {
+                            "下の焚き火が消えたため、燻製が中断されました。"
+                        } else {
+                            "材料が不足したため、燻製が中断されました。"
+                        }
+                    player?.sendMessage(Component.text(reason, NamedTextColor.YELLOW))
+                }
+            }
         } else if (campfire != job.campfireKind) {
             service.cancelJob(pos)
             player?.sendMessage(
@@ -80,13 +123,14 @@ class SmokerBarrelListener(
         val existingJob = service.getJob(pos)
         val campfire = detectLitCampfire(block)
         val now = service.currentEpochSeconds()
+        val scan = scanBarrel(barrel.inventory)
 
         if (existingJob != null && now >= existingJob.readyAtEpochSec) {
-            completeSmoking(barrel, existingJob, notifyPlayer = player)
-            return
+            if (completeSmoking(barrel, existingJob, notifyPlayer = player, campfire = campfire, scan = scan)) {
+                return
+            }
         }
 
-        val scan = scanBarrel(barrel.inventory)
         if (campfire == null || scan.totalMeatCount <= 0 || scan.totalWoodCount <= 0) {
             if (existingJob != null) {
                 service.cancelJob(pos)
@@ -204,20 +248,28 @@ class SmokerBarrelListener(
             val barrel = block.state as? Barrel ?: continue
             val campfire = detectLitCampfire(block)
             if (campfire != job.campfireKind) {
-                if (now >= job.readyAtEpochSec && barrel.inventory.viewers.isEmpty()) {
-                    completeSmoking(barrel, job, notifyPlayer = server.getPlayer(job.ownerId))
-                } else {
-                    service.cancelJob(pos)
-                    server.getPlayer(job.ownerId)?.sendMessage(
-                        Component.text("下の焚き火が消えたため、燻製が中断されました。", NamedTextColor.YELLOW),
-                    )
-                }
+                service.cancelJob(pos)
+                server.getPlayer(job.ownerId)?.sendMessage(
+                    Component.text("下の焚き火が消えたため、燻製が中断されました。", NamedTextColor.YELLOW),
+                )
                 continue
             }
 
             if (now >= job.readyAtEpochSec) {
                 if (barrel.inventory.viewers.isEmpty()) {
-                    completeSmoking(barrel, job, notifyPlayer = server.getPlayer(job.ownerId))
+                    val scan = scanBarrel(barrel.inventory)
+                    resolveDueJob(
+                        service = service,
+                        job = job,
+                        actorId = job.ownerId,
+                        campfire = campfire,
+                        meatCounts = scan.meatCountsByMaterial,
+                        woodCounts = scan.woodCountsByMaterial,
+                        allowReset = true,
+                        onComplete = {
+                            executeCompletion(barrel, job, scan, notifyPlayer = server.getPlayer(job.ownerId))
+                        },
+                    )
                 } else {
                     // 閲覧中は完了を保留しつつ合図パーティクルのみ出す
                     spawnParticles(block, job.campfireKind, ready = true)
@@ -228,9 +280,22 @@ class SmokerBarrelListener(
         }
     }
 
-    private fun completeSmoking(barrel: Barrel, job: SmokingJob, notifyPlayer: Player?) {
+    private fun completeSmoking(
+        barrel: Barrel,
+        job: SmokingJob,
+        notifyPlayer: Player?,
+        campfire: CampfireKind? = detectLitCampfire(barrel.block),
+        scan: BarrelContentsScan = scanBarrel(barrel.inventory),
+    ): Boolean {
+        if (!matchesJob(job, campfire, scan.meatCountsByMaterial, scan.woodCountsByMaterial)) {
+            return false
+        }
+        executeCompletion(barrel, job, scan, notifyPlayer)
+        return true
+    }
+
+    private fun executeCompletion(barrel: Barrel, job: SmokingJob, scan: BarrelContentsScan, notifyPlayer: Player?) {
         val pos = barrel.block.toBarrelPos()
-        val scan = scanBarrel(barrel.inventory)
         if (scan.totalMeatCount <= 0 || scan.totalWoodCount <= 0) {
             service.cancelJob(pos)
             return
@@ -369,14 +434,80 @@ class SmokerBarrelListener(
         val job = service.getJob(pos) ?: return
         val barrel = barrelBlock.state as? Barrel
         if (barrel != null && service.currentEpochSeconds() >= job.readyAtEpochSec) {
-            completeSmoking(barrel, job, notifyPlayer = notifyPlayer)
+            val campfire = detectLitCampfire(barrelBlock)
+            val scan = scanBarrel(barrel.inventory)
+            val resolution =
+                resolveDueJob(
+                    service = service,
+                    job = job,
+                    actorId = notifyPlayer?.uniqueId ?: job.ownerId,
+                    campfire = campfire,
+                    meatCounts = scan.meatCountsByMaterial,
+                    woodCounts = scan.woodCountsByMaterial,
+                    allowReset = false,
+                    onComplete = { executeCompletion(barrel, job, scan, notifyPlayer = notifyPlayer) },
+                )
+            if (resolution == DueJobResolution.COMPLETED) {
+                return
+            }
         } else {
             service.cancelJob(pos)
-            if (cancelMessage != null) {
-                notifyPlayer?.sendMessage(Component.text(cancelMessage, NamedTextColor.YELLOW))
-            }
+        }
+        if (cancelMessage != null) {
+            notifyPlayer?.sendMessage(Component.text(cancelMessage, NamedTextColor.YELLOW))
         }
     }
 
     private fun Block.toBarrelPos(): BarrelPos = BarrelPos(world.name, x, y, z)
+
+    companion object {
+        internal fun matchesJob(
+            job: SmokingJob,
+            campfire: CampfireKind?,
+            meatCounts: Map<Material, Int>,
+            woodCounts: Map<Material, Int>,
+        ): Boolean {
+            if (campfire == null || campfire != job.campfireKind) return false
+            val totalMeat = meatCounts.values.sumOf { it.coerceAtLeast(0) }
+            val totalWood = woodCounts.values.sumOf { it.coerceAtLeast(0) }
+            if (totalMeat <= 0 || totalWood <= 0) return false
+            val currentFingerprint =
+                SmokingCalculator.buildFingerprint(
+                    meatCounts = meatCounts,
+                    woodCounts = woodCounts,
+                    campfireKind = campfire,
+                )
+            return currentFingerprint == job.fingerprint
+        }
+
+        internal fun resolveDueJob(
+            service: WorldMeatService,
+            job: SmokingJob,
+            actorId: UUID,
+            campfire: CampfireKind?,
+            meatCounts: Map<Material, Int>,
+            woodCounts: Map<Material, Int>,
+            allowReset: Boolean = true,
+            onComplete: () -> Unit,
+        ): DueJobResolution {
+            if (matchesJob(job, campfire, meatCounts, woodCounts)) {
+                onComplete()
+                return DueJobResolution.COMPLETED
+            }
+            val totalMeat = meatCounts.values.sumOf { it.coerceAtLeast(0) }
+            val totalWood = woodCounts.values.sumOf { it.coerceAtLeast(0) }
+            if (allowReset && campfire != null && totalMeat > 0 && totalWood > 0) {
+                val fingerprint =
+                    SmokingCalculator.buildFingerprint(
+                        meatCounts = meatCounts,
+                        woodCounts = woodCounts,
+                        campfireKind = campfire,
+                    )
+                service.startOrKeepJob(job.pos, actorId, campfire, fingerprint)
+                return DueJobResolution.RESET
+            }
+            service.cancelJob(job.pos)
+            return DueJobResolution.CANCELLED
+        }
+    }
 }

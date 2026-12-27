@@ -36,6 +36,20 @@ class SieveGui(
         player.openInventory(inventory)
     }
 
+    fun returnAllStagedSeedsOnDisable() {
+        flushOnlinePlayersOnDisable(
+            players = plugin.server.onlinePlayers,
+            holderOf = { player -> player.openInventory.topInventory.holder as? SieveGuiHolder },
+            refund = { player, holder -> refundAll(player, holder) },
+            closeInventory = { player -> player.closeInventory() },
+            onError = { player, error ->
+                plugin.logger.warning(
+                    "Failed to return staged sieve seeds for ${player.name} on disable: ${error.message}",
+                )
+            },
+        )
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     fun onInventoryClose(event: InventoryCloseEvent) {
         val holder = event.view.topInventory.holder as? SieveGuiHolder ?: return
@@ -226,13 +240,8 @@ class SieveGui(
     }
 
     private fun refundAll(player: Player, holder: SieveGuiHolder) {
-        if (holder.stagedSeeds.isEmpty()) return
-        val snapshot = LinkedHashMap(holder.stagedSeeds)
-        holder.stagedSeeds.clear()
-        for ((material, count) in snapshot) {
-            if (count > 0) {
-                giveOrDropMaterial(player, material, count)
-            }
+        drainStagedSeeds(holder) { material, count ->
+            giveOrDropMaterial(player, material, count)
         }
     }
 
@@ -421,5 +430,43 @@ class SieveGui(
                 SieveGuiSound.DENY -> Sound.ENTITY_VILLAGER_NO
             }
         player.playSound(player.location, bukkitSound, 0.7f, 1.0f)
+    }
+
+    companion object {
+        internal fun drainStagedSeeds(
+            holder: SieveGuiHolder,
+            giveMaterial: (Material, Int) -> Unit,
+        ): Map<Material, Int> {
+            if (holder.stagedSeeds.isEmpty()) return emptyMap()
+            val snapshot = LinkedHashMap(holder.stagedSeeds)
+            holder.stagedSeeds.clear()
+            for ((material, count) in snapshot) {
+                if (count > 0) {
+                    giveMaterial(material, count)
+                }
+            }
+            return snapshot
+        }
+
+        internal fun <P> flushOnlinePlayersOnDisable(
+            players: Iterable<P>,
+            holderOf: (P) -> SieveGuiHolder?,
+            refund: (P, SieveGuiHolder) -> Unit,
+            closeInventory: (P) -> Unit,
+            onError: (P, Throwable) -> Unit = { _, _ -> },
+        ): Int {
+            var flushedCount = 0
+            for (player in players) {
+                runCatching {
+                    val holder = holderOf(player) ?: return@runCatching
+                    refund(player, holder)
+                    closeInventory(player)
+                    flushedCount++
+                }.onFailure { error ->
+                    onError(player, error)
+                }
+            }
+            return flushedCount
+        }
     }
 }

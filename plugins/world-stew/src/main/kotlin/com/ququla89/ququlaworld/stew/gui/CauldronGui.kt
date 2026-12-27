@@ -2,6 +2,7 @@ package com.ququla89.ququlaworld.stew.gui
 
 import com.ququla89.ququlaworld.stew.config.StewFireType
 import com.ququla89.ququlaworld.stew.item.CraftedStewItem
+import com.ququla89.ququlaworld.stew.listener.CauldronListener
 import com.ququla89.ququlaworld.stew.service.AddBowlResult
 import com.ququla89.ququlaworld.stew.service.AddStewIngredientResult
 import com.ququla89.ququlaworld.stew.service.StewRecipeCalculator
@@ -37,11 +38,23 @@ class CauldronGui(
     private val craftedStewItem: CraftedStewItem,
     private val collectionGui: StewCollectionGui,
     private val onBatchCleared: (CauldronPos) -> Unit = {},
+    private val inventoryProvider: ((Block, Boolean) -> Inventory)? = null,
+    private val denySoundPlayer: (Player) -> Unit = { player ->
+        player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.7f, 1.0f)
+    },
 ) : Listener {
     private val activeViewers = ConcurrentHashMap<CauldronPos, UUID>()
 
     fun open(player: Player, block: Block, discardArmed: Boolean = false) {
         val pos = block.toCauldronPos()
+        val batch = service.getCauldron(pos)
+        if (batch != null && !CauldronListener.canAccessCauldron(batch, player)) {
+            denySoundPlayer(player)
+            player.sendMessage(
+                Component.text("他のプレイヤーが使用中の大釜は操作できません。", NamedTextColor.RED),
+            )
+            return
+        }
         val currentViewer = activeViewers[pos]
         if (currentViewer != null && currentViewer != player.uniqueId) {
             val viewerPlayer = plugin.server.getPlayer(currentViewer)
@@ -53,7 +66,7 @@ class CauldronGui(
             }
         }
         activeViewers[pos] = player.uniqueId
-        val inventory = buildInventory(block, discardArmed)
+        val inventory = inventoryProvider?.invoke(block, discardArmed) ?: buildInventory(block, discardArmed)
         player.openInventory(inventory)
     }
 

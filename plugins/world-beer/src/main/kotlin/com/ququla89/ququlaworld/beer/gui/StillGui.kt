@@ -1,6 +1,7 @@
 package com.ququla89.ququlaworld.beer.gui
 
 import com.ququla89.ququlaworld.beer.item.CraftedBeerItem
+import com.ququla89.ququlaworld.beer.listener.BrewingStillListener
 import com.ququla89.ququlaworld.beer.service.AddBottleResult
 import com.ququla89.ququlaworld.beer.service.AddIngredientResult
 import com.ququla89.ququlaworld.beer.service.BrewingCalculator
@@ -39,6 +40,10 @@ class StillGui(
     private val craftedBeerItem: CraftedBeerItem,
     private val collectionGui: BeerCollectionGui,
     private val onReadyClaimed: (StillPos) -> Unit = {},
+    private val inventoryProvider: ((StillPos, Boolean) -> Inventory)? = null,
+    private val denySoundPlayer: (Player) -> Unit = { player ->
+        player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 0.7f, 1.0f)
+    },
 ) : Listener {
     private val activeViewers = ConcurrentHashMap<StillPos, UUID>()
     private val switchingView = ConcurrentHashMap.newKeySet<UUID>()
@@ -49,6 +54,15 @@ class StillGui(
     }
 
     fun openByPos(player: Player, pos: StillPos, confirmDiscard: Boolean = false) {
+        val batch = service.getStill(pos)
+        if (batch != null && !BrewingStillListener.canAccessStill(batch, player)) {
+            denySoundPlayer(player)
+            player.sendMessage(
+                Component.text("他のプレイヤーが使用中の蒸留台は操作できません。", NamedTextColor.RED),
+            )
+            return
+        }
+
         val occupant = activeViewers[pos]
         if (occupant != null && occupant != player.uniqueId) {
             val occupantOnline = plugin.server.getPlayer(occupant)?.isOnline == true
@@ -63,7 +77,7 @@ class StillGui(
         }
 
         activeViewers[pos] = player.uniqueId
-        val inventory = buildInventory(pos, confirmDiscard)
+        val inventory = inventoryProvider?.invoke(pos, confirmDiscard) ?: buildInventory(pos, confirmDiscard)
         switchingView.add(player.uniqueId)
         try {
             player.openInventory(inventory)

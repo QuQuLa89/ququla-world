@@ -23,6 +23,7 @@ import kotlin.math.roundToInt
 class WorldSeedPlugin : JavaPlugin() {
     private var database: SeedDatabase? = null
     private var worldCoreApi: WorldCoreApi? = null
+    private var sieveGui: SieveGui? = null
 
     override fun onEnable() {
         val coreApi = server.servicesManager.load(WorldCoreApi::class.java)
@@ -49,6 +50,7 @@ class WorldSeedPlugin : JavaPlugin() {
         val craftedSeedItem = CraftedSeedItem(this)
         val collectionGui = SeedCollectionGui(this, seedService, coreApi)
         val sieveGui = SieveGui(this, seedService, craftedSeedItem, collectionGui)
+        this.sieveGui = sieveGui
         val sieveListener = SieveListener(sieveGui)
         val protectionListener = SeedProtectionListener(craftedSeedItem)
         val appraiser = WorldSeedAppraiser(seedService, craftedSeedItem)
@@ -103,6 +105,12 @@ class WorldSeedPlugin : JavaPlugin() {
     }
 
     override fun onDisable() {
+        runCatching {
+            sieveGui?.returnAllStagedSeedsOnDisable()
+        }.onFailure { error ->
+            logger.warning("Failed to return staged sieve seeds on disable: ${error.message}")
+        }
+        sieveGui = null
         worldCoreApi?.unregisterAppraiser(WorldSeedService.APPRAISER_ID)
         worldCoreApi?.unregisterProfileShortcut(WorldSeedService.SHORTCUT_ID)
         worldCoreApi = null
