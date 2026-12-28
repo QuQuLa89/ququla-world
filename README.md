@@ -37,7 +37,7 @@ flowchart LR
 | **WorldFisher** | バイオーム別カスタム釣り・珍品判定・釣果図鑑 | `/fish` (`/wf`) | `WorldCore` | [world-fisher/README.md](plugins/world-fisher/README.md) |
 | **WorldCarrier** | 中立・友好 MOB のヘッド捕獲運搬と生体納品 | `/carrier` (`/wc`) | `WorldCore` | [world-carrier/README.md](plugins/world-carrier/README.md) |
 | **WorldMeat** | 樽×焚き火による燻製肉・香り×旨味ランク・図鑑 | `/meat` (`/wm`) | `WorldCore` | [world-meat/README.md](plugins/world-meat/README.md) |
-| **WorldMDC** | 一括破壊（鉱石/粘土/原木・葉/瓜類）・広範囲作物収穫 | `/mdc` (`/vein`) | `WorldCore` | [world-mdc/README.md](plugins/world-mdc/README.md) |
+| **WorldMDCH** | 一括破壊（鉱石/粘土/原木・葉/瓜類）・広範囲作物操作（収穫/種植え/骨粉） | `/mdch` (`/vein`) | `WorldCore` | [world-mdch/README.md](plugins/world-mdch/README.md) |
 | **WorldWorkaholic** | 王国納品図鑑統合・パイオニア開拓任務・達成ボーナス | `/workaholic` (`/ww`) | `WorldCore` | [world-workaholic/README.md](plugins/world-workaholic/README.md) |
 | **WorldBeer** | 蒸留台カスタムGUI・3パラメータ調合・追い足し造酒図鑑 | `/beer` (`/wb`) | `WorldCore` | [world-beer/README.md](plugins/world-beer/README.md) |
 | **WorldStew** | 大釜×焚き火GUI・レシピ発見型シチュー・図鑑 | `/stew` (`/ws`) | `WorldCore` | [world-stew/README.md](plugins/world-stew/README.md) |
@@ -61,7 +61,7 @@ ququla-world/
 │   ├── world-fisher/          # カスタム釣り・珍品判定プラグイン
 │   ├── world-carrier/         # MOBヘッド捕獲運搬・生体納品プラグイン
 │   ├── world-meat/            # 樽×焚き火の燻製肉プラグイン
-│   ├── world-mdc/             # 一括破壊・広範囲作物自動収穫プラグイン
+│   ├── world-mdch/            # 一括破壊・広範囲作物一括操作プラグイン
 │   ├── world-workaholic/      # 王国納品図鑑統合・パイオニア開拓任務プラグイン
 │   ├── world-beer/            # 蒸留台カスタムGUI・3パラメータ造酒プラグイン
 │   ├── world-stew/            # 大釜×焚き火GUI・レシピ発見型シチュープラグイン
