@@ -21,6 +21,7 @@ import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockExplodeEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.entity.EntityExplodeEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
@@ -77,8 +78,11 @@ class DeliveryChestListener(
             }
         }
 
+        val placedPos = placed.toChestPos()
         if (placedIsDelivery) {
-            service.registerChest(placed.toChestPos(), event.player.uniqueId)
+            service.registerChest(placedPos, event.player.uniqueId)
+        } else if (service.isDeliveryChest(placedPos)) {
+            service.unregisterChest(placedPos)
         }
     }
 
@@ -147,6 +151,14 @@ class DeliveryChestListener(
     fun onBlockExplode(event: BlockExplodeEvent) {
         event.blockList().removeIf { block ->
             block.type == Material.CHEST && service.isDeliveryChest(block.toChestPos())
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onEntityChangeBlock(event: EntityChangeBlockEvent) {
+        val block = event.block
+        if (block.type == Material.CHEST && service.isDeliveryChest(block.toChestPos())) {
+            event.isCancelled = true
         }
     }
 

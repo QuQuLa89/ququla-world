@@ -4,6 +4,7 @@ import com.ququla89.ququlaworld.meat.item.SmokedMeatItem
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Material
+import org.bukkit.block.Crafter
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -11,6 +12,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockCookEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.inventory.BrewEvent
 import org.bukkit.event.inventory.ClickType
@@ -18,18 +20,23 @@ import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
-import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.TradeSelectEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.Inventory
+import org.bukkit.inventory.ItemStack
 
-class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) : Listener {
+class SmokedMeatProtectionListener(
+    smokedMeatItem: SmokedMeatItem,
+    private val isSmokedMeat: (ItemStack?) -> Boolean = smokedMeatItem::isSmokedMeat,
+    private val inventoryTypeNameOf: (Inventory) -> String = { it.type.name },
+) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
-        if (!smokedMeatItem.isSmokedMeat(event.item)) return
+        if (!isSmokedMeat(event.item)) return
         if (event.player.isSneaking) return
         event.isCancelled = true
         event.player.sendMessage(
@@ -42,29 +49,37 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
 
     @EventHandler(priority = EventPriority.HIGH)
     fun onPrepareCraft(event: PrepareItemCraftEvent) {
-        if (event.inventory.matrix.any { smokedMeatItem.isSmokedMeat(it) }) {
+        if (event.inventory.matrix.any { isSmokedMeat(it) }) {
             event.inventory.result = null
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onCraft(event: CraftItemEvent) {
-        if (event.inventory.matrix.any { smokedMeatItem.isSmokedMeat(it) }) {
+        if (event.inventory.matrix.any { isSmokedMeat(it) }) {
             event.isCancelled = true
             (event.whoClicked as? Player)?.let { notifyProtected(it) }
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        val crafter = event.block.state as? Crafter ?: return
+        if (crafter.inventory.contents.any { isSmokedMeat(it) }) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockCook(event: BlockCookEvent) {
-        if (smokedMeatItem.isSmokedMeat(event.source)) {
+        if (isSmokedMeat(event.source)) {
             event.isCancelled = true
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBrew(event: BrewEvent) {
-        if (smokedMeatItem.isSmokedMeat(event.contents.ingredient)) {
+        if (isSmokedMeat(event.contents.ingredient)) {
             event.isCancelled = true
         }
     }
@@ -74,7 +89,7 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
         if (event.action != Action.RIGHT_CLICK_BLOCK) return
         val block = event.clickedBlock ?: return
         if (block.type !in PROTECTED_BLOCKS) return
-        if (!smokedMeatItem.isSmokedMeat(event.item)) return
+        if (!isSmokedMeat(event.item)) return
         event.isCancelled = true
         notifyProtected(event.player)
     }
@@ -88,7 +103,7 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
                 EquipmentSlot.OFF_HAND -> event.player.inventory.itemInOffHand
                 else -> return
             }
-        if (!smokedMeatItem.isSmokedMeat(heldItem)) return
+        if (!isSmokedMeat(heldItem)) return
         event.isCancelled = true
         notifyProtected(event.player)
     }
@@ -96,16 +111,17 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryClick(event: InventoryClickEvent) {
         val topInventory = event.view.topInventory
-        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
+        val topTypeName = inventoryTypeNameOf(topInventory)
+        if (topTypeName !in PROTECTED_INVENTORY_TYPE_NAMES) return
 
         val topSize = topInventory.size
         val rawSlot = event.rawSlot
         val merchantResultBlocked =
-            topInventory.type == InventoryType.MERCHANT &&
+            topTypeName == "MERCHANT" &&
                 rawSlot == MERCHANT_RESULT_SLOT &&
                 (
-                    smokedMeatItem.isSmokedMeat(topInventory.getItem(0)) ||
-                        smokedMeatItem.isSmokedMeat(topInventory.getItem(1))
+                    isSmokedMeat(topInventory.getItem(0)) ||
+                        isSmokedMeat(topInventory.getItem(1))
                     )
         val blocked =
             merchantResultBlocked ||
@@ -122,11 +138,11 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
                         } else {
                             null
                         }
-                    smokedMeatItem.isSmokedMeat(event.cursor) ||
-                        smokedMeatItem.isSmokedMeat(hotbarItem) ||
-                        smokedMeatItem.isSmokedMeat(offhandItem)
+                    isSmokedMeat(event.cursor) ||
+                        isSmokedMeat(hotbarItem) ||
+                        isSmokedMeat(offhandItem)
                 } else {
-                    event.isShiftClick && smokedMeatItem.isSmokedMeat(event.currentItem)
+                    event.isShiftClick && isSmokedMeat(event.currentItem)
                 }
 
         if (blocked) {
@@ -143,12 +159,12 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
 
         val hasMatchingInPlayerInv =
             event.whoClicked.inventory.contents.any { item ->
-                item != null && item.type in ingredientTypes && smokedMeatItem.isSmokedMeat(item)
+                item != null && item.type in ingredientTypes && isSmokedMeat(item)
             }
         val hasMatchingInMerchant =
             (0..1).any { slot ->
                 val item = event.inventory.getItem(slot)
-                item != null && item.type in ingredientTypes && smokedMeatItem.isSmokedMeat(item)
+                item != null && item.type in ingredientTypes && isSmokedMeat(item)
             }
         if (hasMatchingInPlayerInv || hasMatchingInMerchant) {
             event.isCancelled = true
@@ -159,8 +175,8 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryDrag(event: InventoryDragEvent) {
         val topInventory = event.view.topInventory
-        if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
-        if (!smokedMeatItem.isSmokedMeat(event.oldCursor)) return
+        if (inventoryTypeNameOf(topInventory) !in PROTECTED_INVENTORY_TYPE_NAMES) return
+        if (!isSmokedMeat(event.oldCursor)) return
         val topSize = topInventory.size
         if (event.rawSlots.any { it < topSize }) {
             event.isCancelled = true
@@ -170,7 +186,7 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
-        if (event.destination.type in PROTECTED_INVENTORY_TYPES && smokedMeatItem.isSmokedMeat(event.item)) {
+        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES && isSmokedMeat(event.item)) {
             event.isCancelled = true
         }
     }
@@ -178,7 +194,7 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onEntityPickup(event: EntityPickupItemEvent) {
         if (event.entity is Player) return
-        if (smokedMeatItem.isSmokedMeat(event.item.itemStack)) {
+        if (isSmokedMeat(event.item.itemStack)) {
             event.isCancelled = true
         }
     }
@@ -202,13 +218,14 @@ class SmokedMeatProtectionListener(private val smokedMeatItem: SmokedMeatItem) :
                 Material.COMPOSTER,
             )
 
-        private val PROTECTED_INVENTORY_TYPES =
+        private val PROTECTED_INVENTORY_TYPE_NAMES =
             setOf(
-                InventoryType.FURNACE,
-                InventoryType.SMOKER,
-                InventoryType.BLAST_FURNACE,
-                InventoryType.BREWING,
-                InventoryType.MERCHANT,
+                "FURNACE",
+                "SMOKER",
+                "BLAST_FURNACE",
+                "BREWING",
+                "MERCHANT",
+                "CRAFTER",
             )
     }
 }

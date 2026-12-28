@@ -32,7 +32,7 @@ if [[ ! -f "$RUNTIME_DIR/.env" ]]; then
   if command -v openssl >/dev/null 2>&1; then
     GENERATED_RCON="$(openssl rand -hex 24)"
   else
-    GENERATED_RCON="$(tr -dc 'a-zA-Z0-9' </dev/urandom | head -c 32)"
+    GENERATED_RCON="$(set +o pipefail; tr -dc 'a-zA-Z0-9' </dev/urandom | head -c 32)"
   fi
 
   umask 077
@@ -52,6 +52,7 @@ if ! [[ "$NOTICE_SECONDS" =~ ^[0-9]+$ ]]; then
   echo "Error: RESTART_NOTICE_SECONDS must be a non-negative integer: $NOTICE_SECONDS" >&2
   exit 1
 fi
+NOTICE_SECONDS=$((10#$NOTICE_SECONDS))
 
 if docker ps -q -f "name=^/ququla-world$" | grep -q .; then
   if (( NOTICE_SECONDS > 0 )); then

@@ -1,0 +1,12 @@
+name: WorldMDCH
+version: '${version}'
+main: com.ququla89.ququlaworld.mdch.WorldMdchPlugin
+description: ququla-world の一括破壊（MineAll/DigAll/CutAll/カボチャ・スイカ）＆広範囲作物一括操作（収穫/種植え/骨粉）プラグインです。
+api-version: '26.3'
+author: QuQuLa89
+dependencies:
+  server:
+    WorldCore:
+      load: BEFORE
+      required: true
+      join-classpath: true
