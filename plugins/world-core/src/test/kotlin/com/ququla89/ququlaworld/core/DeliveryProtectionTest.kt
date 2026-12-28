@@ -15,8 +15,13 @@ import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockState
 import org.bukkit.block.Chest
+import org.bukkit.block.data.BlockData
+import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
+import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.InventoryView
@@ -33,6 +38,7 @@ import java.nio.file.Path
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -198,6 +204,66 @@ class DeliveryProtectionTest {
         }
     }
 
+    @Test
+    fun `onEntityChangeBlock cancels entity destruction of registered delivery chest and allows normal chest`() {
+        val ownerId = UUID.randomUUID()
+        val deliveryPos = ChestPos("world", 30, 64, 40)
+        val normalPos = ChestPos("world", 31, 64, 40)
+
+        WorldCoreDatabase(tempDir.resolve("core-entity-change-block.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+            service.registerChest(deliveryPos, ownerId)
+            val listener = DeliveryChestListener(service, DeliveryChestItem(fakePlugin()))
+
+            val entity = fakeEntity()
+            val airData = fakeBlockData(Material.AIR)
+
+            val deliveryEvent = EntityChangeBlockEvent(entity, fakeBlock(deliveryPos, Material.CHEST), airData)
+            listener.onEntityChangeBlock(deliveryEvent)
+            assertTrue(deliveryEvent.isCancelled)
+            assertTrue(service.isDeliveryChest(deliveryPos))
+
+            val normalEvent = EntityChangeBlockEvent(entity, fakeBlock(normalPos, Material.CHEST), airData)
+            listener.onEntityChangeBlock(normalEvent)
+            assertFalse(normalEvent.isCancelled)
+        }
+    }
+
+    @Test
+    fun `onBlockPlace cleans up stale delivery chest registration when placing normal chest at same position`() {
+        val oldOwnerId = UUID.randomUUID()
+        val placerId = UUID.randomUUID()
+        val pos = ChestPos("world", 50, 64, 60)
+
+        WorldCoreDatabase(tempDir.resolve("core-stale-place.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+            service.registerChest(pos, oldOwnerId)
+            assertTrue(service.isDeliveryChest(pos))
+
+            val listener = DeliveryChestListener(service, DeliveryChestItem(fakePlugin()))
+            val placedBlock = fakeBlock(pos, Material.CHEST)
+            val replacedState = fakeBlockState()
+            val normalChestItem = FakeItemStack(Material.CHEST, 1, meta = null)
+            val placer = fakePlayer(placerId, isAdmin = false, messages = mutableListOf())
+
+            val placeEvent =
+                BlockPlaceEvent(
+                    placedBlock,
+                    replacedState,
+                    placedBlock,
+                    normalChestItem,
+                    placer,
+                    true,
+                    EquipmentSlot.HAND,
+                )
+            listener.onBlockPlace(placeEvent)
+
+            assertFalse(placeEvent.isCancelled)
+            assertFalse(service.isDeliveryChest(pos))
+            assertNull(service.getChestOwner(pos))
+        }
+    }
+
     private class FakeItemStack(
         private val material: Material,
         private val stackAmount: Int,
@@ -348,36 +414,7 @@ class DeliveryProtectionTest {
     } as Plugin
 
     private fun fakeChest(pos: ChestPos): Chest {
-        val world =
-            Proxy.newProxyInstance(
-                World::class.java.classLoader,
-                arrayOf(World::class.java),
-            ) { _, method, _ ->
-                when (method.name) {
-                    "getName" -> pos.world
-                    "hashCode" -> pos.world.hashCode()
-                    "equals" -> false
-                    "toString" -> "FakeWorld(${pos.world})"
-                    else -> null
-                }
-            } as World
-        val block =
-            Proxy.newProxyInstance(
-                Block::class.java.classLoader,
-                arrayOf(Block::class.java),
-            ) { _, method, _ ->
-                when (method.name) {
-                    "getWorld" -> world
-                    "getX" -> pos.x
-                    "getY" -> pos.y
-                    "getZ" -> pos.z
-                    "getType" -> Material.CHEST
-                    "hashCode" -> pos.hashCode()
-                    "equals" -> false
-                    "toString" -> "FakeBlock($pos)"
-                    else -> null
-                }
-            } as Block
+        val block = fakeBlock(pos, Material.CHEST)
         return Proxy.newProxyInstance(
             Chest::class.java.classLoader,
             arrayOf(Chest::class.java),
@@ -391,6 +428,75 @@ class DeliveryProtectionTest {
             }
         } as Chest
     }
+
+    private fun fakeBlock(pos: ChestPos, material: Material): Block {
+        val world =
+            Proxy.newProxyInstance(
+                World::class.java.classLoader,
+                arrayOf(World::class.java),
+            ) { _, method, _ ->
+                when (method.name) {
+                    "getName" -> pos.world
+                    "hashCode" -> pos.world.hashCode()
+                    "equals" -> false
+                    "toString" -> "FakeWorld(${pos.world})"
+                    else -> null
+                }
+            } as World
+        return Proxy.newProxyInstance(
+            Block::class.java.classLoader,
+            arrayOf(Block::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "getWorld" -> world
+                "getX" -> pos.x
+                "getY" -> pos.y
+                "getZ" -> pos.z
+                "getType" -> material
+                "hashCode" -> pos.hashCode()
+                "equals" -> false
+                "toString" -> "FakeBlock($pos, $material)"
+                else -> null
+            }
+        } as Block
+    }
+
+    private fun fakeEntity(): Entity = Proxy.newProxyInstance(
+        Entity::class.java.classLoader,
+        arrayOf(Entity::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "hashCode" -> 0
+            "equals" -> false
+            "toString" -> "FakeEntity"
+            else -> null
+        }
+    } as Entity
+
+    private fun fakeBlockData(material: Material): BlockData = Proxy.newProxyInstance(
+        BlockData::class.java.classLoader,
+        arrayOf(BlockData::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "getMaterial" -> material
+            "hashCode" -> material.hashCode()
+            "equals" -> false
+            "toString" -> "FakeBlockData($material)"
+            else -> null
+        }
+    } as BlockData
+
+    private fun fakeBlockState(): BlockState = Proxy.newProxyInstance(
+        BlockState::class.java.classLoader,
+        arrayOf(BlockState::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "hashCode" -> 0
+            "equals" -> false
+            "toString" -> "FakeBlockState"
+            else -> null
+        }
+    } as BlockState
 
     private fun fakeInventory(slots: Array<ItemStack?>, holder: InventoryHolder): Inventory = Proxy.newProxyInstance(
         Inventory::class.java.classLoader,
