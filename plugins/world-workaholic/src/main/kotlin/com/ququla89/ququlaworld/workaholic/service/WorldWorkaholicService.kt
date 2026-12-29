@@ -9,10 +9,15 @@ import com.ququla89.ququlaworld.workaholic.storage.WorkaholicDatabase
 import com.ququla89.ququlaworld.workaholic.storage.WorkaholicPlayerSummary
 import com.ququla89.ququlaworld.workaholic.storage.WorkaholicProgressRecord
 import org.bukkit.Material
-import org.bukkit.block.Container
+import org.bukkit.block.BrushableBlock
+import org.bukkit.block.EntityBlockStorage
+import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ArmorMeta
 import org.bukkit.inventory.meta.BlockStateMeta
+import org.bukkit.inventory.meta.BundleMeta
 import org.bukkit.inventory.meta.Damageable
+import org.bukkit.inventory.meta.EnchantmentStorageMeta
 import java.time.Clock
 import java.util.UUID
 
@@ -64,23 +69,38 @@ class WorldWorkaholicService(
 
         val meta = item.itemMeta
         if (meta != null) {
+            val hasPersistentData = !meta.persistentDataContainer.isEmpty
+            val hasDisplayName = meta.hasDisplayName()
+            val hasItemName = meta.hasItemName()
+            val hasLore = meta.hasLore()
+            val hasEnchants = meta.hasEnchants()
+            val isDamaged = meta is Damageable && meta.hasDamage()
+            val hasArmorTrim = meta is ArmorMeta && meta.hasTrim()
+            val hasStoredEnchants = meta is EnchantmentStorageMeta && meta.hasStoredEnchants()
+            val hasContainerContents = hasNonEmptyContainerContents(meta)
             if (hasCustomData(
-                    hasPersistentData = !meta.persistentDataContainer.isEmpty,
-                    hasDisplayName = meta.hasDisplayName(),
-                    hasLore = meta.hasLore(),
-                    hasEnchants = meta.hasEnchants(),
-                    isDamaged = meta is Damageable && meta.hasDamage(),
-                    hasContainerContents = hasNonEmptyContainerContents(meta),
+                    hasPersistentData = hasPersistentData,
+                    hasDisplayName = hasDisplayName,
+                    hasLore = hasLore,
+                    hasEnchants = hasEnchants,
+                    isDamaged = isDamaged,
+                    hasContainerContents = hasContainerContents,
+                    hasItemName = hasItemName,
+                    hasArmorTrim = hasArmorTrim,
+                    hasStoredEnchants = hasStoredEnchants,
                 )
             ) {
                 return EligibilityResult.Ineligible(
                     ineligibilityReason(
-                        hasPersistentData = !meta.persistentDataContainer.isEmpty,
-                        hasDisplayName = meta.hasDisplayName(),
-                        hasLore = meta.hasLore(),
-                        hasEnchants = meta.hasEnchants(),
-                        isDamaged = meta is Damageable && meta.hasDamage(),
-                        hasContainerContents = hasNonEmptyContainerContents(meta),
+                        hasPersistentData = hasPersistentData,
+                        hasDisplayName = hasDisplayName,
+                        hasLore = hasLore,
+                        hasEnchants = hasEnchants,
+                        isDamaged = isDamaged,
+                        hasContainerContents = hasContainerContents,
+                        hasItemName = hasItemName,
+                        hasArmorTrim = hasArmorTrim,
+                        hasStoredEnchants = hasStoredEnchants,
                     ),
                 )
             }
@@ -152,9 +172,20 @@ class WorldWorkaholicService(
     }
 
     private fun hasNonEmptyContainerContents(meta: org.bukkit.inventory.meta.ItemMeta): Boolean {
-        if (meta !is BlockStateMeta) return false
-        val state = meta.blockState as? Container ?: return false
-        return state.inventory.contents.any { it != null && it.amount > 0 && it.type != Material.AIR }
+        if (meta is BundleMeta && meta.hasItems()) return true
+        if (meta !is BlockStateMeta || !meta.hasBlockState()) return false
+        val state = meta.blockState
+        if (state is InventoryHolder &&
+            state.inventory.contents.any { it != null && it.amount > 0 && it.type != Material.AIR }
+        ) {
+            return true
+        }
+        if (state is EntityBlockStorage<*> && state.entityCount > 0) return true
+        if (state is BrushableBlock) {
+            val brushItem: ItemStack? = state.item
+            if (brushItem != null && brushItem.amount > 0 && brushItem.type != Material.AIR) return true
+        }
+        return false
     }
 
     companion object {
@@ -176,10 +207,16 @@ class WorldWorkaholicService(
             hasEnchants: Boolean,
             isDamaged: Boolean,
             hasContainerContents: Boolean,
+            hasItemName: Boolean = false,
+            hasArmorTrim: Boolean = false,
+            hasStoredEnchants: Boolean = false,
         ): Boolean = hasPersistentData ||
             hasDisplayName ||
+            hasItemName ||
             hasLore ||
             hasEnchants ||
+            hasStoredEnchants ||
+            hasArmorTrim ||
             isDamaged ||
             hasContainerContents
 
@@ -190,11 +227,17 @@ class WorldWorkaholicService(
             hasEnchants: Boolean,
             isDamaged: Boolean,
             hasContainerContents: Boolean,
+            hasItemName: Boolean = false,
+            hasArmorTrim: Boolean = false,
+            hasStoredEnchants: Boolean = false,
         ): String = when {
             hasPersistentData -> "特殊データ付きアイテム（他プラグインのカスタム品等）のため対象外です。"
             hasDisplayName -> "名前変更されたアイテムは誤納品防止のため対象外です。"
+            hasItemName -> "カスタムアイテム名付きアイテムは誤納品防止のため対象外です。"
             hasLore -> "説明文（Lore）付きアイテムは誤納品防止のため対象外です。"
             hasEnchants -> "エンチャント付きアイテムは誤納品防止のため対象外です。"
+            hasStoredEnchants -> "格納エンチャント付きアイテムは誤納品防止のため対象外です。"
+            hasArmorTrim -> "鍛冶型トリム装飾済み防具は誤納品防止のため対象外です。"
             isDamaged -> "耐久値が減少したアイテムは誤納品防止のため対象外です。"
             hasContainerContents -> "中身が入ったコンテナは消失防止のため対象外です。"
             else -> "王国納品図鑑の対象外です。"

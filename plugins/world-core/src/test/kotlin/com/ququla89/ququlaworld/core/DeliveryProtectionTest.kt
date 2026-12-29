@@ -13,22 +13,32 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Material
 import org.bukkit.World
 import org.bukkit.block.Block
+import org.bukkit.block.BlockFace
 import org.bukkit.block.BlockState
+import org.bukkit.block.BrushableBlock
 import org.bukkit.block.Chest
+import org.bukkit.block.DoubleChest
+import org.bukkit.block.EntityBlockStorage
 import org.bukkit.block.data.BlockData
 import org.bukkit.entity.Entity
 import org.bukkit.entity.Player
+import org.bukkit.event.EventPriority
+import org.bukkit.event.block.Action
+import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.entity.EntityChangeBlockEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
+import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ArmorMeta
 import org.bukkit.inventory.meta.BlockStateMeta
 import org.bukkit.inventory.meta.BundleMeta
 import org.bukkit.inventory.meta.Damageable
+import org.bukkit.inventory.meta.EnchantmentStorageMeta
 import org.bukkit.inventory.meta.ItemMeta
 import org.bukkit.persistence.PersistentDataContainer
 import org.bukkit.plugin.Plugin
@@ -42,6 +52,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.bukkit.block.data.type.Chest as ChestBlockData
 
 class DeliveryProtectionTest {
     @TempDir
@@ -131,7 +142,119 @@ class DeliveryProtectionTest {
             // Empty BundleMeta -> accepted
             val emptyBundle = FakeItemStack(Material.BUNDLE, 1, meta = fakeBundleMeta(hasItems = false))
             assertNotNull(service.appraiseItemWithSource(playerId, emptyBundle))
+
+            // EntityBlockStorage (bee nest with bees) -> rejected
+            val filledBeeNest =
+                FakeItemStack(Material.SHULKER_BOX, 1, meta = fakeEntityBlockStorageMeta(entityCount = 2))
+            assertNull(service.appraiseItemWithSource(playerId, filledBeeNest))
+            val emptyBeeNest =
+                FakeItemStack(Material.SHULKER_BOX, 1, meta = fakeEntityBlockStorageMeta(entityCount = 0))
+            assertNotNull(service.appraiseItemWithSource(playerId, emptyBeeNest))
+
+            // BrushableBlock with item -> rejected
+            val filledBrushable = FakeItemStack(Material.SHULKER_BOX, 1, meta = fakeBrushableMeta(hasItem = true))
+            assertNull(service.appraiseItemWithSource(playerId, filledBrushable))
+
+            // ArmorMeta with trim -> rejected
+            val trimmedArmor = FakeItemStack(Material.DIAMOND, 1, meta = fakeArmorMeta(hasTrim = true))
+            assertNull(service.appraiseItemWithSource(playerId, trimmedArmor))
+
+            // item_name component -> rejected
+            val withItemName = FakeItemStack(Material.DIAMOND, 1, meta = fakeItemMeta(hasItemName = true))
+            assertNull(service.appraiseItemWithSource(playerId, withItemName))
+
+            // EnchantmentStorageMeta with stored enchants -> rejected
+            val storedEnchant = FakeItemStack(Material.DIAMOND, 1, meta = fakeEnchantmentStorageMeta(hasStored = true))
+            assertNull(service.appraiseItemWithSource(playerId, storedEnchant))
         }
+    }
+
+    @Test
+    fun `onBlockPlace cancels normal chest linking to SINGLE delivery chest during delayed update`() {
+        val ownerId = UUID.randomUUID()
+        val intruderId = UUID.randomUUID()
+        val deliveryPos = ChestPos("world", 100, 64, 100)
+        val adjacentPos = ChestPos("world", 101, 64, 100)
+
+        WorldCoreDatabase(tempDir.resolve("core-single-link.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+            service.registerChest(deliveryPos, ownerId)
+
+            val listener = DeliveryChestListener(service, DeliveryChestItem(fakePlugin()))
+            val deliveryData = fakeChestBlockData(BlockFace.NORTH, ChestBlockData.Type.SINGLE)
+            val placedData = fakeChestBlockData(BlockFace.NORTH, ChestBlockData.Type.RIGHT)
+            val deliveryBlock = fakeBlock(deliveryPos, Material.CHEST, blockData = deliveryData)
+            val world = fakeWorldWithBlocks(deliveryPos.world, mapOf(deliveryPos to deliveryBlock))
+            val placedBlock = fakeBlock(adjacentPos, Material.CHEST, world = world, blockData = placedData)
+            val placer = fakePlayer(intruderId, isAdmin = false, messages = mutableListOf())
+
+            val placeEvent =
+                BlockPlaceEvent(
+                    placedBlock,
+                    fakeBlockState(),
+                    placedBlock,
+                    FakeItemStack(Material.CHEST, 1, meta = null),
+                    placer,
+                    true,
+                    EquipmentSlot.HAND,
+                )
+            listener.onBlockPlace(placeEvent)
+            assertTrue(placeEvent.isCancelled)
+        }
+    }
+
+    @Test
+    fun `onPlayerInteract denies non-owner clicking normal half of a double chest linked to delivery chest`() {
+        val ownerId = UUID.randomUUID()
+        val intruderId = UUID.randomUUID()
+        val deliveryPos = ChestPos("world", 110, 64, 100)
+        val normalPos = ChestPos("world", 111, 64, 100)
+
+        WorldCoreDatabase(tempDir.resolve("core-double-interact.db").toFile()).use { db ->
+            val service = WorldCoreService(db, testConfig())
+            service.registerChest(deliveryPos, ownerId)
+
+            val listener = DeliveryChestListener(service, DeliveryChestItem(fakePlugin()))
+            val deliveryChestHolder = fakeChest(deliveryPos)
+            val normalChestHolder = fakeChest(normalPos)
+            val doubleChest = fakeDoubleChest(deliveryChestHolder, normalChestHolder)
+            val doubleInv = fakeInventory(arrayOfNulls(54), doubleChest)
+            val normalChestState = fakeChest(normalPos, inventory = doubleInv)
+            val normalBlock = fakeBlock(normalPos, Material.CHEST, state = normalChestState)
+            val intruder = fakePlayer(intruderId, isAdmin = false, messages = mutableListOf())
+
+            val interactEvent =
+                PlayerInteractEvent(
+                    intruder,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    normalBlock,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(interactEvent)
+            assertTrue(interactEvent.isCancelled)
+        }
+    }
+
+    @Test
+    fun `block break cleanup runs at HIGHEST priority so cancelled events do not unregister or duplicate`() {
+        val protectMethod = DeliveryChestListener::class.java.getMethod(
+            "onBlockBreakProtect",
+            BlockBreakEvent::class.java,
+        )
+        val cleanupMethod = DeliveryChestListener::class.java.getMethod(
+            "onBlockBreakCleanup",
+            BlockBreakEvent::class.java,
+        )
+        val protectHandler = protectMethod.getAnnotation(org.bukkit.event.EventHandler::class.java)
+        val cleanupHandler = cleanupMethod.getAnnotation(org.bukkit.event.EventHandler::class.java)
+        assertNotNull(protectHandler)
+        assertNotNull(cleanupHandler)
+        assertEquals(EventPriority.HIGH, protectHandler.priority)
+        assertTrue(protectHandler.ignoreCancelled)
+        assertEquals(EventPriority.HIGHEST, cleanupHandler.priority)
+        assertTrue(cleanupHandler.ignoreCancelled)
     }
 
     @Test
@@ -298,6 +421,7 @@ class DeliveryProtectionTest {
         hasDisplayName: Boolean = false,
         hasLore: Boolean = false,
         hasEnchants: Boolean = false,
+        hasItemName: Boolean = false,
     ): ItemMeta {
         val pdc = fakePdc(pdcEmpty)
         return Proxy.newProxyInstance(
@@ -307,11 +431,113 @@ class DeliveryProtectionTest {
             when (method.name) {
                 "getPersistentDataContainer" -> pdc
                 "hasDisplayName" -> hasDisplayName
+                "hasItemName" -> hasItemName
                 "hasLore" -> hasLore
                 "hasEnchants" -> hasEnchants
                 "hashCode" -> 0
                 "equals" -> false
                 "toString" -> "FakeItemMeta"
+                else -> false
+            }
+        } as ItemMeta
+    }
+
+    private fun fakeEntityBlockStorageMeta(entityCount: Int): ItemMeta {
+        val pdc = fakePdc(true)
+        val state =
+            Proxy.newProxyInstance(
+                EntityBlockStorage::class.java.classLoader,
+                arrayOf(EntityBlockStorage::class.java),
+            ) { _, method, _ ->
+                when (method.name) {
+                    "getEntityCount" -> entityCount
+                    "hashCode" -> 0
+                    "equals" -> false
+                    "toString" -> "FakeEntityBlockStorage($entityCount)"
+                    else -> null
+                }
+            } as BlockState
+        return Proxy.newProxyInstance(
+            BlockStateMeta::class.java.classLoader,
+            arrayOf(BlockStateMeta::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "getPersistentDataContainer" -> pdc
+                "hasBlockState" -> true
+                "getBlockState" -> state
+                "hasDisplayName", "hasItemName", "hasLore", "hasEnchants" -> false
+                "hashCode" -> 0
+                "equals" -> false
+                "toString" -> "FakeEntityBlockStorageMeta"
+                else -> false
+            }
+        } as ItemMeta
+    }
+
+    private fun fakeBrushableMeta(hasItem: Boolean): ItemMeta {
+        val pdc = fakePdc(true)
+        val item = if (hasItem) FakeItemStack(Material.DIAMOND, 1) else null
+        val state =
+            Proxy.newProxyInstance(
+                BrushableBlock::class.java.classLoader,
+                arrayOf(BrushableBlock::class.java),
+            ) { _, method, _ ->
+                when (method.name) {
+                    "getItem" -> item
+                    "hashCode" -> 0
+                    "equals" -> false
+                    "toString" -> "FakeBrushableBlock($hasItem)"
+                    else -> null
+                }
+            } as BlockState
+        return Proxy.newProxyInstance(
+            BlockStateMeta::class.java.classLoader,
+            arrayOf(BlockStateMeta::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "getPersistentDataContainer" -> pdc
+                "hasBlockState" -> true
+                "getBlockState" -> state
+                "hasDisplayName", "hasItemName", "hasLore", "hasEnchants" -> false
+                "hashCode" -> 0
+                "equals" -> false
+                "toString" -> "FakeBrushableMeta"
+                else -> false
+            }
+        } as ItemMeta
+    }
+
+    private fun fakeArmorMeta(hasTrim: Boolean): ItemMeta {
+        val pdc = fakePdc(true)
+        return Proxy.newProxyInstance(
+            ArmorMeta::class.java.classLoader,
+            arrayOf(ArmorMeta::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "getPersistentDataContainer" -> pdc
+                "hasTrim" -> hasTrim
+                "hasDisplayName", "hasItemName", "hasLore", "hasEnchants" -> false
+                "hashCode" -> 0
+                "equals" -> false
+                "toString" -> "FakeArmorMeta($hasTrim)"
+                else -> false
+            }
+        } as ItemMeta
+    }
+
+    private fun fakeEnchantmentStorageMeta(hasStored: Boolean): ItemMeta {
+        val pdc = fakePdc(true)
+        return Proxy.newProxyInstance(
+            EnchantmentStorageMeta::class.java.classLoader,
+            arrayOf(EnchantmentStorageMeta::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "getPersistentDataContainer" -> pdc
+                "hasStoredEnchants" -> hasStored
+                "hasDisplayName", "hasItemName", "hasLore", "hasEnchants" -> false
+                "hashCode" -> 0
+                "equals" -> false
+                "toString" -> "FakeEnchantmentStorageMeta($hasStored)"
                 else -> false
             }
         } as ItemMeta
@@ -413,7 +639,7 @@ class DeliveryProtectionTest {
         }
     } as Plugin
 
-    private fun fakeChest(pos: ChestPos): Chest {
+    private fun fakeChest(pos: ChestPos, inventory: Inventory? = null): Chest {
         val block = fakeBlock(pos, Material.CHEST)
         return Proxy.newProxyInstance(
             Chest::class.java.classLoader,
@@ -421,6 +647,7 @@ class DeliveryProtectionTest {
         ) { _, method, _ ->
             when (method.name) {
                 "getBlock" -> block
+                "getInventory" -> inventory
                 "hashCode" -> pos.hashCode()
                 "equals" -> false
                 "toString" -> "FakeChest($pos)"
@@ -429,9 +656,69 @@ class DeliveryProtectionTest {
         } as Chest
     }
 
-    private fun fakeBlock(pos: ChestPos, material: Material): Block {
-        val world =
-            Proxy.newProxyInstance(
+    private fun fakeDoubleChest(left: Chest, right: Chest): DoubleChest {
+        val constructor =
+            DoubleChest::class.java.getDeclaredConstructor(org.bukkit.inventory.DoubleChestInventory::class.java)
+        return constructor.newInstance(fakeDoubleChestInventory(left, right))
+    }
+
+    private fun fakeDoubleChestInventory(left: Chest, right: Chest): Inventory = Proxy.newProxyInstance(
+        org.bukkit.inventory.DoubleChestInventory::class.java.classLoader,
+        arrayOf(org.bukkit.inventory.DoubleChestInventory::class.java),
+    ) { _, method, _ ->
+        when (method.name) {
+            "getLeftSide" -> fakeInventory(arrayOfNulls(27), left)
+            "getRightSide" -> fakeInventory(arrayOfNulls(27), right)
+            else -> null
+        }
+    } as Inventory
+
+    private fun fakeChestBlockData(facing: BlockFace, type: ChestBlockData.Type): ChestBlockData =
+        Proxy.newProxyInstance(
+            ChestBlockData::class.java.classLoader,
+            arrayOf(ChestBlockData::class.java),
+        ) { _, method, _ ->
+            when (method.name) {
+                "getFacing" -> facing
+                "getType" -> type
+                "getMaterial" -> Material.CHEST
+                else -> null
+            }
+        } as ChestBlockData
+
+    private fun fakeWorldWithBlocks(name: String, blocks: Map<ChestPos, Block>): World = Proxy.newProxyInstance(
+        World::class.java.classLoader,
+        arrayOf(World::class.java),
+    ) { _, method, args ->
+        when (method.name) {
+            "getName" -> name
+
+            "getBlockAt" -> {
+                val x = args!![0] as Int
+                val y = args[1] as Int
+                val z = args[2] as Int
+                blocks[ChestPos(name, x, y, z)]
+            }
+
+            "hashCode" -> name.hashCode()
+
+            "equals" -> false
+
+            "toString" -> "FakeWorld($name)"
+
+            else -> null
+        }
+    } as World
+
+    private fun fakeBlock(
+        pos: ChestPos,
+        material: Material,
+        world: World? = null,
+        blockData: BlockData? = null,
+        state: BlockState? = null,
+    ): Block {
+        val resolvedWorld =
+            world ?: Proxy.newProxyInstance(
                 World::class.java.classLoader,
                 arrayOf(World::class.java),
             ) { _, method, _ ->
@@ -446,16 +733,38 @@ class DeliveryProtectionTest {
         return Proxy.newProxyInstance(
             Block::class.java.classLoader,
             arrayOf(Block::class.java),
-        ) { _, method, _ ->
+        ) { _, method, args ->
             when (method.name) {
-                "getWorld" -> world
+                "getWorld" -> resolvedWorld
+
                 "getX" -> pos.x
+
                 "getY" -> pos.y
+
                 "getZ" -> pos.z
+
                 "getType" -> material
+
+                "getBlockData" -> blockData
+
+                "getState" -> state
+
+                "getRelative" -> {
+                    val face = args?.firstOrNull() as? BlockFace
+                    if (face != null) {
+                        val relPos = ChestPos(pos.world, pos.x + face.modX, pos.y + face.modY, pos.z + face.modZ)
+                        resolvedWorld.getBlockAt(relPos.x, relPos.y, relPos.z)
+                    } else {
+                        null
+                    }
+                }
+
                 "hashCode" -> pos.hashCode()
+
                 "equals" -> false
+
                 "toString" -> "FakeBlock($pos, $material)"
+
                 else -> null
             }
         } as Block

@@ -14,6 +14,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
@@ -52,6 +53,8 @@ class ProfileGui(
     fun onInventoryClick(event: InventoryClickEvent) {
         val holder = event.view.topInventory.holder as? ProfileGuiHolder ?: return
         event.isCancelled = true
+        if (event.click != ClickType.LEFT) return
+        if (holder.actionConsumed) return
 
         val player = event.whoClicked as? Player ?: return
         val config = service.getConfig()
@@ -103,12 +106,14 @@ class ProfileGui(
                 )
         ) {
             is GuiAction.Open -> {
+                holder.actionConsumed = true
                 playSound(player, action.sound)
                 reopenNextTick(player, action.screen)
             }
 
             is GuiAction.TriggerShortcut -> {
                 val shortcutId = holder.shortcutIds.getOrNull(action.index) ?: return
+                holder.actionConsumed = true
                 playSound(player, action.sound)
                 plugin.server.scheduler.runTask(
                     plugin,
@@ -124,23 +129,36 @@ class ProfileGui(
                 )
             }
 
-            GuiAction.UpgradeNobility -> handleUpgradeNobility(player)
+            GuiAction.UpgradeNobility -> {
+                holder.actionConsumed = true
+                handleUpgradeNobility(player)
+            }
 
-            is GuiAction.PurchaseMedal -> handlePurchaseMedal(
-                player,
-                action.medalId,
-                (holder.screen as? ProfileScreen.Medals)?.page ?: 0,
-            )
+            is GuiAction.PurchaseMedal -> {
+                holder.actionConsumed = true
+                handlePurchaseMedal(
+                    player,
+                    action.medalId,
+                    (holder.screen as? ProfileScreen.Medals)?.page ?: 0,
+                )
+            }
 
-            is GuiAction.EquipMedal -> handleEquipMedal(
-                player,
-                action.medalId,
-                (holder.screen as? ProfileScreen.Medals)?.page ?: 0,
-            )
+            is GuiAction.EquipMedal -> {
+                holder.actionConsumed = true
+                handleEquipMedal(
+                    player,
+                    action.medalId,
+                    (holder.screen as? ProfileScreen.Medals)?.page ?: 0,
+                )
+            }
 
-            is GuiAction.Donate -> handleDonate(player, action.amount)
+            is GuiAction.Donate -> {
+                holder.actionConsumed = true
+                handleDonate(player, action.amount)
+            }
 
             GuiAction.Close -> {
+                holder.actionConsumed = true
                 playSound(player, GuiSound.CLICK)
                 plugin.server.scheduler.runTask(
                     plugin,

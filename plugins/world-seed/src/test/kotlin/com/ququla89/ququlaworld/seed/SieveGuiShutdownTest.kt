@@ -102,4 +102,33 @@ class SieveGuiShutdownTest {
         assertEquals(mapOf(Material.BEETROOT_SEEDS to 32), refunded.toMap())
         assertTrue(holderB.stagedSeeds.isEmpty())
     }
+
+    @Test
+    fun `drainStagedSeedsToDrops splits stacks cleanly and prevents double refund`() {
+        val pos = TowerPos("world", 3, 64, 4)
+        val holder = SieveGuiHolder(pos = pos, stagedSeeds = linkedMapOf(Material.WHEAT_SEEDS to 130))
+        val captured = mutableListOf<Pair<Material, Int>>()
+        val drops = mutableListOf<org.bukkit.inventory.ItemStack>()
+
+        val factory: (Material, Int) -> org.bukkit.inventory.ItemStack = { mat, amt ->
+            captured.add(mat to amt)
+            object : org.bukkit.inventory.ItemStack() {
+                override fun getType(): Material = mat
+
+                override fun getAmount(): Int = amt
+            }
+        }
+
+        SieveGui.drainStagedSeedsToDrops(holder, drops, { 64 }, factory)
+        assertTrue(holder.stagedSeeds.isEmpty())
+        assertEquals(
+            listOf(Material.WHEAT_SEEDS to 64, Material.WHEAT_SEEDS to 64, Material.WHEAT_SEEDS to 2),
+            captured,
+        )
+        assertEquals(130, drops.sumOf { it.amount })
+
+        // Calling again must not duplicate drops
+        SieveGui.drainStagedSeedsToDrops(holder, drops, { 64 }, factory)
+        assertEquals(130, drops.sumOf { it.amount })
+    }
 }

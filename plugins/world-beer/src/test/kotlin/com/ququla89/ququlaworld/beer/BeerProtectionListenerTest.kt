@@ -107,6 +107,33 @@ class BeerProtectionListenerTest {
         assertFalse(vanillaDispense.isCancelled)
     }
 
+    @Test
+    fun `onBrew cancels brewing when crafted beer is in lower bottle slots`() {
+        val beerStack = FakeItemStack()
+        val vanillaStack = FakeItemStack()
+        val listener =
+            BeerProtectionListener(
+                craftedBeerItem = CraftedBeerItem(createFakePlugin()),
+                isCraftedBeer = { it === beerStack },
+            )
+        val block = createFakeBlock(createFakeWorld("world"), Material.BREWING_STAND)
+        val brewerInv =
+            Proxy.newProxyInstance(
+                org.bukkit.inventory.BrewerInventory::class.java.classLoader,
+                arrayOf(org.bukkit.inventory.BrewerInventory::class.java),
+            ) { _, method, args ->
+                when (method.name) {
+                    "getIngredient" -> vanillaStack
+                    "getItem" -> if (args?.firstOrNull() == 1) beerStack else vanillaStack
+                    else -> defaultReturnValue(method.returnType)
+                }
+            } as org.bukkit.inventory.BrewerInventory
+        val results = mutableListOf<ItemStack>(vanillaStack, vanillaStack, vanillaStack)
+        val event = org.bukkit.event.inventory.BrewEvent(block, brewerInv, results, 1)
+        listener.onBrew(event)
+        assertTrue(event.isCancelled)
+    }
+
     private class FakeItemStack : ItemStack() {
         override fun clone(): ItemStack = this
     }

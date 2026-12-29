@@ -125,5 +125,38 @@ class WorkaholicServiceTest {
                 hasContainerContents = true,
             ).contains("コンテナ"),
         )
+        assertTrue(
+            WorldWorkaholicService.hasCustomData(
+                hasPersistentData = false,
+                hasDisplayName = false,
+                hasLore = false,
+                hasEnchants = false,
+                isDamaged = false,
+                hasContainerContents = false,
+                hasItemName = true,
+            ),
+        )
+        assertTrue(
+            WorldWorkaholicService.ineligibilityReason(
+                hasPersistentData = false,
+                hasDisplayName = false,
+                hasLore = false,
+                hasEnchants = false,
+                isDamaged = false,
+                hasContainerContents = false,
+                hasArmorTrim = true,
+            ).contains("トリム"),
+        )
+        assertTrue(
+            WorldWorkaholicService.ineligibilityReason(
+                hasPersistentData = false,
+                hasDisplayName = false,
+                hasLore = false,
+                hasEnchants = false,
+                isDamaged = false,
+                hasContainerContents = false,
+                hasStoredEnchants = true,
+            ).contains("格納エンチャント"),
+        )
     }
 }

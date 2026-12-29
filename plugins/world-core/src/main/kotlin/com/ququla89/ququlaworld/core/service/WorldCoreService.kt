@@ -20,12 +20,16 @@ import com.ququla89.ququlaworld.core.storage.RankUpgradeDbResult
 import com.ququla89.ququlaworld.core.storage.SettledBatch
 import com.ququla89.ququlaworld.core.storage.WorldCoreDatabase
 import org.bukkit.Material
+import org.bukkit.block.BrushableBlock
+import org.bukkit.block.EntityBlockStorage
 import org.bukkit.entity.Player
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.ArmorMeta
 import org.bukkit.inventory.meta.BlockStateMeta
 import org.bukkit.inventory.meta.BundleMeta
 import org.bukkit.inventory.meta.Damageable
+import org.bukkit.inventory.meta.EnchantmentStorageMeta
 import org.bukkit.inventory.meta.ItemMeta
 import java.time.Clock
 import java.util.Collections
@@ -623,9 +627,12 @@ class WorldCoreService(
             if (meta == null) return false
             if (!meta.persistentDataContainer.isEmpty) return true
             if (meta.hasDisplayName()) return true
+            if (meta.hasItemName()) return true
             if (meta.hasLore()) return true
             if (meta.hasEnchants()) return true
             if (meta is Damageable && meta.hasDamage()) return true
+            if (meta is ArmorMeta && meta.hasTrim()) return true
+            if (meta is EnchantmentStorageMeta && meta.hasStoredEnchants()) return true
             if (hasNonEmptyContainerContents(meta)) return true
             return false
         }
@@ -635,8 +642,21 @@ class WorldCoreService(
                 return true
             }
             if (meta is BlockStateMeta && meta.hasBlockState()) {
-                val holder = meta.blockState as? InventoryHolder ?: return false
-                return holder.inventory.contents.any { it != null && !isAirMaterial(it.type) && it.amount > 0 }
+                val state = meta.blockState
+                if (state is InventoryHolder &&
+                    state.inventory.contents.any { it != null && !isAirMaterial(it.type) && it.amount > 0 }
+                ) {
+                    return true
+                }
+                if (state is EntityBlockStorage<*> && state.entityCount > 0) {
+                    return true
+                }
+                if (state is BrushableBlock) {
+                    val brushItem: ItemStack? = state.item
+                    if (brushItem != null && !isAirMaterial(brushItem.type) && brushItem.amount > 0) {
+                        return true
+                    }
+                }
             }
             return false
         }

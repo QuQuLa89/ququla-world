@@ -4,6 +4,7 @@ import com.ququla89.ququlaworld.beer.item.CraftedBeerItem
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Material
+import org.bukkit.block.Crafter
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -11,6 +12,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockCookEvent
 import org.bukkit.event.block.BlockDispenseEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.inventory.BrewEvent
 import org.bukkit.event.inventory.ClickType
@@ -24,6 +26,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.BundleMeta
 
 class BeerProtectionListener(
     craftedBeerItem: CraftedBeerItem,
@@ -59,6 +62,14 @@ class BeerProtectionListener(
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        val crafter = event.block.state as? Crafter ?: return
+        if (crafter.inventory.contents.any { isProtectedOrBundled(it) }) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockCook(event: BlockCookEvent) {
         if (isCraftedBeer(event.source)) {
             event.isCancelled = true
@@ -74,7 +85,7 @@ class BeerProtectionListener(
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBrew(event: BrewEvent) {
-        if (isCraftedBeer(event.contents.ingredient)) {
+        if (isCraftedBeer(event.contents.ingredient) || (0..2).any { isCraftedBeer(event.contents.getItem(it)) }) {
             event.isCancelled = true
         }
     }
@@ -119,11 +130,11 @@ class BeerProtectionListener(
                         } else {
                             null
                         }
-                    isCraftedBeer(event.cursor) ||
-                        isCraftedBeer(hotbarItem) ||
-                        isCraftedBeer(offhandItem)
+                    isProtectedOrBundled(event.cursor) ||
+                        isProtectedOrBundled(hotbarItem) ||
+                        isProtectedOrBundled(offhandItem)
                 } else {
-                    event.isShiftClick && isCraftedBeer(event.currentItem)
+                    event.isShiftClick && isProtectedOrBundled(event.currentItem)
                 }
 
         if (blocked) {
@@ -157,7 +168,7 @@ class BeerProtectionListener(
     fun onInventoryDrag(event: InventoryDragEvent) {
         val topInventory = event.view.topInventory
         if (inventoryTypeNameOf(topInventory) !in PROTECTED_INVENTORY_TYPE_NAMES) return
-        if (!isCraftedBeer(event.oldCursor)) return
+        if (!isProtectedOrBundled(event.oldCursor)) return
         val topSize = topInventory.size
         if (event.rawSlots.any { it < topSize }) {
             event.isCancelled = true
@@ -167,7 +178,9 @@ class BeerProtectionListener(
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
-        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES && isCraftedBeer(event.item)) {
+        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES &&
+            isProtectedOrBundled(event.item)
+        ) {
             event.isCancelled = true
         }
     }
@@ -178,6 +191,13 @@ class BeerProtectionListener(
         if (isCraftedBeer(event.item.itemStack)) {
             event.isCancelled = true
         }
+    }
+
+    private fun isProtectedOrBundled(item: ItemStack?): Boolean {
+        if (isCraftedBeer(item)) return true
+        if (item == null || !item.hasItemMeta()) return false
+        val bundleMeta = item.itemMeta as? BundleMeta ?: return false
+        return bundleMeta.items.any { isCraftedBeer(it) }
     }
 
     private fun notifyProtected(player: Player) {
@@ -209,6 +229,7 @@ class BeerProtectionListener(
                 "BLAST_FURNACE",
                 "BREWING",
                 "MERCHANT",
+                "CRAFTER",
             )
     }
 }

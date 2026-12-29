@@ -92,7 +92,10 @@ class DeliveryChestListener(
         val block = event.clickedBlock ?: return
         if (block.type != Material.CHEST) return
 
-        val ownerId = service.getChestOwner(block.toChestPos()) ?: return
+        val ownerId =
+            service.getChestOwner(block.toChestPos())
+                ?: (block.state as? Chest)?.inventory?.let(::resolveDeliveryChestOwner)
+                ?: return
         val player = event.player
         if (ownerId != player.uniqueId && !player.hasPermission(ADMIN_PERMISSION)) {
             event.isCancelled = true
@@ -103,7 +106,7 @@ class DeliveryChestListener(
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    fun onBlockBreak(event: BlockBreakEvent) {
+    fun onBlockBreakProtect(event: BlockBreakEvent) {
         val block = event.block
         if (block.type != Material.CHEST) return
 
@@ -115,6 +118,19 @@ class DeliveryChestListener(
             player.sendMessage(
                 Component.text("この王国納品用チェストを破壊する権限がありません。", NamedTextColor.RED),
             )
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onBlockBreakCleanup(event: BlockBreakEvent) {
+        val block = event.block
+        if (block.type != Material.CHEST) return
+
+        val pos = block.toChestPos()
+        val ownerId = service.getChestOwner(pos) ?: return
+        val player = event.player
+        if (ownerId != player.uniqueId && !player.hasPermission(ADMIN_PERMISSION)) {
+            event.isCancelled = true
             return
         }
 
@@ -259,7 +275,10 @@ class DeliveryChestListener(
                 ChestBlockData.Type.RIGHT -> ChestBlockData.Type.LEFT
                 ChestBlockData.Type.SINGLE -> return null
             }
-        return if (neighborData.facing == placedData.facing && neighborData.type == expectedPartnerType) {
+        return if (
+            neighborData.facing == placedData.facing &&
+            (neighborData.type == expectedPartnerType || neighborData.type == ChestBlockData.Type.SINGLE)
+        ) {
             neighbor
         } else {
             null
