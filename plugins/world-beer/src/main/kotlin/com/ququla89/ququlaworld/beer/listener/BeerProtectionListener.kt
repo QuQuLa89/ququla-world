@@ -24,6 +24,7 @@ import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.TradeSelectEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
+import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BundleMeta
@@ -36,6 +37,16 @@ class BeerProtectionListener(
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
         if (!isCraftedBeer(event.item)) return
+        if (event.hand == EquipmentSlot.OFF_HAND) {
+            event.isCancelled = true
+            event.player.sendMessage(
+                Component.text(
+                    "誤消費防止のため、オフハンドからは消費できません。メインハンドに持ち替えてスニークしながら使用してください。",
+                    NamedTextColor.RED,
+                ),
+            )
+            return
+        }
         if (event.player.isSneaking) return
         event.isCancelled = true
         event.player.sendMessage(

@@ -1,6 +1,7 @@
 package com.ququla89.ququlaworld.seed.gui
 
 import com.ququla89.ququlaworld.seed.item.CraftedSeedItem
+import com.ququla89.ququlaworld.seed.listener.SieveListener
 import com.ququla89.ququlaworld.seed.service.SeedRank
 import com.ququla89.ququlaworld.seed.service.WorldSeedService
 import net.kyori.adventure.text.Component
@@ -16,6 +17,7 @@ import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.entity.PlayerDeathEvent
+import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryDragEvent
@@ -87,6 +89,22 @@ class SieveGui(
         event.isCancelled = true
 
         val player = event.whoClicked as? Player ?: return
+        val world = plugin.server.getWorld(holder.pos.world)
+        val topBlock = world?.getBlockAt(holder.pos.x, holder.pos.y, holder.pos.z)
+        if (topBlock == null ||
+            !SieveListener.isSieveTower(
+                topBlock.type,
+                topBlock.getRelative(0, -1, 0).type,
+                topBlock.getRelative(0, -2, 0).type,
+            )
+        ) {
+            refundAll(player, holder)
+            player.closeInventory()
+            player.sendMessage(
+                Component.text("選別機が壊れていたため操作を中断し、投入中の種を返却しました。", NamedTextColor.RED),
+            )
+            return
+        }
         val topSize = event.view.topInventory.size
         if (event.rawSlot >= topSize) {
             handleBottomClick(player, holder, event)
@@ -142,6 +160,7 @@ class SieveGui(
     }
 
     private fun handleBottomClick(player: Player, holder: SieveGuiHolder, event: InventoryClickEvent) {
+        if (event.click !in ALLOWED_BOTTOM_CLICKS) return
         val clickedItem = event.currentItem ?: return
         if (clickedItem.type.isAir || clickedItem.amount <= 0) return
 
@@ -450,6 +469,9 @@ class SieveGui(
     }
 
     companion object {
+        private val ALLOWED_BOTTOM_CLICKS =
+            setOf(ClickType.LEFT, ClickType.RIGHT, ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT)
+
         internal fun drainStagedSeeds(
             holder: SieveGuiHolder,
             giveMaterial: (Material, Int) -> Unit,

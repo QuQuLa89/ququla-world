@@ -6,6 +6,7 @@ import com.ququla89.ququlaworld.beer.service.WorldBeerService
 import com.ququla89.ququlaworld.beer.storage.StillBatch
 import com.ququla89.ququlaworld.beer.storage.StillBatchStatus
 import com.ququla89.ququlaworld.beer.storage.StillPos
+import com.ququla89.ququlaworld.core.service.WorldCoreService
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Material
@@ -13,6 +14,7 @@ import org.bukkit.Particle
 import org.bukkit.Server
 import org.bukkit.Sound
 import org.bukkit.block.Block
+import org.bukkit.block.BrewingStand
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -68,7 +70,27 @@ class BrewingStillListener(
                         NamedTextColor.YELLOW,
                     ),
                 )
+                return
             }
+            val held = event.item
+            if (held == null || WorldCoreService.isAirMaterial(held.type) || !held.type.isBlock) {
+                val stand = block.state as? BrewingStand
+                if (stand != null) {
+                    event.isCancelled = true
+                    player.openInventory(stand.inventory)
+                }
+            }
+            return
+        }
+
+        if (batch == null && StillGui.hasVanillaContents(block)) {
+            event.isCancelled = true
+            player.sendMessage(
+                Component.text(
+                    "通常の醸造台にアイテムが入っています。スニーク＋右クリックで中身を取り出してから造酒に使ってください。",
+                    NamedTextColor.RED,
+                ),
+            )
             return
         }
 

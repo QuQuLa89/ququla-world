@@ -21,6 +21,13 @@ class DeliveryChestCommand(private val deliveryChestItem: DeliveryChestItem) : B
             return
         }
 
+        if (args.isNotEmpty()) {
+            player.sendMessage(
+                Component.text("使い方: /deliv（メインハンドに通常のチェストを持って引数なしで実行）", NamedTextColor.RED),
+            )
+            return
+        }
+
         val mainHand = player.inventory.itemInMainHand
         if (mainHand.type != Material.CHEST || mainHand.amount <= 0) {
             player.sendMessage(
@@ -31,6 +38,12 @@ class DeliveryChestCommand(private val deliveryChestItem: DeliveryChestItem) : B
         if (deliveryChestItem.isDeliveryChest(mainHand)) {
             player.sendMessage(
                 Component.text("手に持っているのはすでに王国納品用チェストです。", NamedTextColor.YELLOW),
+            )
+            return
+        }
+        if (!WorldCoreService.isPlainVanillaItem(mainHand)) {
+            player.sendMessage(
+                Component.text("特殊データ・名前付き・中身入りのチェストは変換できません。", NamedTextColor.RED),
             )
             return
         }
@@ -82,9 +95,12 @@ class DeliveryChestCommand(private val deliveryChestItem: DeliveryChestItem) : B
         )
     }
 
-    private fun isRegularCompass(item: ItemStack?): Boolean {
-        if (item == null || item.type != Material.COMPASS || item.amount <= 0) return false
-        val compassMeta = item.itemMeta as? CompassMeta ?: return true
-        return !compassMeta.hasLodestone() && !compassMeta.isLodestoneCompass
+    companion object {
+        internal fun isRegularCompass(item: ItemStack?): Boolean {
+            if (item == null || item.type != Material.COMPASS || item.amount <= 0) return false
+            if (!WorldCoreService.isPlainVanillaItem(item)) return false
+            val compassMeta = item.itemMeta as? CompassMeta ?: return true
+            return !compassMeta.hasLodestone() && !compassMeta.isLodestoneCompass
+        }
     }
 }

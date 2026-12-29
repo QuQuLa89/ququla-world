@@ -25,7 +25,7 @@ class CarrierPlaceListener(
     private val mobHeadItem: MobHeadItem,
     private val logger: Logger,
 ) : Listener {
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onBlockPlace(event: BlockPlaceEvent) {
         val meta = mobHeadItem.readMetadata(event.itemInHand) ?: return
         event.isCancelled = true

@@ -18,10 +18,12 @@ import org.bukkit.Bukkit
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.block.Block
+import org.bukkit.block.BrewingStand
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryDragEvent
@@ -61,6 +63,19 @@ class StillGui(
                 Component.text("他のプレイヤーが使用中の蒸留台は操作できません。", NamedTextColor.RED),
             )
             return
+        }
+        if (batch == null) {
+            val block = plugin.server.getWorld(pos.world)?.getBlockAt(pos.x, pos.y, pos.z)
+            if (block != null && hasVanillaContents(block)) {
+                denySoundPlayer(player)
+                player.sendMessage(
+                    Component.text(
+                        "通常の醸造台にアイテムが入っています。スニーク＋右クリックで中身を取り出してから造酒に使ってください。",
+                        NamedTextColor.RED,
+                    ),
+                )
+                return
+            }
         }
 
         val occupant = activeViewers[pos]
@@ -279,6 +294,7 @@ class StillGui(
     }
 
     private fun handlePlayerInventoryClick(player: Player, pos: StillPos, event: InventoryClickEvent) {
+        if (event.click !in ALLOWED_BOTTOM_CLICKS) return
         val clicked = event.currentItem ?: return
         if (clicked.type.isAir || clicked.amount <= 0) return
 
@@ -860,5 +876,17 @@ class StillGui(
                 BeerGuiSound.DENY -> Sound.ENTITY_VILLAGER_NO to 1.0f
             }
         player.playSound(player.location, bukkitSound, 0.7f, pitch)
+    }
+
+    companion object {
+        private val ALLOWED_BOTTOM_CLICKS =
+            setOf(ClickType.LEFT, ClickType.RIGHT, ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT)
+
+        internal fun hasVanillaContents(block: Block): Boolean {
+            val stand = block.state as? BrewingStand ?: return false
+            return stand.inventory.contents.any {
+                it != null && !WorldCoreService.isAirMaterial(it.type) && it.amount > 0
+            }
+        }
     }
 }

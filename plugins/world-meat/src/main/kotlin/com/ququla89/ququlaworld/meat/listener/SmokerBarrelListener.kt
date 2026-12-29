@@ -60,6 +60,7 @@ class SmokerBarrelListener(
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryOpen(event: InventoryOpenEvent) {
         val barrel = event.inventory.getHolder(false) as? Barrel ?: return
+        if (event.inventory.viewers.any { it != event.player }) return
         val pos = barrel.block.toBarrelPos()
         val job = service.getJob(pos) ?: return
         val player = event.player as? Player
@@ -356,8 +357,8 @@ class SmokerBarrelListener(
         for (slot in 0 until inventory.size) {
             val item = inventory.getItem(slot) ?: continue
             if (item.amount <= 0 || WorldCoreService.isAirMaterial(item.type)) continue
-            // WorldFisher のカスタム魚（COD/SALMON）等を誤って燻製しないよう PDC 空を必須条件にする
-            if (!item.persistentDataContainer.isEmpty) continue
+            // WorldFisher のカスタム魚（COD/SALMON）や名付け品等を誤って燻製しないよう通常バニラ品を必須条件にする
+            if (!item.persistentDataContainer.isEmpty || !WorldCoreService.isPlainVanillaItem(item)) continue
 
             val meatDef = config.meatsByRawMaterial[item.type]
             if (meatDef != null) {
