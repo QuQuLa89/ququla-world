@@ -127,7 +127,7 @@ data class WorldBeerConfig(
                     DEFAULT_MAX_BOTTLES
                 }
             val maxBottles =
-                if (rawMaxBottles in 1..64) {
+                if (rawMaxBottles in 1..com.ququla89.ququlaworld.beer.item.CraftedBeerItem.MAX_STACK_SIZE) {
                     rawMaxBottles
                 } else {
                     logger?.warning("Invalid brewing.max-bottles-per-batch ($rawMaxBottles). Using default.")

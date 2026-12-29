@@ -4,6 +4,7 @@ import com.ququla89.ququlaworld.fisher.item.CustomFishItem
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Material
+import org.bukkit.block.Crafter
 import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -11,6 +12,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockCookEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.inventory.BrewEvent
 import org.bukkit.event.inventory.ClickType
@@ -25,6 +27,8 @@ import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.BundleMeta
 
 class FishProtectionListener(private val customFishItem: CustomFishItem) : Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -46,6 +50,14 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
         if (event.inventory.matrix.any { customFishItem.isCustomFish(it) }) {
             event.isCancelled = true
             (event.whoClicked as? Player)?.let { notifyProtected(it) }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        val crafter = event.block.state as? Crafter ?: return
+        if (crafter.inventory.contents.any { isProtectedOrBundled(it) }) {
+            event.isCancelled = true
         }
     }
 
@@ -116,11 +128,11 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
                         } else {
                             null
                         }
-                    customFishItem.isCustomFish(event.cursor) ||
-                        customFishItem.isCustomFish(hotbarItem) ||
-                        customFishItem.isCustomFish(offhandItem)
+                    isProtectedOrBundled(event.cursor) ||
+                        isProtectedOrBundled(hotbarItem) ||
+                        isProtectedOrBundled(offhandItem)
                 } else {
-                    event.isShiftClick && customFishItem.isCustomFish(event.currentItem)
+                    event.isShiftClick && isProtectedOrBundled(event.currentItem)
                 }
 
         if (blocked) {
@@ -154,7 +166,7 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
     fun onInventoryDrag(event: InventoryDragEvent) {
         val topInventory = event.view.topInventory
         if (topInventory.type !in PROTECTED_INVENTORY_TYPES) return
-        if (!customFishItem.isCustomFish(event.oldCursor)) return
+        if (!isProtectedOrBundled(event.oldCursor)) return
         val topSize = topInventory.size
         if (event.rawSlots.any { it < topSize }) {
             event.isCancelled = true
@@ -164,7 +176,7 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
-        if (event.destination.type in PROTECTED_INVENTORY_TYPES && customFishItem.isCustomFish(event.item)) {
+        if (event.destination.type in PROTECTED_INVENTORY_TYPES && isProtectedOrBundled(event.item)) {
             event.isCancelled = true
         }
     }
@@ -175,6 +187,13 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
         if (customFishItem.isCustomFish(event.item.itemStack)) {
             event.isCancelled = true
         }
+    }
+
+    private fun isProtectedOrBundled(item: ItemStack?): Boolean {
+        if (customFishItem.isCustomFish(item)) return true
+        if (item == null || !item.hasItemMeta()) return false
+        val bundleMeta = item.itemMeta as? BundleMeta ?: return false
+        return bundleMeta.items.any { customFishItem.isCustomFish(it) }
     }
 
     private fun notifyProtected(player: Player) {
@@ -203,6 +222,7 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
                 InventoryType.BLAST_FURNACE,
                 InventoryType.BREWING,
                 InventoryType.MERCHANT,
+                InventoryType.CRAFTER,
             )
     }
 }

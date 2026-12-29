@@ -75,5 +75,10 @@ class WorldBeerConfigTest {
         assertEquals(WorldBeerConfig.DEFAULT_MAX_BOTTLES, parsed.maxBottlesPerBatch)
         assertEquals(37, parsed.ingredientsByMaterial.size)
         assertEquals(10, parsed.recipesById.size)
+
+        // max-bottles-per-batch above MAX_STACK_SIZE (16) falls back to default
+        val overStack = YamlConfiguration()
+        overStack.set("brewing.max-bottles-per-batch", 17)
+        assertEquals(WorldBeerConfig.DEFAULT_MAX_BOTTLES, WorldBeerConfig.from(overStack).maxBottlesPerBatch)
     }
 }

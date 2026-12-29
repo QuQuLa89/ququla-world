@@ -15,6 +15,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.entity.PlayerDeathEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryDragEvent
@@ -61,6 +62,16 @@ class SieveGui(
     fun onPlayerQuit(event: PlayerQuitEvent) {
         val holder = event.player.openInventory.topInventory.holder as? SieveGuiHolder ?: return
         refundAll(event.player, holder)
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onPlayerDeath(event: PlayerDeathEvent) {
+        val holder = event.player.openInventory.topInventory.holder as? SieveGuiHolder ?: return
+        if (event.keepInventory) {
+            refundAll(event.player, holder)
+        } else {
+            drainStagedSeedsToDrops(holder, event.drops)
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -392,11 +403,17 @@ class SieveGui(
     private fun giveOrDropStack(player: Player, prototype: ItemStack, totalAmount: Int) {
         var remaining = totalAmount
         val maxStack = prototype.maxStackSize.coerceAtLeast(1)
+        val dropDirectly = player.isDead || !player.isOnline
         while (remaining > 0) {
             val take = minOf(remaining, maxStack)
-            val leftovers = player.inventory.addItem(prototype.clone().also { it.amount = take })
-            for (leftover in leftovers.values) {
-                player.world.dropItemNaturally(player.location, leftover)
+            val stack = prototype.clone().also { it.amount = take }
+            if (dropDirectly) {
+                player.world.dropItemNaturally(player.location, stack)
+            } else {
+                val leftovers = player.inventory.addItem(stack)
+                for (leftover in leftovers.values) {
+                    player.world.dropItemNaturally(player.location, leftover)
+                }
             }
             remaining -= take
         }
@@ -446,6 +463,21 @@ class SieveGui(
                 }
             }
             return snapshot
+        }
+
+        internal fun drainStagedSeedsToDrops(
+            holder: SieveGuiHolder,
+            drops: MutableList<ItemStack>,
+            maxStackSizeProvider: (Material) -> Int = { it.maxStackSize.coerceAtLeast(1) },
+            itemFactory: (Material, Int) -> ItemStack = { mat, amt -> ItemStack(mat, amt) },
+        ): Map<Material, Int> = drainStagedSeeds(holder) { material, count ->
+            var remaining = count
+            val maxStack = maxStackSizeProvider(material).coerceAtLeast(1)
+            while (remaining > 0) {
+                val take = minOf(remaining, maxStack)
+                drops.add(itemFactory(material, take))
+                remaining -= take
+            }
         }
 
         internal fun <P> flushOnlinePlayersOnDisable(

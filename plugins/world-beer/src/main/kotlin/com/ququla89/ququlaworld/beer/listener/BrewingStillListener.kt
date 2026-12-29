@@ -102,8 +102,8 @@ class BrewingStillListener(
         if (service.isReady(batch, now)) {
             val claimed = service.claimCompleted(pos, player.uniqueId)
             if (claimed != null) {
-                val beer = craftedBeerItem.create(claimed.outcome.recipe, claimed.bottleCount, claimed.outcome)
-                block.world.dropItemNaturally(block.location.add(0.5, 0.5, 0.5), beer)
+                val beerPrototype = craftedBeerItem.create(claimed.outcome.recipe, 1, claimed.outcome)
+                dropItems(block, beerPrototype, claimed.bottleCount, block.location.add(0.5, 0.5, 0.5))
                 player.sendMessage(
                     Component.text(
                         "完成していた ${claimed.outcome.recipe.displayName} を ${claimed.bottleCount} 本回収しました。",

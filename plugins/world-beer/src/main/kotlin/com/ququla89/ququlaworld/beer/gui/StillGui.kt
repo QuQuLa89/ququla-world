@@ -176,8 +176,8 @@ class StillGui(
                     return
                 }
                 onReadyClaimed(pos)
-                val beerItem = craftedBeerItem.create(claimed.outcome.recipe, claimed.bottleCount, claimed.outcome)
-                giveItemStackOrDrop(player, beerItem)
+                val beerPrototype = craftedBeerItem.create(claimed.outcome.recipe, 1, claimed.outcome)
+                giveItemsOrDrop(player, beerPrototype, claimed.bottleCount)
                 playSound(player, BeerGuiSound.SUCCESS)
                 val outcome = claimed.outcome
                 val rankColor = CraftedBeerItem.rankColor(outcome.rank)

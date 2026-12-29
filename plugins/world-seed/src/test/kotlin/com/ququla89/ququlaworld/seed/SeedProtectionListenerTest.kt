@@ -93,6 +93,10 @@ class SeedProtectionListenerTest {
 
     private class FakeItemStack : ItemStack() {
         override fun clone(): ItemStack = this
+
+        override fun hasItemMeta(): Boolean = false
+
+        override fun getItemMeta(): org.bukkit.inventory.meta.ItemMeta? = null
     }
 
     private inner class FakePlayerHandle(private val uuid: UUID) {

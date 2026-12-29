@@ -88,4 +88,36 @@ class WorldStewServiceTest {
             assertTrue(WorldStewService.ACHIEVEMENT_EXQUISITE_DELIVERY in unlocked)
         }
     }
+
+    @Test
+    fun `addIngredient enforces total ingredient cap`() {
+        val playerId = UUID.randomUUID()
+        val pos = CauldronPos("world", 5, 70, 5)
+        val config = WorldStewConfig.from(YamlConfiguration())
+
+        StewDatabase(tempDir.resolve("stew-cap.db").toFile()).use { db ->
+            val service = WorldStewService(db, config)
+            val first =
+                assertIs<AddStewIngredientResult.Added>(
+                    service.addIngredient(
+                        pos,
+                        playerId,
+                        StewFireType.CAMPFIRE,
+                        Material.CARROT,
+                        WorldStewService.MAX_TOTAL_INGREDIENTS - 10,
+                    ),
+                )
+            assertEquals(WorldStewService.MAX_TOTAL_INGREDIENTS - 10, first.addedCount)
+
+            val clamped =
+                assertIs<AddStewIngredientResult.Added>(
+                    service.addIngredient(pos, playerId, StewFireType.CAMPFIRE, Material.CARROT, 50),
+                )
+            assertEquals(10, clamped.addedCount)
+
+            assertIs<AddStewIngredientResult.Rejected>(
+                service.addIngredient(pos, playerId, StewFireType.CAMPFIRE, Material.CARROT, 1),
+            )
+        }
+    }
 }

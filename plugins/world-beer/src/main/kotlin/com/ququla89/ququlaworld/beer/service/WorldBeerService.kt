@@ -140,7 +140,13 @@ class WorldBeerService(
         if (existing != null) {
             mergedIngredients.putAll(existing.ingredients)
         }
-        mergedIngredients[material] = (mergedIngredients[material] ?: 0) + count
+        val currentTotal = mergedIngredients.values.sumOf { it.toLong() }
+        val remaining = (MAX_TOTAL_INGREDIENTS.toLong() - currentTotal).coerceAtLeast(0L).toInt()
+        if (remaining <= 0) {
+            return AddIngredientResult.Rejected("造酒素材は合計最大 $MAX_TOTAL_INGREDIENTS 個までです。")
+        }
+        val toAdd = minOf(count, remaining)
+        mergedIngredients[material] = (mergedIngredients[material] ?: 0) + toAdd
 
         val now = currentEpochSeconds()
         var extended = false
@@ -176,7 +182,7 @@ class WorldBeerService(
                 readyAtEpochSec = readyAt,
             )
         saveBatch(updated)
-        return AddIngredientResult.Added(count, extended, updated)
+        return AddIngredientResult.Added(toAdd, extended, updated)
     }
 
     fun startBrewing(pos: StillPos, ownerId: UUID): StartBrewResult {
@@ -301,6 +307,7 @@ class WorldBeerService(
     companion object {
         const val APPRAISER_ID = "worldbeer:beers"
         const val SHORTCUT_ID = "worldbeer:collection"
+        const val MAX_TOTAL_INGREDIENTS = 576
 
         const val ACHIEVEMENT_FIRST_BREW = "worldbeer:first_brew"
         const val ACHIEVEMENT_EXQUISITE_BREW = "worldbeer:exquisite_brew"

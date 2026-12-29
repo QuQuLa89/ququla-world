@@ -95,4 +95,30 @@ class WorldBeerServiceTest {
             assertTrue(WorldBeerService.ACHIEVEMENT_EXQUISITE_DELIVERY in unlocked)
         }
     }
+
+    @Test
+    fun `addIngredients enforces total ingredient cap`() {
+        val playerId = UUID.randomUUID()
+        val pos = StillPos("world", 9, 64, 9)
+        val config = WorldBeerConfig.from(YamlConfiguration())
+
+        BeerDatabase(tempDir.resolve("beer-cap.db").toFile()).use { db ->
+            val service = WorldBeerService(db, config)
+            val first =
+                assertIs<AddIngredientResult.Added>(
+                    service.addIngredients(pos, playerId, Material.WHEAT, WorldBeerService.MAX_TOTAL_INGREDIENTS - 5),
+                )
+            assertEquals(WorldBeerService.MAX_TOTAL_INGREDIENTS - 5, first.addedCount)
+
+            val clamped =
+                assertIs<AddIngredientResult.Added>(
+                    service.addIngredients(pos, playerId, Material.WHEAT, 20),
+                )
+            assertEquals(5, clamped.addedCount)
+
+            assertIs<AddIngredientResult.Rejected>(
+                service.addIngredients(pos, playerId, Material.WHEAT, 1),
+            )
+        }
+    }
 }

@@ -124,7 +124,13 @@ class WorldStewService(
         if (material !in existing && existing.size >= config.maxDistinctIngredients) {
             return AddStewIngredientResult.Rejected("具材は最大 ${config.maxDistinctIngredients} 種類までです。")
         }
-        existing[material] = (existing[material] ?: 0) + amount
+        val currentTotal = existing.values.sumOf { it.toLong() }
+        val remaining = (MAX_TOTAL_INGREDIENTS.toLong() - currentTotal).coerceAtLeast(0L).toInt()
+        if (remaining <= 0) {
+            return AddStewIngredientResult.Rejected("具材は合計最大 $MAX_TOTAL_INGREDIENTS 個までです。")
+        }
+        val toAdd = minOf(amount, remaining)
+        existing[material] = (existing[material] ?: 0) + toAdd
         val updated =
             (
                 current ?: CauldronBatch(
@@ -140,7 +146,7 @@ class WorldStewService(
                 )
                 ).copy(ingredients = existing, fireType = fireType)
         database.saveCauldron(updated)
-        return AddStewIngredientResult.Added(amount)
+        return AddStewIngredientResult.Added(toAdd)
     }
 
     fun startSimmering(pos: CauldronPos, ownerId: UUID, fireType: StewFireType): CauldronBatch? {
@@ -206,6 +212,7 @@ class WorldStewService(
     companion object {
         const val APPRAISER_ID = "worldstew:stews"
         const val SHORTCUT_ID = "worldstew:collection"
+        const val MAX_TOTAL_INGREDIENTS = 576
 
         const val ACHIEVEMENT_FIRST_COOK = "worldstew:first_cook"
         const val ACHIEVEMENT_EXQUISITE_COOK = "worldstew:exquisite_cook"

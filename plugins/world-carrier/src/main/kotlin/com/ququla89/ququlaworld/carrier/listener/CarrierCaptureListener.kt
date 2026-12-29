@@ -7,21 +7,27 @@ import io.papermc.paper.entity.Leashable
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.GameMode
 import org.bukkit.Sound
 import org.bukkit.attribute.Attribute
+import org.bukkit.entity.AbstractHorse
+import org.bukkit.entity.Allay
 import org.bukkit.entity.Boss
 import org.bukkit.entity.ChestedHorse
 import org.bukkit.entity.Enemy
 import org.bukkit.entity.Fox
 import org.bukkit.entity.LivingEntity
+import org.bukkit.entity.Llama
 import org.bukkit.entity.Mob
 import org.bukkit.entity.Player
 import org.bukkit.entity.Tameable
+import org.bukkit.entity.memory.MemoryKey
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerInteractAtEntityEvent
 import org.bukkit.inventory.EquipmentSlot
+import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.Merchant
 
 class CarrierCaptureListener(private val service: WorldCarrierService, private val mobHeadItem: MobHeadItem) :
@@ -31,12 +37,13 @@ class CarrierCaptureListener(private val service: WorldCarrierService, private v
         if (event.hand != EquipmentSlot.HAND) return
 
         val player = event.player
+        if (player.gameMode == GameMode.SPECTATOR) return
         if (!player.isSneaking) return
         if (!WorldCoreService.isAirMaterial(player.inventory.itemInMainHand.type)) return
         if (!WorldCoreService.isAirMaterial(player.inventory.itemInOffHand.type)) return
 
         val entity = event.rightClicked
-        if (entity !is LivingEntity || !entity.isValid || entity.isDead || entity.health <= 0.0) return
+        if (entity !is Mob || !entity.isValid || entity.isDead || entity.health <= 0.0) return
 
         if (
             !service.isCapturable(
@@ -69,9 +76,23 @@ class CarrierCaptureListener(private val service: WorldCarrierService, private v
             return
         }
 
+        if (entity is AbstractHorse && entity.isTamed) {
+            val hasSaddle = isNonAir(entity.inventory.saddle)
+            val hasCargo = entity is ChestedHorse && entity.isCarryingChest && hasCargoItems(entity)
+            if (hasSaddle || hasCargo) {
+                return
+            }
+        }
+
         if (entity is ChestedHorse && entity.isCarryingChest && hasCargoItems(entity)) {
             event.isCancelled = true
             deny(player, "チェストに荷物が入ったMOBは運搬できません。先に荷物を出してください。")
+            return
+        }
+
+        if (hasEquipmentOrHeldItems(entity)) {
+            event.isCancelled = true
+            deny(player, "装備や持ち物があるMOBは運搬できません。先に外してください。")
             return
         }
 
@@ -127,14 +148,29 @@ class CarrierCaptureListener(private val service: WorldCarrierService, private v
 
     private fun hasCargoItems(horse: ChestedHorse): Boolean {
         val inventory = horse.inventory
-        for (slot in CHESTED_HORSE_CARGO_START_SLOT until inventory.size) {
-            val item = inventory.getItem(slot) ?: continue
-            if (!WorldCoreService.isAirMaterial(item.type) && item.amount > 0) {
+        val startSlot = cargoStartSlot(horse is Llama)
+        for (slot in startSlot until inventory.size) {
+            if (isNonAir(inventory.getItem(slot))) {
                 return true
             }
         }
         return false
     }
+
+    private fun hasEquipmentOrHeldItems(entity: LivingEntity): Boolean {
+        if (entity is AbstractHorse && isNonAir(entity.inventory.saddle)) return true
+        val equip = entity.equipment
+        if (equip != null) {
+            if (isNonAir(equip.getItem(EquipmentSlot.BODY))) return true
+            if (isNonAir(equip.itemInMainHand)) return true
+            if (isNonAir(equip.itemInOffHand)) return true
+        }
+        if (entity is Allay && entity.inventory.contents.any(::isNonAir)) return true
+        return false
+    }
+
+    private fun isNonAir(item: ItemStack?): Boolean =
+        item != null && !WorldCoreService.isAirMaterial(item.type) && item.amount > 0
 
     private fun canCaptureOwnedEntity(entity: LivingEntity, player: Player): Boolean {
         if (player.hasPermission(ADMIN_PERMISSION)) return true
@@ -153,6 +189,13 @@ class CarrierCaptureListener(private val service: WorldCarrierService, private v
                     entity.secondTrustedPlayer?.uniqueId,
                 )
             if (trusted.isNotEmpty() && player.uniqueId !in trusted) {
+                return false
+            }
+        }
+
+        if (entity is Allay) {
+            val likedPlayer = entity.getMemory(MemoryKey.LIKED_PLAYER)
+            if (likedPlayer != null && likedPlayer != player.uniqueId) {
                 return false
             }
         }
@@ -180,6 +223,7 @@ class CarrierCaptureListener(private val service: WorldCarrierService, private v
 
     companion object {
         const val ADMIN_PERMISSION = "worldcarrier.admin"
-        private const val CHESTED_HORSE_CARGO_START_SLOT = 2
+
+        internal fun cargoStartSlot(isLlama: Boolean): Int = if (isLlama) 2 else 1
     }
 }

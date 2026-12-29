@@ -4,6 +4,7 @@ import com.ququla89.ququlaworld.seed.item.CraftedSeedItem
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Material
+import org.bukkit.block.Crafter
 import org.bukkit.entity.ItemFrame
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
@@ -12,6 +13,7 @@ import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockCookEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.entity.EntityPickupItemEvent
 import org.bukkit.event.inventory.BrewEvent
 import org.bukkit.event.inventory.ClickType
@@ -26,6 +28,7 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.BundleMeta
 
 class SeedProtectionListener(
     craftedSeedItem: CraftedSeedItem,
@@ -79,6 +82,14 @@ class SeedProtectionListener(
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        val crafter = event.block.state as? Crafter ?: return
+        if (crafter.inventory.contents.any { isProtectedOrBundled(it) }) {
+            event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onBlockCook(event: BlockCookEvent) {
         if (isCraftedSeed(event.source)) {
             event.isCancelled = true
@@ -122,11 +133,11 @@ class SeedProtectionListener(
                         } else {
                             null
                         }
-                    isCraftedSeed(event.cursor) ||
-                        isCraftedSeed(hotbarItem) ||
-                        isCraftedSeed(offhandItem)
+                    isProtectedOrBundled(event.cursor) ||
+                        isProtectedOrBundled(hotbarItem) ||
+                        isProtectedOrBundled(offhandItem)
                 } else {
-                    event.isShiftClick && isCraftedSeed(event.currentItem)
+                    event.isShiftClick && isProtectedOrBundled(event.currentItem)
                 }
 
         if (blocked) {
@@ -165,7 +176,7 @@ class SeedProtectionListener(
     fun onInventoryDrag(event: InventoryDragEvent) {
         val topInventory = event.view.topInventory
         if (inventoryTypeNameOf(topInventory) !in PROTECTED_INVENTORY_TYPE_NAMES) return
-        if (!isCraftedSeed(event.oldCursor)) return
+        if (!isProtectedOrBundled(event.oldCursor)) return
         val topSize = topInventory.size
         if (event.rawSlots.any { it < topSize }) {
             event.isCancelled = true
@@ -175,7 +186,9 @@ class SeedProtectionListener(
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInventoryMoveItem(event: InventoryMoveItemEvent) {
-        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES && isCraftedSeed(event.item)) {
+        if (inventoryTypeNameOf(event.destination) in PROTECTED_INVENTORY_TYPE_NAMES &&
+            isProtectedOrBundled(event.item)
+        ) {
             event.isCancelled = true
         }
     }
@@ -186,6 +199,13 @@ class SeedProtectionListener(
         if (isCraftedSeed(event.item.itemStack)) {
             event.isCancelled = true
         }
+    }
+
+    private fun isProtectedOrBundled(item: ItemStack?): Boolean {
+        if (isCraftedSeed(item)) return true
+        if (item == null || !item.hasItemMeta()) return false
+        val bundleMeta = item.itemMeta as? BundleMeta ?: return false
+        return bundleMeta.items.any { isCraftedSeed(it) }
     }
 
     private fun notifyProtected(player: Player) {
@@ -208,6 +228,7 @@ class SeedProtectionListener(
                 "BREWING",
                 "MERCHANT",
                 "COMPOSTER",
+                "CRAFTER",
             )
     }
 }
