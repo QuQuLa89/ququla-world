@@ -78,4 +78,19 @@ class StewDatabaseTest {
             assertTrue(summary.hasExquisiteCook)
         }
     }
+
+    @Test
+    fun `recordDelivered does not overwrite highest rank`() {
+        val playerId = UUID.randomUUID()
+        StewDatabase(tempDir.resolve("stew-deliver-rank.db").toFile()).use { db ->
+            db.recordCooked(playerId, "forest_mushroom_potage", 1, StewRank.FINE, 100L)
+            db.recordDelivered(playerId, "forest_mushroom_potage", 2, StewRank.EXQUISITE, 200L)
+
+            val rec = db.getPlayerRecord(playerId, "forest_mushroom_potage")
+            assertNotNull(rec)
+            assertEquals(1, rec.cookedCount)
+            assertEquals(2, rec.deliveredCount)
+            assertEquals(StewRank.FINE, rec.highestRank)
+        }
+    }
 }

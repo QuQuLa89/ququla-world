@@ -106,31 +106,18 @@ class SeedDatabase(dbFile: File) : Closeable {
     @Synchronized
     fun recordDelivered(playerId: UUID, seedId: String, count: Int, rank: SeedRank, nowEpochSec: Long) {
         if (count <= 0) return
-        val existing = getPlayerRecord(playerId, seedId)
-        val mergedRank =
-            if (existing?.highestRank == null || rank.tier > existing.highestRank.tier) {
-                rank
-            } else {
-                existing.highestRank
-            }
-        val firstFoundAt = existing?.firstFoundAtEpochSec ?: nowEpochSec
-
         val sql =
             """
             INSERT INTO player_seed_records (
                 player_id, seed_id, sieved_count, found_count, delivered_count, highest_rank, first_found_at
-            ) VALUES (?, ?, 0, 0, ?, ?, ?)
+            ) VALUES (?, ?, 0, 0, ?, NULL, NULL)
             ON CONFLICT(player_id, seed_id) DO UPDATE SET
-                delivered_count = delivered_count + excluded.delivered_count,
-                highest_rank = excluded.highest_rank,
-                first_found_at = excluded.first_found_at;
+                delivered_count = delivered_count + excluded.delivered_count;
             """.trimIndent()
         connection.prepareStatement(sql).use { stmt ->
             stmt.setString(1, playerId.toString())
             stmt.setString(2, seedId)
             stmt.setLong(3, count.toLong())
-            stmt.setString(4, mergedRank.name)
-            stmt.setLong(5, firstFoundAt)
             stmt.executeUpdate()
         }
     }

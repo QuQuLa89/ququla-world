@@ -55,6 +55,9 @@ class WorldCarrierService(
 
     fun revertRelease(carrierUid: String): Boolean = database.revertRelease(carrierUid, clock.instant().epochSecond)
 
+    fun clearReleasedSnapshot(carrierUid: String): Boolean =
+        database.clearReleasedSnapshot(carrierUid, clock.instant().epochSecond)
+
     fun appraiseCarriedMob(carrierUid: String, entityType: EntityType, itemAmount: Int): DeliveryAppraisal {
         if (itemAmount != 1) {
             return DeliveryAppraisal(points = 0L, itemCount = 0, categoryKey = INVALID_CATEGORY_KEY)

@@ -5,7 +5,7 @@ import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Material
 import org.bukkit.block.Crafter
-import org.bukkit.entity.ItemFrame
+import org.bukkit.entity.LivingEntity
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
@@ -44,7 +44,7 @@ class SeedProtectionListener(
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInteractEntity(event: PlayerInteractEntityEvent) {
-        if (event.rightClicked is ItemFrame) return
+        if (event.rightClicked !is LivingEntity) return
         val heldItem =
             if (event.hand == EquipmentSlot.OFF_HAND) {
                 event.player.inventory.itemInOffHand

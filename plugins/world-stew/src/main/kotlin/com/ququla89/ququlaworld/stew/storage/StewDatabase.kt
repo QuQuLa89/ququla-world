@@ -221,28 +221,20 @@ class StewDatabase(dbFile: File) : Closeable {
     @Synchronized
     fun recordDelivered(playerId: UUID, recipeId: String, count: Int, rank: StewRank, nowEpochSec: Long) {
         if (count <= 0) return
-        val existing = getPlayerRecord(playerId, recipeId)
-        val newRank =
-            if (existing == null || rank.tier > existing.highestRank.tier) {
-                rank
-            } else {
-                existing.highestRank
-            }
         val sql =
             """
             INSERT INTO player_stew_records (
                 player_id, recipe_id, cooked_count, delivered_count, highest_rank, first_cooked_at
             ) VALUES (?, ?, 0, ?, ?, ?)
             ON CONFLICT(player_id, recipe_id) DO UPDATE SET
-                delivered_count = delivered_count + excluded.delivered_count,
-                highest_rank = excluded.highest_rank;
+                delivered_count = delivered_count + excluded.delivered_count;
             """.trimIndent()
         connection.prepareStatement(sql).use { stmt ->
             stmt.setString(1, playerId.toString())
             stmt.setString(2, recipeId)
             stmt.setInt(3, count)
-            stmt.setString(4, newRank.name)
-            stmt.setLong(5, existing?.firstCookedAtEpochSec ?: nowEpochSec)
+            stmt.setString(4, StewRank.COMMON.name)
+            stmt.setLong(5, nowEpochSec)
             stmt.executeUpdate()
         }
     }

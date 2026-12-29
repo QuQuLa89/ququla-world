@@ -5,7 +5,6 @@ import com.ququla89.ququlaworld.carrier.service.WorldCarrierService
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import org.bukkit.Bukkit
-import org.bukkit.GameMode
 import org.bukkit.Material
 import org.bukkit.Sound
 import org.bukkit.block.Block
@@ -67,21 +66,20 @@ class CarrierPlaceListener(
             deny(player, "MOBの召喚に失敗しました。ヘッドは消費されていません。")
             return
         }
+        service.clearReleasedSnapshot(meta.carrierUid)
 
-        if (player.gameMode != GameMode.CREATIVE) {
-            val currentItem = player.inventory.getItem(event.hand)
-            if (mobHeadItem.readMetadata(currentItem)?.carrierUid == meta.carrierUid) {
-                val nextAmount = currentItem.amount - 1
-                if (nextAmount <= 0) {
-                    player.inventory.setItem(event.hand, null)
-                } else {
-                    val updated = currentItem.clone()
-                    updated.amount = nextAmount
-                    player.inventory.setItem(event.hand, updated)
-                }
+        val currentItem = player.inventory.getItem(event.hand)
+        if (mobHeadItem.readMetadata(currentItem)?.carrierUid == meta.carrierUid) {
+            val nextAmount = currentItem.amount - 1
+            if (nextAmount <= 0) {
+                player.inventory.setItem(event.hand, null)
             } else {
-                logger.warning("Skipped consuming mob head ${meta.carrierUid}: hand item changed during spawn.")
+                val updated = currentItem.clone()
+                updated.amount = nextAmount
+                player.inventory.setItem(event.hand, updated)
             }
+        } else {
+            logger.warning("Skipped consuming mob head ${meta.carrierUid}: hand item changed during spawn.")
         }
 
         val displayName = service.getConfig().resolveDisplayName(record.entityType)

@@ -25,6 +25,10 @@ class MdchCommand(private val service: WorldMdchService) : BasicCommand {
 
         when (val sub = args[0].lowercase()) {
             "toggle" -> {
+                if (args.size != 1) {
+                    sendUsage(player)
+                    return
+                }
                 val updated = service.toggleAll(player.uniqueId)
                 val label = if (updated.anyEnabled()) "ON" else "OFF"
                 val color = if (updated.anyEnabled()) NamedTextColor.GREEN else NamedTextColor.GRAY
@@ -33,16 +37,28 @@ class MdchCommand(private val service: WorldMdchService) : BasicCommand {
             }
 
             "on" -> {
+                if (args.size != 1) {
+                    sendUsage(player)
+                    return
+                }
                 service.setAll(player.uniqueId, true)
                 player.sendMessage(Component.text("WorldMDCH の全モードを ON にしました。", NamedTextColor.GREEN))
             }
 
             "off" -> {
+                if (args.size != 1) {
+                    sendUsage(player)
+                    return
+                }
                 service.setAll(player.uniqueId, false)
                 player.sendMessage(Component.text("WorldMDCH の全モードを OFF にしました。", NamedTextColor.GRAY))
             }
 
             else -> {
+                if (args.size > 2) {
+                    sendUsage(player)
+                    return
+                }
                 val mode = MdchMode.fromKey(sub)
                 if (mode == null) {
                     sendUsage(player)

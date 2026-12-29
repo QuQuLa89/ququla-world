@@ -16,7 +16,7 @@ consumption:
   over-brewed-nausea-seconds: 8
   over-brewed-hunger-seconds: 8
 
-# 造酒素材（20種）。各パラメータは 0.0〜20.0 の範囲です。
+# 造酒素材（37種）。各パラメータは 0.0〜20.0 の範囲です。
 ingredients:
   WHEAT:
     name: "小麦"

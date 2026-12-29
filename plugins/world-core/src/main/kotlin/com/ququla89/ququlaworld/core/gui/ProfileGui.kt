@@ -91,6 +91,19 @@ class ProfileGui(
                 false
             }
 
+        val playerPoints =
+            if (holder.screen is ProfileScreen.Medals || holder.screen is ProfileScreen.Donation) {
+                service.getPoints(player.uniqueId)
+            } else {
+                Long.MAX_VALUE
+            }
+        val medalCostsById =
+            if (holder.screen is ProfileScreen.Medals) {
+                medals.associate { it.id to it.cost }
+            } else {
+                emptyMap()
+            }
+
         when (
             val action =
                 ProfileGuiState.resolveClick(
@@ -103,6 +116,8 @@ class ProfileGui(
                     equippedMedalId = equippedMedalId,
                     canUpgradeNobility = canUpgradeNobility,
                     donationPresetAmounts = config.donation.presetAmounts,
+                    playerPoints = playerPoints,
+                    medalCostsById = medalCostsById,
                 )
         ) {
             is GuiAction.Open -> {
