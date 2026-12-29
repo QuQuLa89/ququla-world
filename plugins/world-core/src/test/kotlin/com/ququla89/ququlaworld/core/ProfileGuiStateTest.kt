@@ -279,4 +279,44 @@ class ProfileGuiStateTest {
             ),
         )
     }
+
+    @Test
+    fun `insufficient balance denies medal purchase and donation on first click`() {
+        val medals = listOf("m1")
+        val medalCosts = mapOf("m1" to 1_000L)
+        assertEquals(
+            GuiAction.Deny,
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Medals(0, null),
+                0,
+                1,
+                medalIdsOnPage = medals,
+                playerPoints = 999L,
+                medalCostsById = medalCosts,
+            ),
+        )
+        assertEquals(
+            GuiAction.Open(ProfileScreen.Medals(0, "m1")),
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Medals(0, null),
+                0,
+                1,
+                medalIdsOnPage = medals,
+                playerPoints = 1_000L,
+                medalCostsById = medalCosts,
+            ),
+        )
+
+        val presets = listOf(100L, 500L)
+        assertEquals(
+            GuiAction.Deny,
+            ProfileGuiState.resolveClick(
+                ProfileScreen.Donation(null),
+                ProfileGuiState.DONATION_PRESET_SLOTS[1],
+                2,
+                donationPresetAmounts = presets,
+                playerPoints = 499L,
+            ),
+        )
+    }
 }

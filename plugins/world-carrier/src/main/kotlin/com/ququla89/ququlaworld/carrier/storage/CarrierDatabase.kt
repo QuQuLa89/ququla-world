@@ -153,6 +153,24 @@ class CarrierDatabase(dbFile: File) : Closeable {
         updatedRows == 1
     }
 
+    fun clearReleasedSnapshot(carrierUid: String, nowEpochSec: Long): Boolean = synchronized(lock) {
+        val updatedRows =
+            connection
+                .prepareStatement(
+                    """
+                        UPDATE captured_mobs
+                        SET snapshot_snbt = '', updated_at = ?
+                        WHERE carrier_uid = ? AND status = ?
+                    """.trimIndent(),
+                ).use { stmt ->
+                    stmt.setLong(1, nowEpochSec)
+                    stmt.setString(2, carrierUid)
+                    stmt.setString(3, CapturedMobStatus.RELEASED.name)
+                    stmt.executeUpdate()
+                }
+        updatedRows == 1
+    }
+
     fun markDeliveredAndRecordStats(carrierUid: String, playerId: UUID, points: Long, nowEpochSec: Long): EntityType? =
         synchronized(lock) {
             inTransaction {
@@ -165,7 +183,7 @@ class CarrierDatabase(dbFile: File) : Closeable {
                         .prepareStatement(
                             """
                             UPDATE captured_mobs
-                            SET status = ?, updated_at = ?
+                            SET status = ?, snapshot_snbt = '', updated_at = ?
                             WHERE carrier_uid = ? AND status = ?
                             """.trimIndent(),
                         ).use { stmt ->

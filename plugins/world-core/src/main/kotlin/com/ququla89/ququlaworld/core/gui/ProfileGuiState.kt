@@ -114,6 +114,8 @@ object ProfileGuiState {
         equippedMedalId: String? = null,
         canUpgradeNobility: Boolean = false,
         donationPresetAmounts: List<Long> = emptyList(),
+        playerPoints: Long = Long.MAX_VALUE,
+        medalCostsById: Map<String, Long> = emptyMap(),
     ): GuiAction = when (screen) {
         ProfileScreen.Main -> resolveMainClick(rawSlot, shortcutCount)
 
@@ -143,9 +145,11 @@ object ProfileGuiState {
                 medalIdsOnPage = medalIdsOnPage,
                 ownedMedals = ownedMedals,
                 equippedMedalId = equippedMedalId,
+                playerPoints = playerPoints,
+                medalCostsById = medalCostsById,
             )
 
-        is ProfileScreen.Donation -> resolveDonationClick(screen, rawSlot, donationPresetAmounts)
+        is ProfileScreen.Donation -> resolveDonationClick(screen, rawSlot, donationPresetAmounts, playerPoints)
     }
 
     private fun resolveMainClick(rawSlot: Int, shortcutCount: Int): GuiAction {
@@ -194,6 +198,8 @@ object ProfileGuiState {
         medalIdsOnPage: List<String>,
         ownedMedals: Set<String>,
         equippedMedalId: String?,
+        playerPoints: Long,
+        medalCostsById: Map<String, Long>,
     ): GuiAction {
         if (rawSlot !in 0 until LIST_SIZE) return GuiAction.Ignore
         val pages = totalPages(totalItemsForList)
@@ -230,6 +236,7 @@ object ProfileGuiState {
                     medalId == equippedMedalId -> GuiAction.EquipMedal(null)
                     ownedMedals.contains(medalId) -> GuiAction.EquipMedal(medalId)
                     screen.confirmingMedalId == medalId -> GuiAction.PurchaseMedal(medalId)
+                    medalCostsById[medalId]?.let { playerPoints < it } == true -> GuiAction.Deny
                     else -> GuiAction.Open(ProfileScreen.Medals(clamped, confirmingMedalId = medalId))
                 }
             }
@@ -242,6 +249,7 @@ object ProfileGuiState {
         screen: ProfileScreen.Donation,
         rawSlot: Int,
         presetAmounts: List<Long>,
+        playerPoints: Long,
     ): GuiAction {
         if (rawSlot !in 0 until LIST_SIZE) return GuiAction.Ignore
         return when (rawSlot) {
@@ -253,7 +261,9 @@ object ProfileGuiState {
                 val presetIndex = DONATION_PRESET_SLOTS.indexOf(rawSlot)
                 if (presetIndex >= 0) {
                     val amount = presetAmounts.getOrNull(presetIndex) ?: return GuiAction.Ignore
-                    if (screen.confirmAmount == amount) {
+                    if (playerPoints < amount) {
+                        GuiAction.Deny
+                    } else if (screen.confirmAmount == amount) {
                         GuiAction.Donate(amount)
                     } else {
                         GuiAction.Open(ProfileScreen.Donation(confirmAmount = amount))

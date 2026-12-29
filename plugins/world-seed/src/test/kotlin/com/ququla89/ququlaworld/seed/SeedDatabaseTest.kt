@@ -67,4 +67,30 @@ class SeedDatabaseTest {
             assertTrue(summary.hasExquisiteFind)
         }
     }
+
+    @Test
+    fun `recordDelivered does not overwrite highest rank or first found timestamp`() {
+        val playerId = UUID.randomUUID()
+        SeedDatabase(tempDir.resolve("seed-deliver-rank.db").toFile()).use { db ->
+            db.recordDelivered(playerId, "wheat_seeds", 2, SeedRank.EXQUISITE, 100L)
+            val beforeFind = db.getPlayerRecord(playerId, "wheat_seeds")!!
+            assertEquals(2L, beforeFind.deliveredCount)
+            assertEquals(null, beforeFind.highestRank)
+            assertEquals(null, beforeFind.firstFoundAtEpochSec)
+
+            db.recordSieveResult(
+                playerId = playerId,
+                seedId = "wheat_seeds",
+                sievedDelta = 10,
+                foundDelta = 1,
+                highestFoundRank = SeedRank.FINE,
+                nowEpochSec = 200L,
+            )
+            db.recordDelivered(playerId, "wheat_seeds", 1, SeedRank.EXQUISITE, 300L)
+            val afterDeliver = db.getPlayerRecord(playerId, "wheat_seeds")!!
+            assertEquals(3L, afterDeliver.deliveredCount)
+            assertEquals(SeedRank.FINE, afterDeliver.highestRank)
+            assertEquals(200L, afterDeliver.firstFoundAtEpochSec)
+        }
+    }
 }

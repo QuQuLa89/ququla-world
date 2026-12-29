@@ -33,8 +33,9 @@ class WorldFisherService(
 
     fun getPlayerRecords(playerId: UUID): Map<String, FishRecord> = database.getPlayerRecords(playerId)
 
-    fun getPlayerSummary(playerId: UUID): PlayerFishSummary {
-        val records = database.getPlayerRecords(playerId)
+    fun getPlayerSummary(playerId: UUID): PlayerFishSummary = summarize(database.getPlayerRecords(playerId))
+
+    fun summarize(records: Map<String, FishRecord>): PlayerFishSummary {
         val activeIds = config.fishes.keys
         var discovered = 0
         var totalCatches = 0L

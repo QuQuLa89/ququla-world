@@ -130,8 +130,9 @@ class WorldMeatService(
 
     fun getPlayerRecords(playerId: UUID): Map<String, MeatRecord> = database.getPlayerRecords(playerId)
 
-    fun getPlayerSummary(playerId: UUID): PlayerMeatSummary {
-        val records = database.getPlayerRecords(playerId)
+    fun getPlayerSummary(playerId: UUID): PlayerMeatSummary = summarize(database.getPlayerRecords(playerId))
+
+    fun summarize(records: Map<String, MeatRecord>): PlayerMeatSummary {
         var discovered = 0
         var totalSmoked = 0L
         var totalDelivered = 0L

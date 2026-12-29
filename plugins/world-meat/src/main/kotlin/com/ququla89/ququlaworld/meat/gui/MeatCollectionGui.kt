@@ -90,7 +90,7 @@ class MeatCollectionGui(
     private fun buildCollectionInventory(player: Player, requestedPage: Int): Inventory {
         val meatList = service.getMeatList()
         val records = service.getPlayerRecords(player.uniqueId)
-        val summary = service.getPlayerSummary(player.uniqueId)
+        val summary = service.summarize(records)
         val totalPages = MeatCollectionGuiState.totalPages(meatList.size)
         val page = MeatCollectionGuiState.clampPage(requestedPage, totalPages)
 

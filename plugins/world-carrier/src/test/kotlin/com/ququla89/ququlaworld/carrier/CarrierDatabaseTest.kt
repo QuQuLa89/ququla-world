@@ -96,4 +96,53 @@ class CarrierDatabaseTest {
             assertEquals(300L, summary.totalEarnedPoints)
         }
     }
+
+    @Test
+    fun `clearReleasedSnapshot and markDeliveredAndRecordStats wipe snapshot_snbt`() {
+        val playerId = UUID.randomUUID()
+        val dbFile = tempDir.resolve("carrier-wipe.db").toFile()
+        CarrierDatabase(dbFile).use { db ->
+            val releasedUid = UUID.randomUUID().toString()
+            val deliveredUid = UUID.randomUUID().toString()
+            db.saveCapturedMob(
+                CapturedMobRecord(
+                    carrierUid = releasedUid,
+                    entityType = EntityType.SHEEP,
+                    snapshotSnbt = "{id:\"minecraft:sheep\"}",
+                    capturedBy = playerId,
+                    capturedAtEpochSec = 100L,
+                    status = CapturedMobStatus.STORED,
+                    updatedAtEpochSec = 100L,
+                ),
+            )
+            db.saveCapturedMob(
+                CapturedMobRecord(
+                    carrierUid = deliveredUid,
+                    entityType = EntityType.COW,
+                    snapshotSnbt = "{id:\"minecraft:cow\"}",
+                    capturedBy = playerId,
+                    capturedAtEpochSec = 100L,
+                    status = CapturedMobStatus.STORED,
+                    updatedAtEpochSec = 100L,
+                ),
+            )
+
+            assertNotNull(db.claimForRelease(releasedUid, 200L))
+            assertTrue(db.clearReleasedSnapshot(releasedUid, 210L))
+            assertEquals(EntityType.COW, db.markDeliveredAndRecordStats(deliveredUid, playerId, 100L, 220L))
+
+            java.sql.DriverManager.getConnection("jdbc:sqlite:${dbFile.absolutePath}").use { conn ->
+                conn.prepareStatement("SELECT carrier_uid, snapshot_snbt FROM captured_mobs").use { stmt ->
+                    stmt.executeQuery().use { rs ->
+                        val values = mutableMapOf<String, String>()
+                        while (rs.next()) {
+                            values[rs.getString("carrier_uid")] = rs.getString("snapshot_snbt")
+                        }
+                        assertEquals("", values[releasedUid])
+                        assertEquals("", values[deliveredUid])
+                    }
+                }
+            }
+        }
+    }
 }

@@ -91,7 +91,7 @@ class FishCollectionGui(
     private fun buildCollectionInventory(player: Player, requestedPage: Int): Inventory {
         val speciesList = service.getSpeciesList()
         val records = service.getPlayerRecords(player.uniqueId)
-        val summary = service.getPlayerSummary(player.uniqueId)
+        val summary = service.summarize(records)
         val totalPages = FishCollectionGuiState.totalPages(speciesList.size)
         val page = FishCollectionGuiState.clampPage(requestedPage, totalPages)
 
