@@ -23,6 +23,7 @@ import org.bukkit.block.BlockState
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
+import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.CauldronLevelChangeEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.player.PlayerInteractEvent
@@ -400,6 +401,75 @@ class CauldronAccessAndProtectionTest {
         }
     }
 
+    @Test
+    fun `resolveUnusedCauldronAction allows vanilla potion lava and powder snow interactions`() {
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(
+                isSneaking = false,
+                heldMaterial = Material.POTION,
+                cauldronType = Material.CAULDRON,
+                waterLevel = 0,
+            ),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(
+                isSneaking = false,
+                heldMaterial = Material.LAVA_BUCKET,
+                cauldronType = Material.CAULDRON,
+                waterLevel = 0,
+            ),
+        )
+        assertEquals(
+            CauldronListener.UnusedCauldronAction.ALLOW_VANILLA,
+            CauldronListener.resolveUnusedCauldronAction(
+                isSneaking = false,
+                heldMaterial = Material.POWDER_SNOW_BUCKET,
+                cauldronType = Material.CAULDRON,
+                waterLevel = 0,
+            ),
+        )
+    }
+
+    @Test
+    fun `empty cauldron break still closes active viewer inventory`() {
+        val viewerId = UUID.randomUUID()
+        val pos = CauldronPos("world", 88, 65, 99)
+
+        StewDatabase(tempDir.resolve("stew-empty-break.db").toFile()).use { db ->
+            val service = WorldStewService(db, WorldStewConfig.from(YamlConfiguration()))
+            val playersById = mutableMapOf<UUID, Player>()
+            val server = createFakeServer(playersById)
+            val plugin = createFakePlugin("WorldStew", server)
+            val craftedStewItem = CraftedStewItem(plugin)
+            val collectionGui = StewCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val cauldronGui =
+                CauldronGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedStewItem = craftedStewItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { block, armed ->
+                        val blockPos = CauldronPos(block.world.name, block.x, block.y, block.z)
+                        createFakeInventory(CauldronGuiHolder(blockPos, armed))
+                    },
+                    denySoundPlayer = {},
+                )
+            val listener = CauldronListener(service, cauldronGui, craftedStewItem, server)
+            val world = createFakeWorld(pos.world)
+            val block = createFakeBlock(world, pos.x, pos.y, pos.z, Material.CAULDRON)
+            val viewer = FakePlayerHandle(viewerId, world)
+            playersById[viewerId] = viewer.player
+
+            cauldronGui.open(viewer.player, block)
+            assertEquals(0, viewer.closedInventories)
+
+            listener.onBlockBreak(BlockBreakEvent(block, viewer.player))
+            assertEquals(1, viewer.closedInventories)
+        }
+    }
+
     private inner class FakePlayerHandle(
         private val uuid: UUID,
         private val world: World,
@@ -408,6 +478,8 @@ class CauldronAccessAndProtectionTest {
         private val onOpenInventory: (Inventory) -> Unit = {},
     ) {
         var openedInventories: Int = 0
+            private set
+        var closedInventories: Int = 0
             private set
         private var currentTopInventory: Inventory = createFakeInventory()
         val messages: MutableList<String> = mutableListOf()
@@ -419,17 +491,35 @@ class CauldronAccessAndProtectionTest {
             ) { proxy, method, args ->
                 when (method.name) {
                     "getUniqueId" -> uuid
+
                     "hasPermission" -> (args?.firstOrNull() as? String)?.let { it in permissions } == true
+
                     "isSneaking" -> sneaking
+
                     "isOnline" -> true
+
                     "getLocation" -> Location(world, 0.0, 64.0, 0.0)
+
                     "openInventory" -> recordOpenInventory(args?.firstOrNull() as? Inventory)
+
                     "getOpenInventory" -> createFakeInventoryView(proxy as Player, currentTopInventory)
+
+                    "closeInventory" -> {
+                        closedInventories += 1
+                        currentTopInventory = createFakeInventory()
+                        null
+                    }
+
                     "sendMessage" -> recordMessage(args?.firstOrNull())
+
                     "playSound" -> null
+
                     "equals" -> proxy === args?.firstOrNull()
+
                     "hashCode" -> System.identityHashCode(proxy)
+
                     "toString" -> "FakePlayer($uuid)"
+
                     else -> defaultReturnValue(method.returnType)
                 }
             } as Player

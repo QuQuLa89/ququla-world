@@ -46,7 +46,7 @@ class PlayerLifecycleListener(
         }
     }
 
-    @EventHandler(priority = EventPriority.NORMAL)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onPlayerDeath(event: PlayerDeathEvent) {
         val player = event.player
         val result = service.applyReviveFee(player.uniqueId)

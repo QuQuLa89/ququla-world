@@ -32,7 +32,7 @@ import org.bukkit.inventory.Merchant
 
 class CarrierCaptureListener(private val service: WorldCarrierService, private val mobHeadItem: MobHeadItem) :
     Listener {
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onInteractEntity(event: PlayerInteractAtEntityEvent) {
         if (event.hand != EquipmentSlot.HAND) return
 

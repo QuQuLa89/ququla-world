@@ -48,6 +48,9 @@ object WorkaholicCatalog {
             "SUSPICIOUS_STEW",
             "OMINOUS_BOTTLE",
             "GOAT_HORN",
+            "CHORUS_PLANT",
+            "SUSPICIOUS_SAND",
+            "SUSPICIOUS_GRAVEL",
         )
 
     private val NON_ITEM_FALLBACK_NAMES =
@@ -281,6 +284,7 @@ object WorkaholicCatalog {
         if (name.startsWith("INFESTED_")) return true
         if (name.endsWith("SHULKER_BOX")) return true
         if (name.endsWith("BUNDLE")) return true
+        if (name != "MAP" && name.endsWith("_MAP")) return true
         return false
     }
 

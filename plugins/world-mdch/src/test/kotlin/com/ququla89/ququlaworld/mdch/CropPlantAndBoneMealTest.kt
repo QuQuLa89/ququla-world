@@ -5,7 +5,6 @@ import com.ququla89.ququlaworld.mdch.listener.CropActionListener
 import com.ququla89.ququlaworld.mdch.service.BlockPos
 import com.ququla89.ququlaworld.mdch.service.WorldMdchService
 import com.ququla89.ququlaworld.mdch.storage.MdchDatabase
-import io.papermc.paper.persistence.PersistentDataContainerView
 import org.bukkit.GameMode
 import org.bukkit.Location
 import org.bukkit.Material
@@ -21,6 +20,8 @@ import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.PlayerInventory
+import org.bukkit.inventory.meta.ItemMeta
+import org.bukkit.persistence.PersistentDataContainer
 import org.junit.jupiter.api.io.TempDir
 import java.lang.reflect.Proxy
 import java.nio.file.Path
@@ -68,6 +69,7 @@ class CropPlantAndBoneMealTest {
                             placeEvent.isCancelled = true
                         }
                     },
+                    canPlaceCrop = { _, _ -> true },
                 )
 
             val event = interactEvent(player, fakeBlock(world, originSoil, blocks.getValue(originSoil)))
@@ -111,6 +113,7 @@ class CropPlantAndBoneMealTest {
                     service = service,
                     playPlantSound = { _, _, _ -> },
                     callBlockPlaceEvent = {},
+                    canPlaceCrop = { _, _ -> true },
                 )
 
             val event = interactEvent(player, fakeBlock(world, originSoil, blocks.getValue(originSoil)))
@@ -148,6 +151,7 @@ class CropPlantAndBoneMealTest {
                     service = service,
                     playPlantSound = { _, _, _ -> },
                     callBlockPlaceEvent = {},
+                    canPlaceCrop = { _, _ -> true },
                 )
 
             val onFarmland = interactEvent(player, fakeBlock(world, farmland, blocks.getValue(farmland)))
@@ -190,6 +194,7 @@ class CropPlantAndBoneMealTest {
                 CropActionListener(
                     service = service,
                     playBoneMealSound = { _, _ -> soundCount++ },
+                    callBlockFertilizeEvent = {},
                     applyBoneMeal = { block ->
                         val pos = BlockPos(block.x, block.y, block.z)
                         val state = blocks.getValue(pos)
@@ -240,6 +245,7 @@ class CropPlantAndBoneMealTest {
                 CropActionListener(
                     service = service,
                     playBoneMealSound = { _, _ -> },
+                    callBlockFertilizeEvent = {},
                     applyBoneMeal = { block ->
                         val pos = BlockPos(block.x, block.y, block.z)
                         if (pos == failCrop) {
@@ -313,6 +319,165 @@ class CropPlantAndBoneMealTest {
         }
     }
 
+    @Test
+    fun `clicking immature crop does not harvest surrounding mature crops`() {
+        val playerId = UUID.randomUUID()
+        val blocks = linkedMapOf<BlockPos, FakeBlockState>()
+        val world = fakeWorld(blocks)
+
+        val immature = BlockPos(0, 64, 0)
+        val matureNeighbor = BlockPos(1, 64, 0)
+        blocks[immature] = FakeBlockState(Material.WHEAT, age = 3, maxAge = 7)
+        blocks[matureNeighbor] =
+            FakeBlockState(
+                Material.WHEAT,
+                age = 7,
+                maxAge = 7,
+                drops = listOf(FakeItemStack(Material.WHEAT_SEEDS, 1)),
+            )
+
+        val inv = FakeInventoryState(mainHand = FakeItemStack(Material.AIR, 0))
+        val player = fakePlayer(playerId, inv)
+        var harvestSoundCalls = 0
+
+        MdchDatabase(tempDir.resolve("immature-click.db").toFile()).use { db ->
+            val service = WorldMdchService(db, WorldMdchConfig.defaults())
+            val listener =
+                CropActionListener(
+                    service = service,
+                    playHarvestSound = { _, _ -> harvestSoundCalls++ },
+                    callBlockBreakEvent = {},
+                )
+
+            val event = interactEvent(player, fakeBlock(world, immature, blocks.getValue(immature)))
+            listener.onInteract(event)
+
+            assertFalse(event.isCancelled)
+            assertEquals(0, harvestSoundCalls)
+            assertEquals(7, blocks.getValue(matureNeighbor).age)
+            assertEquals(0L, service.getStats(playerId).cropsHarvested)
+        }
+    }
+
+    @Test
+    fun `bulk plant rolls back when canPlaceCrop is false or BlockPlaceEvent sets canBuild false`() {
+        val playerId = UUID.randomUUID()
+        val blocks = linkedMapOf<BlockPos, FakeBlockState>()
+        val world = fakeWorld(blocks)
+
+        val blockedSoil = BlockPos(0, 63, 0)
+        val noBuildSoil = BlockPos(1, 63, 0)
+        for (soil in listOf(blockedSoil, noBuildSoil)) {
+            blocks[soil] = FakeBlockState(Material.FARMLAND)
+            blocks[BlockPos(soil.x, soil.y + 1, soil.z)] = FakeBlockState(Material.AIR)
+        }
+
+        val inv = FakeInventoryState(mainHand = FakeItemStack(Material.WHEAT_SEEDS, 5))
+        val player = fakePlayer(playerId, inv)
+
+        MdchDatabase(tempDir.resolve("plant-rollback.db").toFile()).use { db ->
+            val service = WorldMdchService(db, WorldMdchConfig.defaults())
+            val listener =
+                CropActionListener(
+                    service = service,
+                    playPlantSound = { _, _, _ -> },
+                    canPlaceCrop = { block, _ -> block.x != blockedSoil.x },
+                    callBlockPlaceEvent = { placeEvent ->
+                        if (placeEvent.block.x == noBuildSoil.x) {
+                            placeEvent.setBuild(false)
+                        }
+                    },
+                )
+
+            val event = interactEvent(player, fakeBlock(world, blockedSoil, blocks.getValue(blockedSoil)))
+            listener.onInteract(event)
+
+            assertFalse(event.isCancelled)
+            assertEquals(Material.AIR, blocks.getValue(BlockPos(0, 64, 0)).type)
+            assertEquals(Material.AIR, blocks.getValue(BlockPos(1, 64, 0)).type)
+            assertEquals(5, inv.mainHand?.amount)
+        }
+    }
+
+    @Test
+    fun `bulk bone meal skips block when BlockFertilizeEvent is cancelled`() {
+        val playerId = UUID.randomUUID()
+        val blocks = linkedMapOf<BlockPos, FakeBlockState>()
+        val world = fakeWorld(blocks)
+
+        val crop = BlockPos(0, 64, 0)
+        blocks[crop] = FakeBlockState(Material.WHEAT, age = 2, maxAge = 7)
+
+        val inv = FakeInventoryState(mainHand = FakeItemStack(Material.BONE_MEAL, 3))
+        val player = fakePlayer(playerId, inv)
+        var applyCalls = 0
+
+        MdchDatabase(tempDir.resolve("bonemeal-cancel.db").toFile()).use { db ->
+            val service = WorldMdchService(db, WorldMdchConfig.defaults())
+            val listener =
+                CropActionListener(
+                    service = service,
+                    playBoneMealSound = { _, _ -> },
+                    callBlockFertilizeEvent = { it.isCancelled = true },
+                    applyBoneMeal = {
+                        applyCalls++
+                        true
+                    },
+                )
+
+            val event = interactEvent(player, fakeBlock(world, crop, blocks.getValue(crop)))
+            listener.onInteract(event)
+
+            assertFalse(event.isCancelled)
+            assertEquals(0, applyCalls)
+            assertEquals(2, blocks.getValue(crop).age)
+            assertEquals(3, inv.mainHand?.amount)
+        }
+    }
+
+    @Test
+    fun `bulk plant and bone meal ignore named vanilla items without PDC`() {
+        val playerId = UUID.randomUUID()
+        val blocks = linkedMapOf<BlockPos, FakeBlockState>()
+        val world = fakeWorld(blocks)
+
+        val soil = BlockPos(0, 63, 0)
+        val crop = BlockPos(0, 64, 0)
+        blocks[soil] = FakeBlockState(Material.FARMLAND)
+        blocks[crop] = FakeBlockState(Material.AIR)
+
+        val namedSeedsInv = FakeInventoryState(mainHand = FakeItemStack(Material.WHEAT_SEEDS, 4, hasDisplayName = true))
+        val seedPlayer = fakePlayer(playerId, namedSeedsInv)
+
+        MdchDatabase(tempDir.resolve("named-item.db").toFile()).use { db ->
+            val service = WorldMdchService(db, WorldMdchConfig.defaults())
+            val listener =
+                CropActionListener(
+                    service = service,
+                    playPlantSound = { _, _, _ -> },
+                    callBlockPlaceEvent = {},
+                    canPlaceCrop = { _, _ -> true },
+                    callBlockFertilizeEvent = {},
+                )
+
+            val plantEvent = interactEvent(seedPlayer, fakeBlock(world, soil, blocks.getValue(soil)))
+            listener.onInteract(plantEvent)
+            assertFalse(plantEvent.isCancelled)
+            assertEquals(Material.AIR, blocks.getValue(crop).type)
+            assertEquals(4, namedSeedsInv.mainHand?.amount)
+
+            blocks[crop] = FakeBlockState(Material.WHEAT, age = 1, maxAge = 7)
+            val namedBoneMealInv =
+                FakeInventoryState(mainHand = FakeItemStack(Material.BONE_MEAL, 2, hasDisplayName = true))
+            val bonePlayer = fakePlayer(playerId, namedBoneMealInv)
+            val boneEvent = interactEvent(bonePlayer, fakeBlock(world, crop, blocks.getValue(crop)))
+            listener.onInteract(boneEvent)
+            assertFalse(boneEvent.isCancelled)
+            assertEquals(1, blocks.getValue(crop).age)
+            assertEquals(2, namedBoneMealInv.mainHand?.amount)
+        }
+    }
+
     private fun interactEvent(player: Player, block: Block): PlayerInteractEvent = PlayerInteractEvent(
         player,
         Action.RIGHT_CLICK_BLOCK,
@@ -338,17 +503,31 @@ class CropPlantAndBoneMealTest {
         private val material: Material,
         private var stackAmount: Int,
         private val hasPdc: Boolean = false,
+        private val hasDisplayName: Boolean = false,
     ) : ItemStack() {
         private val pdcView =
             Proxy.newProxyInstance(
-                PersistentDataContainerView::class.java.classLoader,
-                arrayOf(PersistentDataContainerView::class.java),
+                PersistentDataContainer::class.java.classLoader,
+                arrayOf(PersistentDataContainer::class.java),
             ) { _, method, _ ->
                 when (method.name) {
                     "isEmpty" -> !hasPdc
                     else -> null
                 }
-            } as PersistentDataContainerView
+            } as PersistentDataContainer
+
+        private val itemMetaProxy =
+            Proxy.newProxyInstance(
+                ItemMeta::class.java.classLoader,
+                arrayOf(ItemMeta::class.java),
+            ) { _, method, _ ->
+                when (method.name) {
+                    "getPersistentDataContainer" -> pdcView
+                    "hasDisplayName" -> hasDisplayName
+                    "hasItemName", "hasLore", "hasEnchants" -> false
+                    else -> null
+                }
+            } as ItemMeta
 
         override fun getType(): Material = material
 
@@ -358,9 +537,13 @@ class CropPlantAndBoneMealTest {
             stackAmount = amount
         }
 
-        override fun getPersistentDataContainer(): PersistentDataContainerView = pdcView
+        override fun hasItemMeta(): Boolean = hasPdc || hasDisplayName
 
-        override fun clone(): ItemStack = FakeItemStack(material, stackAmount, hasPdc)
+        override fun getItemMeta(): ItemMeta? = if (hasItemMeta()) itemMetaProxy else null
+
+        override fun getPersistentDataContainer(): PersistentDataContainer = pdcView
+
+        override fun clone(): ItemStack = FakeItemStack(material, stackAmount, hasPdc, hasDisplayName)
     }
 
     private fun fakeWorld(blocks: Map<BlockPos, FakeBlockState>): World {

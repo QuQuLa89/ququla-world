@@ -21,6 +21,7 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.event.inventory.InventoryType
+import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.TradeSelectEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
@@ -36,6 +37,15 @@ class FishProtectionListener(private val customFishItem: CustomFishItem) : Liste
         if (!customFishItem.isCustomFish(event.item)) return
         event.isCancelled = true
         notifyProtected(event.player)
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareAnvil(event: PrepareAnvilEvent) {
+        if (customFishItem.isCustomFish(event.inventory.firstItem) ||
+            customFishItem.isCustomFish(event.inventory.secondItem)
+        ) {
+            event.result = null
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)

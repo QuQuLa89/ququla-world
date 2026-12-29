@@ -1,5 +1,6 @@
 package com.ququla89.ququlaworld.stew.item
 
+import com.ququla89.ququlaworld.core.service.WorldCoreService
 import com.ququla89.ququlaworld.stew.config.StewFireType
 import com.ququla89.ququlaworld.stew.config.StewRecipeDefinition
 import com.ququla89.ququlaworld.stew.config.WorldStewConfig
@@ -117,10 +118,7 @@ class CraftedStewItem(plugin: Plugin) {
 
         private fun isPlainVanillaItem(item: ItemStack?, expected: Material): Boolean {
             if (item == null || item.type != expected || item.amount <= 0) return false
-            val meta = item.itemMeta ?: return true
-            if (!meta.persistentDataContainer.isEmpty) return false
-            if (meta.hasDisplayName() || meta.hasLore() || meta.hasEnchants()) return false
-            return true
+            return WorldCoreService.isPlainVanillaItem(item)
         }
 
         fun rankColor(rank: StewRank): NamedTextColor = when (rank) {

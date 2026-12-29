@@ -20,6 +20,7 @@ import org.bukkit.event.inventory.CraftItemEvent
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
+import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.inventory.TradeSelectEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
@@ -37,6 +38,16 @@ class SmokedMeatProtectionListener(
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onConsume(event: PlayerItemConsumeEvent) {
         if (!isSmokedMeat(event.item)) return
+        if (event.hand == EquipmentSlot.OFF_HAND) {
+            event.isCancelled = true
+            event.player.sendMessage(
+                Component.text(
+                    "誤消費防止のため、オフハンドからは消費できません。メインハンドに持ち替えてスニークしながら使用してください。",
+                    NamedTextColor.RED,
+                ),
+            )
+            return
+        }
         if (event.player.isSneaking) return
         event.isCancelled = true
         event.player.sendMessage(
@@ -45,6 +56,13 @@ class SmokedMeatProtectionListener(
                 NamedTextColor.RED,
             ),
         )
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareAnvil(event: PrepareAnvilEvent) {
+        if (isSmokedMeat(event.inventory.firstItem) || isSmokedMeat(event.inventory.secondItem)) {
+            event.result = null
+        }
     }
 
     @EventHandler(priority = EventPriority.HIGH)

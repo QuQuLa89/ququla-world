@@ -22,6 +22,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryCloseEvent
 import org.bukkit.event.inventory.InventoryDragEvent
@@ -188,6 +189,7 @@ class CauldronGui(
     }
 
     private fun handleBottomInventoryClick(player: Player, block: Block, event: InventoryClickEvent) {
+        if (event.click !in ALLOWED_BOTTOM_CLICKS) return
         val clickedItem = event.currentItem ?: return
         if (clickedItem.type.isAir || clickedItem.amount <= 0) return
 
@@ -642,6 +644,9 @@ class CauldronGui(
     }
 
     companion object {
+        private val ALLOWED_BOTTOM_CLICKS =
+            setOf(ClickType.LEFT, ClickType.RIGHT, ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT)
+
         fun isCauldronBlock(type: Material): Boolean = type == Material.CAULDRON || type == Material.WATER_CAULDRON
 
         fun detectLitFireBelow(cauldronBlock: Block): StewFireType? {

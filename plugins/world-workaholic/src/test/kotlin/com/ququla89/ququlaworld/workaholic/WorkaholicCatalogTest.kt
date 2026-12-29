@@ -77,7 +77,12 @@ class WorkaholicCatalogTest {
         assertNull(parsed.catalog[Material.BUNDLE])
         assertNull(parsed.catalog[Material.ZOMBIE_SPAWN_EGG])
         assertNull(parsed.catalog[Material.INFESTED_STONE])
+        assertNull(parsed.catalog[Material.CHORUS_PLANT])
+        assertNull(parsed.catalog[Material.SUSPICIOUS_SAND])
+        assertNull(parsed.catalog[Material.SUSPICIOUS_GRAVEL])
+        assertNull(parsed.catalog[Material.FILLED_MAP])
 
+        assertNotNull(parsed.catalog[Material.MAP])
         assertNotNull(parsed.catalog[Material.COBBLESTONE])
         assertNotNull(parsed.catalog[Material.OAK_LOG])
         assertNotNull(parsed.catalog[Material.DIAMOND])

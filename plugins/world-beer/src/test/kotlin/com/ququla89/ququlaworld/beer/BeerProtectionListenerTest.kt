@@ -13,6 +13,7 @@ import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockDispenseEvent
 import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.event.player.PlayerItemConsumeEvent
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
@@ -134,11 +135,31 @@ class BeerProtectionListenerTest {
         assertTrue(event.isCancelled)
     }
 
+    @Test
+    fun `onConsume cancels off-hand crafted beer even while sneaking`() {
+        val beerStack = FakeItemStack()
+        val listener =
+            BeerProtectionListener(
+                craftedBeerItem = CraftedBeerItem(createFakePlugin()),
+                isCraftedBeer = { it === beerStack },
+            )
+        val playerHandle = FakePlayerHandle(UUID.randomUUID(), sneaking = true)
+
+        val offHandEvent = PlayerItemConsumeEvent(playerHandle.player, beerStack, EquipmentSlot.OFF_HAND)
+        listener.onConsume(offHandEvent)
+        assertTrue(offHandEvent.isCancelled)
+        assertTrue(playerHandle.messages.any { it.contains("オフハンド") })
+
+        val mainHandEvent = PlayerItemConsumeEvent(playerHandle.player, beerStack, EquipmentSlot.HAND)
+        listener.onConsume(mainHandEvent)
+        assertFalse(mainHandEvent.isCancelled)
+    }
+
     private class FakeItemStack : ItemStack() {
         override fun clone(): ItemStack = this
     }
 
-    private inner class FakePlayerHandle(private val uuid: UUID) {
+    private inner class FakePlayerHandle(private val uuid: UUID, private val sneaking: Boolean = false) {
         val messages: MutableList<String> = mutableListOf()
 
         val player: Player =
@@ -148,6 +169,7 @@ class BeerProtectionListenerTest {
             ) { proxy, method, args ->
                 when (method.name) {
                     "getUniqueId" -> uuid
+                    "isSneaking" -> sneaking
                     "sendMessage" -> recordMessage(args?.firstOrNull())
                     "equals" -> proxy === args?.firstOrNull()
                     "hashCode" -> System.identityHashCode(proxy)

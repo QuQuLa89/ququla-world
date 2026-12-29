@@ -1,5 +1,6 @@
 package com.ququla89.ququlaworld.mdch.listener
 
+import com.ququla89.ququlaworld.core.service.WorldCoreService
 import com.ququla89.ququlaworld.mdch.config.MdchMode
 import com.ququla89.ququlaworld.mdch.config.WorldMdchConfig
 import com.ququla89.ququlaworld.mdch.service.BlockPos
@@ -23,6 +24,7 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
+import org.bukkit.event.block.BlockFertilizeEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerInteractEvent
 import org.bukkit.inventory.EquipmentSlot
@@ -46,6 +48,12 @@ class CropActionListener(
     },
     private val callBlockPlaceEvent: (BlockPlaceEvent) -> Unit = { event ->
         event.player.server.pluginManager.callEvent(event)
+    },
+    private val callBlockFertilizeEvent: (BlockFertilizeEvent) -> Unit = { event ->
+        event.player?.server?.pluginManager?.callEvent(event)
+    },
+    private val canPlaceCrop: (Block, Material) -> Boolean = { aboveBlock, targetCrop ->
+        aboveBlock.canPlace(targetCrop.createBlockData())
     },
     private val applyBoneMeal: (Block) -> Boolean = { block ->
         block.applyBoneMeal(BlockFace.UP)
@@ -77,7 +85,10 @@ class CropActionListener(
         try {
             val config = service.config
             val heldItem = player.inventory.itemInMainHand
-            val isNormalHeld = heldItem.amount > 0 && heldItem.persistentDataContainer.isEmpty
+            val isNormalHeld =
+                heldItem.amount > 0 &&
+                    heldItem.persistentDataContainer.isEmpty &&
+                    WorldCoreService.isPlainVanillaItem(heldItem)
 
             // 1. 一斉種植え（種を持って対応土壌＋上が空気をクリック）
             if (isNormalHeld) {
@@ -113,9 +124,12 @@ class CropActionListener(
                 }
             }
 
-            // 3. 一斉収穫（従来どおり、対象作物をクリック）
+            // 3. 一斉収穫（従来どおり、成熟済みの対象作物をクリック）
             if (clickedBlock.type in config.cropBlocks) {
-                handleCropHarvest(event, clickedBlock, player, currentTick)
+                val clickedAgeable = clickedBlock.blockData as? Ageable
+                if (clickedAgeable != null && clickedAgeable.age >= clickedAgeable.maximumAge) {
+                    handleCropHarvest(event, clickedBlock, player, currentTick)
+                }
             }
         } finally {
             activePlayers.remove(player.uniqueId)
@@ -163,11 +177,21 @@ class CropActionListener(
             if (soilBlock.type != requiredSoil) continue
             val aboveBlock = world.getBlockAt(pos.x, pos.y + 1, pos.z)
             if (!isAirMaterial(aboveBlock.type)) continue
+            if (!canPlaceCrop(aboveBlock, targetCrop)) continue
+
+            val previousType = aboveBlock.type
+            val replacedState = aboveBlock.state
+            aboveBlock.type = targetCrop
+            val placedAgeable = aboveBlock.blockData as? Ageable
+            if (placedAgeable != null) {
+                placedAgeable.age = 0
+                aboveBlock.blockData = placedAgeable
+            }
 
             val placeEvent =
                 BlockPlaceEvent(
                     aboveBlock,
-                    aboveBlock.state,
+                    replacedState,
                     soilBlock,
                     heldItemSnapshot.clone(),
                     player,
@@ -175,19 +199,17 @@ class CropActionListener(
                     EquipmentSlot.HAND,
                 )
             callBlockPlaceEvent(placeEvent)
-            if (placeEvent.isCancelled) continue
+            if (placeEvent.isCancelled || !placeEvent.canBuild()) {
+                aboveBlock.type = previousType
+                continue
+            }
 
             if (!consumeNormalItem(player, seedMaterial)) {
+                aboveBlock.type = previousType
                 ranOutOfSeeds = true
                 break
             }
 
-            aboveBlock.type = targetCrop
-            val ageable = aboveBlock.blockData as? Ageable
-            if (ageable != null) {
-                ageable.age = 0
-                aboveBlock.blockData = ageable
-            }
             plantedCount++
         }
 
@@ -243,6 +265,9 @@ class CropActionListener(
                     ranOutOfBoneMeal = true
                     break
                 }
+                val fertilizeEvent = BlockFertilizeEvent(block, player, mutableListOf(block.state))
+                callBlockFertilizeEvent(fertilizeEvent)
+                if (fertilizeEvent.isCancelled) break
                 if (!applyBoneMeal(block)) break
                 if (!consumeNormalItem(player, Material.BONE_MEAL)) {
                     ranOutOfBoneMeal = true
@@ -361,8 +386,11 @@ class CropActionListener(
         }
     }
 
-    private fun isNormalStack(item: ItemStack?, material: Material): Boolean =
-        item != null && item.type == material && item.amount > 0 && item.persistentDataContainer.isEmpty
+    private fun isNormalStack(item: ItemStack?, material: Material): Boolean = item != null &&
+        item.type == material &&
+        item.amount > 0 &&
+        item.persistentDataContainer.isEmpty &&
+        WorldCoreService.isPlainVanillaItem(item)
 
     private fun hasNormalItem(player: Player, material: Material): Boolean {
         val inventory = player.inventory

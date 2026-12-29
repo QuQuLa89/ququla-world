@@ -18,6 +18,7 @@ import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.event.inventory.InventoryMoveItemEvent
 import org.bukkit.event.inventory.InventoryType
+import org.bukkit.event.inventory.PrepareAnvilEvent
 import org.bukkit.event.inventory.PrepareItemCraftEvent
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent
 import org.bukkit.event.player.PlayerInteractEntityEvent
@@ -147,6 +148,15 @@ class CarrierProtectionListener(private val mobHeadItem: MobHeadItem) : Listener
         // BlockDispenseArmorEvent も BlockDispenseEvent のサブクラスのため、発射・装備の両方を阻止できる
         if (mobHeadItem.isCarriedMobHead(event.item)) {
             event.isCancelled = true
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    fun onPrepareAnvil(event: PrepareAnvilEvent) {
+        if (mobHeadItem.isCarriedMobHead(event.inventory.firstItem) ||
+            mobHeadItem.isCarriedMobHead(event.inventory.secondItem)
+        ) {
+            event.result = null
         }
     }
 

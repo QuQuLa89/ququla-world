@@ -18,6 +18,8 @@ import org.bukkit.Server
 import org.bukkit.World
 import org.bukkit.block.Block
 import org.bukkit.block.BlockFace
+import org.bukkit.block.BlockState
+import org.bukkit.block.BrewingStand
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.entity.Player
 import org.bukkit.event.block.Action
@@ -27,10 +29,12 @@ import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryType
 import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.BrewerInventory
 import org.bukkit.inventory.EquipmentSlot
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 import org.bukkit.inventory.InventoryView
+import org.bukkit.inventory.ItemStack
 import org.bukkit.plugin.Plugin
 import org.junit.jupiter.api.io.TempDir
 import java.lang.reflect.Proxy
@@ -283,6 +287,89 @@ class BrewingStillAccessTest {
         }
     }
 
+    @Test
+    fun `empty brewing stand with vanilla contents denies StillGui and sneak opens vanilla inventory`() {
+        val playerId = UUID.randomUUID()
+        val pos = StillPos("world", 110, 64, 120)
+
+        BeerDatabase(tempDir.resolve("beer-vanilla-stand.db").toFile()).use { db ->
+            val service = WorldBeerService(db, WorldBeerConfig.from(YamlConfiguration()))
+            val server = createFakeServer()
+            val plugin = createFakePlugin("WorldBeer", server)
+            val craftedBeerItem = CraftedBeerItem(plugin)
+            val collectionGui = BeerCollectionGui(plugin, service, createFakeWorldCoreApi())
+            val stillGui =
+                StillGui(
+                    plugin = plugin,
+                    service = service,
+                    craftedBeerItem = craftedBeerItem,
+                    collectionGui = collectionGui,
+                    inventoryProvider = { _, _ -> createFakeInventory() },
+                    denySoundPlayer = {},
+                )
+            val listener = BrewingStillListener(service, stillGui, craftedBeerItem, server)
+            val vanillaItem =
+                object : ItemStack() {
+                    override fun getType(): Material = Material.POTION
+
+                    override fun getAmount(): Int = 1
+
+                    override fun clone(): ItemStack = this
+                }
+            val brewerInv =
+                Proxy.newProxyInstance(
+                    BrewerInventory::class.java.classLoader,
+                    arrayOf(BrewerInventory::class.java),
+                ) { _, method, _ ->
+                    when (method.name) {
+                        "getContents" -> arrayOf<ItemStack?>(vanillaItem, null, null, null, null)
+                        else -> defaultReturnValue(method.returnType)
+                    }
+                } as BrewerInventory
+            val standState =
+                Proxy.newProxyInstance(
+                    BrewingStand::class.java.classLoader,
+                    arrayOf(BrewingStand::class.java),
+                ) { _, method, _ ->
+                    when (method.name) {
+                        "getInventory" -> brewerInv
+                        else -> defaultReturnValue(method.returnType)
+                    }
+                } as BrewingStand
+            val world = createFakeWorld(pos.world)
+            val block = createFakeBlock(world, pos.x, pos.y, pos.z, Material.BREWING_STAND, state = standState)
+
+            val normalPlayer = FakePlayerHandle(playerId, world, sneaking = false)
+            val normalEvent =
+                PlayerInteractEvent(
+                    normalPlayer.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    block,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(normalEvent)
+            assertTrue(normalEvent.isCancelled)
+            assertEquals(0, normalPlayer.openedInventories)
+            assertTrue(normalPlayer.messages.any { it.contains("通常の醸造台にアイテムが入っています") })
+
+            val sneakingPlayer = FakePlayerHandle(playerId, world, sneaking = true)
+            val sneakEvent =
+                PlayerInteractEvent(
+                    sneakingPlayer.player,
+                    Action.RIGHT_CLICK_BLOCK,
+                    null,
+                    block,
+                    BlockFace.UP,
+                    EquipmentSlot.HAND,
+                )
+            listener.onPlayerInteract(sneakEvent)
+            assertTrue(sneakEvent.isCancelled)
+            assertEquals(1, sneakingPlayer.openedInventories)
+        }
+    }
+
     private inner class FakePlayerHandle(
         private val uuid: UUID,
         private val world: World,
@@ -409,7 +496,14 @@ class BrewingStillAccessTest {
         return blockLookup(args[0] as Int, args[1] as Int, args[2] as Int)
     }
 
-    private fun createFakeBlock(world: World, x: Int, y: Int, z: Int, type: Material): Block = Proxy.newProxyInstance(
+    private fun createFakeBlock(
+        world: World,
+        x: Int,
+        y: Int,
+        z: Int,
+        type: Material,
+        state: BlockState? = null,
+    ): Block = Proxy.newProxyInstance(
         Block::class.java.classLoader,
         arrayOf(Block::class.java),
     ) { proxy, method, args ->
@@ -419,6 +513,7 @@ class BrewingStillAccessTest {
             "getY" -> y
             "getZ" -> z
             "getType" -> type
+            "getState" -> state
             "equals" -> proxy === args?.firstOrNull()
             "hashCode" -> System.identityHashCode(proxy)
             "toString" -> "FakeBlock($type@$x,$y,$z)"

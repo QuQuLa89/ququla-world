@@ -97,6 +97,12 @@ class CauldronListener(
 
             UnusedCauldronAction.FILL_CAULDRON_FROM_BUCKET -> {
                 event.isCancelled = true
+                if (!CraftedStewItem.isVanillaWaterBucket(heldItem)) {
+                    player.sendMessage(
+                        Component.text("通常の水入りバケツのみ使用できます。", NamedTextColor.RED),
+                    )
+                    return
+                }
                 fillCauldronFromWaterBucket(block, player, heldItem)
                 return
             }
@@ -159,7 +165,11 @@ class CauldronListener(
 
     private fun handleCauldronBreak(event: BlockBreakEvent, block: Block) {
         val pos = block.toCauldronPos()
-        val batch = service.getCauldron(pos) ?: return
+        val batch = service.getCauldron(pos)
+        if (batch == null) {
+            cauldronGui.clearAllViewersForPos(pos)
+            return
+        }
         val player = event.player
         if (!canAccessCauldron(batch, player)) {
             event.isCancelled = true
@@ -267,6 +277,7 @@ class CauldronListener(
 
             val block = world.getBlockAt(pos.x, pos.y, pos.z)
             if (!CauldronGui.isCauldronBlock(block.type)) {
+                cauldronGui.clearAllViewersForPos(pos)
                 service.cancelOrDiscard(pos)
                 clearReadyNotification(pos)
                 continue
@@ -344,6 +355,15 @@ class CauldronListener(
 
             return when {
                 heldMaterial == Material.WATER_BUCKET && canFillWater ->
+                    UnusedCauldronAction.ALLOW_VANILLA
+
+                heldMaterial == Material.POTION && canFillWater ->
+                    UnusedCauldronAction.ALLOW_VANILLA
+
+                heldMaterial == Material.LAVA_BUCKET && cauldronType == Material.CAULDRON ->
+                    UnusedCauldronAction.ALLOW_VANILLA
+
+                heldMaterial == Material.POWDER_SNOW_BUCKET && cauldronType == Material.CAULDRON ->
                     UnusedCauldronAction.ALLOW_VANILLA
 
                 heldMaterial == Material.BUCKET && isFullWater ->
